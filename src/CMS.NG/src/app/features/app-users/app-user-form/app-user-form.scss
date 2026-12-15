@@ -1,0 +1,23 @@
+/* Let multiselect chips wrap onto multiple lines instead of overflowing. */
+:host ::ng-deep .roles-select .p-multiselect-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  white-space: normal;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    margin: 0;
+  }
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}

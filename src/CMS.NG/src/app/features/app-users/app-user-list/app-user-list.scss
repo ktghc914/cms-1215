@@ -1,0 +1,56 @@
+.table-card {
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+:host ::ng-deep th {
+  white-space: nowrap;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.nowrap,
+.row-actions {
+  white-space: nowrap;
+}
+
+.muted {
+  color: #94a3b8;
+}
+
+.empty {
+  padding: 2rem;
+  color: #94a3b8;
+}
+
+.filter-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p-datepicker {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+:host ::ng-deep .range .p-datepicker,
+:host ::ng-deep .range .p-datepicker input {
+  width: 100%;
+}
+
+.drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

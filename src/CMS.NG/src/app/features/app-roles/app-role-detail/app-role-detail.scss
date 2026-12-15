@@ -4,6 +4,15 @@
   gap: 0.5rem;
 }
 
+.chip-link {
+  text-decoration: none;
+  color: inherit;
+
+  &:hover ::ng-deep .p-chip {
+    background: var(--p-primary-100);
+  }
+}
+
 .muted {
   margin: 0;
   color: #94a3b8;

@@ -40,7 +40,9 @@
     @if (r.users.length) {
       <div class="chips">
         @for (u of r.users; track u.userId) {
-          <p-chip [label]="userLabel(u)" icon="pi pi-user" />
+          <a class="chip-link" [routerLink]="['/app-users', u.userId]" [attr.data-testid]="'user-' + u.userId">
+            <p-chip [label]="userLabel(u)" icon="pi pi-user" />
+          </a>
         }
       </div>
     } @else {

@@ -66,6 +66,15 @@ describe('AppRoleDetail', () => {
     expect(edit?.injector.get(RouterLink).urlTree?.toString()).toBe('/app-roles/Admin/edit');
   });
 
+  it('links each user chip to the AppUser detail page', () => {
+    service.getById.and.returnValue(of(ROLES[0]));
+
+    create('Admin');
+
+    const chip = fixture.debugElement.query(By.css('[data-testid="user-helen"]'));
+    expect(chip.injector.get(RouterLink).urlTree?.toString()).toBe('/app-users/helen');
+  });
+
   it('navigates back to the list when the role is not found', () => {
     service.getById.and.returnValue(throwError(() => new Error('404')));
     const router = TestBed.inject(Router);

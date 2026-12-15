@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
 import { AppUserLookup } from '../features/app-roles/app-role.model';
+import { AppRoleLookup } from '../features/app-users/app-user.model';
 import { CourseGroupLookup } from '../features/course-groups/course-group.model';
 import { CertificationLookup, JobCategoryLookup } from '../features/courses/course.model';
 import { PartnerLookup } from '../features/partners/partner.model';
@@ -17,6 +18,11 @@ export class LookupService {
 
   appUsers(): Observable<AppUserLookup[]> {
     return this.http.get<AppUserLookup[]>(`${this.baseUrl}/appUsers`);
+  }
+
+  /** For the AppUser n-n picker (AppUserRole); ordered by roleName. */
+  appRoles(): Observable<AppRoleLookup[]> {
+    return this.http.get<AppRoleLookup[]>(`${this.baseUrl}/appRoles`);
   }
 
   /** For Course / Promotion2 FK dropdowns; ordered by pkid. */
@@ -51,4 +57,9 @@ export class LookupService {
 /** Display label used for AppUser options and chips. */
 export function appUserLabel(user: AppUserLookup): string {
   return `${user.userName} (${user.userId})`;
+}
+
+/** Display label used for AppRole options and chips. */
+export function appRoleLabel(role: AppRoleLookup): string {
+  return `${role.roleName} (${role.roleId})`;
 }

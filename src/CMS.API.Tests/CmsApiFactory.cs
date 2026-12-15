@@ -11,6 +11,8 @@ namespace CMS.API.Tests;
 public class CmsApiFactory : WebApplicationFactory<Program>
 {
     public FakeAppRoleRepository AppRoles { get; } = new();
+    public FakeAppUserRepository AppUsers { get; } = new();
+    public FakeSysConfigRepository SysConfig { get; } = new();
     public FakePublishStatusRepository PublishStatuses { get; } = new();
     public FakePartnerRepository Partners { get; } = new();
     public FakeCourseGroupRepository CourseGroups { get; } = new();
@@ -22,6 +24,12 @@ public class CmsApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IAppRoleRepository>();
             services.AddSingleton<IAppRoleRepository>(AppRoles);
+
+            services.RemoveAll<IAppUserRepository>();
+            services.AddSingleton<IAppUserRepository>(AppUsers);
+
+            services.RemoveAll<ISysConfigRepository>();
+            services.AddSingleton<ISysConfigRepository>(SysConfig);
 
             services.RemoveAll<IPublishStatusRepository>();
             services.AddSingleton<IPublishStatusRepository>(PublishStatuses);
@@ -48,6 +56,10 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     {
         public Task<IEnumerable<AppUserLookup>> GetAppUsersAsync() =>
             Task.FromResult<IEnumerable<AppUserLookup>>(FakeAppRoleRepository.Users);
+
+        public Task<IEnumerable<AppRoleLookup>> GetAppRolesAsync() =>
+            Task.FromResult<IEnumerable<AppRoleLookup>>(
+                FakeAppUserRepository.Roles.OrderBy(r => r.RoleName, StringComparer.Ordinal).ToList());
 
         public Task<IEnumerable<PublishStatusLookup>> GetPublishStatusesAsync() =>
             Task.FromResult(publishStatuses.Lookups());

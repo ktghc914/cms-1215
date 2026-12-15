@@ -49,12 +49,15 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('renders the Admin section with the AppRole entry', async () => {
+  it('renders the Admin section with the AppUser and AppRole entries', async () => {
     const { el } = await createAt('/app-roles');
 
     expect(el.querySelector('.menu-section-title')?.textContent).toContain('系統管理');
     expect(el.querySelector('.menu-section-title .en')?.textContent).toBe('Admin');
-    const link = el.querySelector<HTMLAnchorElement>('a.menu-item');
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.menu-item'));
+    expect(links[0].textContent).toContain('使用者 AppUser');
+    expect(links[0].getAttribute('href')).toBe('/app-users');
+    const link = el.querySelector<HTMLAnchorElement>('a.menu-item[href="/app-roles"]');
     expect(link?.textContent).toContain('角色 AppRole');
     expect(link?.getAttribute('href')).toBe('/app-roles');
   });
@@ -62,7 +65,8 @@ describe('App', () => {
   it('highlights the active menu item', async () => {
     const { el } = await createAt('/app-roles/Admin/edit');
 
-    expect(el.querySelector('a.menu-item')?.classList).toContain('active-route');
+    expect(el.querySelector('a.menu-item[href="/app-roles"]')?.classList).toContain('active-route');
+    expect(el.querySelector('a.menu-item[href="/app-users"]')?.classList).not.toContain('active-route');
   });
 
   it('builds the breadcrumb from the nav tree and sub-page', async () => {
