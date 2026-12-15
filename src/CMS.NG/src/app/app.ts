@@ -42,6 +42,11 @@ export class App {
         { label: '發布狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' },
       ],
     },
+    {
+      label: '課程管理 Course',
+      icon: 'pi pi-book',
+      items: [{ label: '合作廠商 Partner', icon: 'pi pi-briefcase', route: '/partners' }],
+    },
   ];
 
   /** Desktop: sidebar hidden ("static inactive"). */

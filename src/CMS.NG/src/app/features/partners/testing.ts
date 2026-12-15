@@ -1,0 +1,47 @@
+import { Partner } from './partner.model';
+
+/** Shared fixtures for Partner specs. Hand p-table a structuredClone. */
+export const PARTNERS: Partner[] = [
+  {
+    pkid: 123,
+    name: 'Fortinet資安專家認證課程',
+    appKey: 'Fortinet',
+    nameOnPartnerMenu: 'Fortinet資安專家認證課程',
+    nameOnCourseDetailPage: 'Fortinet',
+    displayOrder: 0,
+    imageFilename: 'Fortinet.png',
+    courseCount: 0,
+    certificationCount: 0,
+    partnerCourseGroupCount: 0,
+    promotion2Count: 0,
+    inUseCount: 0,
+  },
+  {
+    pkid: 107,
+    name: '國際標準課程',
+    appKey: 'ISO',
+    nameOnPartnerMenu: '國際標準',
+    nameOnCourseDetailPage: 'ISO',
+    displayOrder: 1,
+    imageFilename: 'iso.svg',
+    courseCount: 35,
+    certificationCount: 0,
+    partnerCourseGroupCount: 1,
+    promotion2Count: 17,
+    inUseCount: 53,
+  },
+  {
+    pkid: 131,
+    name: 'OffSec',
+    appKey: 'OffSec',
+    nameOnPartnerMenu: 'OffSec',
+    nameOnCourseDetailPage: 'OffSec',
+    displayOrder: 1,
+    imageFilename: null,
+    courseCount: 0,
+    certificationCount: 0,
+    partnerCourseGroupCount: 0,
+    promotion2Count: 0,
+    inUseCount: 0,
+  },
+];

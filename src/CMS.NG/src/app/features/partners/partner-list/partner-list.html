@@ -1,0 +1,133 @@
+<div class="page-header">
+  <h1 class="title">合作廠商 Partner <span class="subtitle">課程合作廠商／品牌資料</span></h1>
+  <div class="actions">
+    <p-button
+      [label]="activeFilterCount ? '搜尋條件 (' + activeFilterCount + ')' : '搜尋條件'"
+      icon="pi pi-filter"
+      severity="secondary"
+      (onClick)="drawerVisible = true"
+    />
+    <p-button label="新增" icon="pi pi-plus" (onClick)="add()" />
+  </div>
+</div>
+
+<div class="table-card">
+  <p-table
+    [value]="partners()"
+    [loading]="loading()"
+    dataKey="pkid"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.field"
+    [sortOrder]="sort.order"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    [tableStyle]="{ 'min-width': '72rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
+        <th pSortableColumn="name">廠商名稱 <p-sortIcon field="name" /></th>
+        <th pSortableColumn="appKey">應用代碼 <p-sortIcon field="appKey" /></th>
+        <th pSortableColumn="nameOnPartnerMenu">選單顯示名稱 <p-sortIcon field="nameOnPartnerMenu" /></th>
+        <th pSortableColumn="displayOrder" class="text-center" style="width: 8rem">
+          顯示順序 <p-sortIcon field="displayOrder" />
+        </th>
+        <th pSortableColumn="courseCount" class="text-center" style="width: 7rem">
+          課程數 <p-sortIcon field="courseCount" />
+        </th>
+        <th pSortableColumn="certificationCount" class="text-center" style="width: 7rem">
+          認證數 <p-sortIcon field="certificationCount" />
+        </th>
+        <th pSortableColumn="partnerCourseGroupCount" class="text-center" style="width: 8rem">
+          課程群組數 <p-sortIcon field="partnerCourseGroupCount" />
+        </th>
+        <th pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
+          促銷活動數 <p-sortIcon field="promotion2Count" />
+        </th>
+        <th class="text-center" style="width: 10rem">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-p>
+      <tr>
+        <td>{{ p.pkid }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.appKey }}</td>
+        <td>{{ p.nameOnPartnerMenu }}</td>
+        <td class="text-center">{{ p.displayOrder }}</td>
+        <td class="text-center">{{ p.courseCount }}</td>
+        <td class="text-center">{{ p.certificationCount }}</td>
+        <td class="text-center">{{ p.partnerCourseGroupCount }}</td>
+        <td class="text-center">{{ p.promotion2Count }}</td>
+        <td class="text-center row-actions">
+          <p-button
+            icon="pi pi-eye"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            pTooltip="檢視"
+            tooltipPosition="top"
+            [routerLink]="['/partners', p.pkid]"
+            [attr.aria-label]="'檢視 ' + p.pkid"
+          />
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [rounded]="true"
+            severity="info"
+            pTooltip="編輯"
+            tooltipPosition="top"
+            [routerLink]="['/partners', p.pkid, 'edit']"
+            [attr.aria-label]="'編輯 ' + p.pkid"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            [rounded]="true"
+            severity="danger"
+            pTooltip="刪除"
+            tooltipPosition="top"
+            (onClick)="confirmDelete(p)"
+            [attr.aria-label]="'刪除 ' + p.pkid"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="10" class="text-center empty">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [(visible)]="drawerVisible" position="right" header="搜尋條件" styleClass="filter-drawer">
+  <form (ngSubmit)="search()" class="filter-form">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        [(ngModel)]="filters.keyword"
+        placeholder="名稱、應用代碼、圖檔名稱"
+      />
+    </div>
+
+    <div class="drawer-actions">
+      <p-button
+        label="清除"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="clearFilters()"
+      />
+      <p-button label="查詢" icon="pi pi-search" type="submit" />
+    </div>
+  </form>
+</p-drawer>

@@ -1,0 +1,69 @@
+<div class="page-header">
+  <h1 class="title">檢視合作廠商</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/partners" />
+    @if (partner(); as p) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/partners', p.pkid, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (partner(); as p) {
+  <section class="card">
+    <h2>合作廠商資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>主代碼</dt>
+        <dd data-testid="pkid">{{ p.pkid }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>廠商名稱</dt>
+        <dd data-testid="name">{{ p.name }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>應用代碼</dt>
+        <dd data-testid="appKey">{{ p.appKey }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>選單顯示名稱</dt>
+        <dd data-testid="nameOnPartnerMenu">{{ p.nameOnPartnerMenu }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>課程頁顯示名稱</dt>
+        <dd data-testid="nameOnCourseDetailPage">{{ p.nameOnCourseDetailPage }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>顯示順序</dt>
+        <dd data-testid="displayOrder">{{ p.displayOrder }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>圖檔名稱</dt>
+        <dd data-testid="imageFilename">{{ p.imageFilename ?? '—' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>使用狀況</h2>
+    <dl>
+      <div class="view-field">
+        <dt>課程數</dt>
+        <dd data-testid="courseCount">{{ p.courseCount }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>認證數</dt>
+        <dd data-testid="certificationCount">{{ p.certificationCount }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>課程群組數</dt>
+        <dd data-testid="partnerCourseGroupCount">{{ p.partnerCourseGroupCount }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>促銷活動數</dt>
+        <dd data-testid="promotion2Count">{{ p.promotion2Count }}</dd>
+      </div>
+    </dl>
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

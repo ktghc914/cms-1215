@@ -17,4 +17,9 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [HttpGet("publishStatuses")]
     public async Task<ActionResult<IEnumerable<PublishStatusLookup>>> GetPublishStatuses() =>
         Ok(await repository.GetPublishStatusesAsync());
+
+    /// <summary>Slim Partner list for FK dropdowns (Course, Certification, PartnerCourseGroup, Promotion2).</summary>
+    [HttpGet("partners")]
+    public async Task<ActionResult<IEnumerable<PartnerLookup>>> GetPartners() =>
+        Ok(await repository.GetPartnersAsync());
 }
