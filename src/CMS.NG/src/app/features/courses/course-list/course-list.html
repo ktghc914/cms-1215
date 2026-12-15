@@ -1,5 +1,7 @@
 <div class="page-header">
-  <h1 class="title">課程 Course <span class="subtitle">訓練課程主資料</span></h1>
+  <h1 class="title">
+    課程 Course <span class="subtitle">訓練課程主資料 · 雙擊儲存格可直接編輯</span>
+  </h1>
   <div class="actions">
     <p-button
       [label]="activeFilterCount ? '搜尋條件 (' + activeFilterCount + ')' : '搜尋條件'"
@@ -61,15 +63,63 @@
     </ng-template>
     <ng-template #body let-c>
       <tr>
-        <td>{{ c.pkid }}</td>
-        <td>{{ c.displayOrder }}</td>
-        <td>{{ c.courseId }}</td>
-        <td>{{ c.prodCourseId }}</td>
-        <td class="title-col">{{ c.title }}</td>
-        <td>
+        <td data-field="pkid">{{ c.pkid }}</td>
+        <td
+          data-field="displayOrder"
+          class="editable"
+          [class.editing]="isEditing(c, 'displayOrder')"
+          (dblclick)="startEdit(c, 'displayOrder', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'displayOrder')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'displayOrder' }" />
+          } @else {
+            {{ c.displayOrder }}
+          }
+        </td>
+        <td
+          data-field="courseId"
+          class="editable"
+          [class.editing]="isEditing(c, 'courseId')"
+          (dblclick)="startEdit(c, 'courseId', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'courseId')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'courseId' }" />
+          } @else {
+            {{ c.courseId }}
+          }
+        </td>
+        <td
+          data-field="prodCourseId"
+          class="editable"
+          [class.editing]="isEditing(c, 'prodCourseId')"
+          (dblclick)="startEdit(c, 'prodCourseId', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'prodCourseId')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'prodCourseId' }" />
+          } @else {
+            {{ c.prodCourseId }}
+          }
+        </td>
+        <td
+          data-field="title"
+          class="title-col editable"
+          [class.editing]="isEditing(c, 'title')"
+          (dblclick)="startEdit(c, 'title', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'title')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'title' }" />
+          } @else {
+            {{ c.title }}
+          }
+        </td>
+        <td data-field="partner">
           <a class="fk-link" [routerLink]="['/partners', c.partnerPkid]">{{ c.partner?.name }}</a>
         </td>
-        <td>
+        <td data-field="courseGroup">
           @if (c.courseGroup) {
             <a class="fk-link" [routerLink]="['/course-groups', c.courseGroupPkid]">{{
               c.courseGroup.description
@@ -78,18 +128,94 @@
             <span class="muted">—</span>
           }
         </td>
-        <td>
-          <a class="fk-link" [routerLink]="['/publish-statuses', c.publishStatusPkid]">{{
-            c.publishStatus?.description
-          }}</a>
+        <td
+          data-field="publishStatusPkid"
+          class="editable"
+          [class.editing]="isEditing(c, 'publishStatusPkid')"
+          (dblclick)="startEdit(c, 'publishStatusPkid', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'publishStatusPkid')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'publishStatusPkid' }" />
+          } @else {
+            {{ c.publishStatus?.description }}
+          }
         </td>
-        <td class="nowrap">{{ c.scheduleOn }}</td>
-        <td class="nowrap">{{ c.scheduleOff }}</td>
-        <td class="text-right">{{ c.hour }}</td>
-        <td class="text-right">{{ c.listPrice | number: '1.0-0' }}</td>
-        <td class="text-right">{{ c.learningCredit | number: '1.1-1' }}</td>
-        <td class="text-center">
-          @if (c.canRepeat) {
+        <td
+          data-field="scheduleOn"
+          class="nowrap editable"
+          [class.editing]="isEditing(c, 'scheduleOn')"
+          (dblclick)="startEdit(c, 'scheduleOn', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'scheduleOn')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'scheduleOn' }" />
+          } @else {
+            {{ c.scheduleOn }}
+          }
+        </td>
+        <td
+          data-field="scheduleOff"
+          class="nowrap editable"
+          [class.editing]="isEditing(c, 'scheduleOff')"
+          (dblclick)="startEdit(c, 'scheduleOff', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'scheduleOff')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'scheduleOff' }" />
+          } @else {
+            {{ c.scheduleOff }}
+          }
+        </td>
+        <td
+          data-field="hour"
+          class="text-right editable"
+          [class.editing]="isEditing(c, 'hour')"
+          (dblclick)="startEdit(c, 'hour', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'hour')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'hour' }" />
+          } @else {
+            {{ c.hour }}
+          }
+        </td>
+        <td
+          data-field="listPrice"
+          class="text-right editable"
+          [class.editing]="isEditing(c, 'listPrice')"
+          (dblclick)="startEdit(c, 'listPrice', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'listPrice')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'listPrice' }" />
+          } @else {
+            {{ c.listPrice | number: '1.0-0' }}
+          }
+        </td>
+        <td
+          data-field="learningCredit"
+          class="text-right editable"
+          [class.editing]="isEditing(c, 'learningCredit')"
+          (dblclick)="startEdit(c, 'learningCredit', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'learningCredit')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'learningCredit' }" />
+          } @else {
+            {{ c.learningCredit | number: '1.1-1' }}
+          }
+        </td>
+        <td
+          data-field="canRepeat"
+          class="text-center editable"
+          [class.editing]="isEditing(c, 'canRepeat')"
+          (dblclick)="startEdit(c, 'canRepeat', $event)"
+          (focusout)="onCellFocusOut($event)"
+        >
+          @if (isEditing(c, 'canRepeat')) {
+            <ng-container *ngTemplateOutlet="editor; context: { $implicit: 'canRepeat' }" />
+          } @else if (c.canRepeat) {
             <i class="pi pi-check yes" aria-label="是"></i>
           } @else {
             <span class="muted">—</span>
@@ -148,6 +274,74 @@
     </ng-template>
   </p-table>
 </div>
+
+<!-- In-place cell editor; `field` is an EditableField. Commits on blur (cell focusout), Enter; Esc cancels. -->
+<ng-template #editor let-field>
+  <div class="cell-editor" [class.has-error]="editError()" (keydown.escape)="cancelEdit()">
+    @switch (kindOf(field)) {
+      @case ('text') {
+        <input
+          pInputText
+          type="text"
+          class="cell-input"
+          [ngModel]="draft"
+          (ngModelChange)="onDraftChange($event)"
+          (keydown.enter)="commit()"
+          [attr.aria-label]="labelOf(field)"
+          [attr.aria-invalid]="!!editError()"
+        />
+      }
+      @case ('number') {
+        <input
+          pInputText
+          type="number"
+          class="cell-input text-right"
+          [step]="stepOf(field)"
+          [ngModel]="draft"
+          (ngModelChange)="onDraftChange($event)"
+          (keydown.enter)="commit()"
+          [attr.aria-label]="labelOf(field)"
+          [attr.aria-invalid]="!!editError()"
+        />
+      }
+      @case ('date') {
+        <p-datepicker
+          [ngModel]="draft"
+          (ngModelChange)="onDraftChange($event)"
+          dateFormat="yy-mm-dd"
+          appendTo="body"
+          [ariaLabel]="labelOf(field)"
+          (onShow)="onOverlayShow()"
+          (onClose)="onOverlayHide()"
+        />
+      }
+      @case ('select') {
+        <p-select
+          [ngModel]="draft"
+          (ngModelChange)="onDraftChange($event)"
+          [options]="publishStatusOptions()"
+          optionLabel="label"
+          optionValue="pkid"
+          appendTo="body"
+          [ariaLabel]="labelOf(field)"
+          (onShow)="onOverlayShow()"
+          (onHide)="onOverlayHide()"
+        />
+      }
+      @case ('checkbox') {
+        <p-checkbox
+          [ngModel]="draft"
+          (ngModelChange)="onDraftChange($event)"
+          [binary]="true"
+          [ariaLabel]="labelOf(field)"
+        />
+      }
+    }
+    @if (editError()) {
+      <small class="cell-error" role="alert">{{ editError() }}</small>
+    }
+  </div>
+</ng-template>
 
 <p-drawer [(visible)]="drawerVisible" position="right" header="搜尋條件" styleClass="filter-drawer">
   <form (ngSubmit)="search()" class="filter-form">

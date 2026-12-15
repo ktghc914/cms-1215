@@ -79,3 +79,45 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+// ── In-place editing ──
+td.editable {
+  cursor: cell;
+
+  &:hover:not(.editing) {
+    background: var(--p-highlight-background, #f1f5f9);
+  }
+}
+
+td.editing {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.cell-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 6rem;
+}
+
+.cell-input {
+  width: 100%;
+}
+
+:host ::ng-deep .cell-editor .p-datepicker,
+:host ::ng-deep .cell-editor .p-datepicker input,
+:host ::ng-deep .cell-editor .p-select {
+  width: 100%;
+  min-width: 9rem;
+}
+
+:host ::ng-deep .cell-editor.has-error :is(input, .p-select) {
+  border-color: var(--p-red-500, #ef4444);
+}
+
+.cell-error {
+  color: var(--p-red-500, #ef4444);
+  white-space: normal;
+  text-align: left;
+}
