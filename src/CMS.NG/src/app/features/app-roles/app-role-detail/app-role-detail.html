@@ -1,0 +1,52 @@
+<div class="page-header">
+  <h1 class="title">檢視角色</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/app-roles" />
+    @if (role(); as r) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/app-roles', r.roleId, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (role(); as r) {
+  <section class="card">
+    <h2>角色資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>主代碼</dt>
+        <dd>{{ r.pkid }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>角色代碼</dt>
+        <dd data-testid="roleId">{{ r.roleId }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>角色名稱</dt>
+        <dd data-testid="roleName">{{ r.roleName }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>權限等級</dt>
+        <dd>{{ r.permissionLevel }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>描述</dt>
+        <dd>{{ r.description || '—' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>使用者（{{ r.users.length }}）</h2>
+    @if (r.users.length) {
+      <div class="chips">
+        @for (u of r.users; track u.userId) {
+          <p-chip [label]="userLabel(u)" icon="pi pi-user" />
+        }
+      </div>
+    } @else {
+      <p class="muted">尚未指派使用者</p>
+    }
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

@@ -1,0 +1,115 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
+
+import { App } from './app';
+
+@Component({ template: '' })
+class Blank {}
+
+describe('App', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([
+          { path: 'app-roles', component: Blank },
+          { path: 'app-roles/new', component: Blank },
+          { path: 'app-roles/:id', component: Blank },
+          { path: 'app-roles/:id/edit', component: Blank },
+        ]),
+        provideNoopAnimations(),
+        providePrimeNG(),
+        MessageService,
+        ConfirmationService,
+      ],
+    }).compileComponents();
+  });
+
+  async function createAt(url: string) {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(url);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function crumbs(el: HTMLElement): string[] {
+    return Array.from(el.querySelectorAll('.layout-breadcrumb a:not(.crumb-home), .layout-breadcrumb span')).map(
+      (n) => n.textContent!.trim(),
+    );
+  }
+
+  it('should create the app', () => {
+    const fixture = TestBed.createComponent(App);
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('renders the Admin section with the AppRole entry', async () => {
+    const { el } = await createAt('/app-roles');
+
+    expect(el.querySelector('.menu-section-title')?.textContent).toContain('系統管理');
+    expect(el.querySelector('.menu-section-title .en')?.textContent).toBe('Admin');
+    const link = el.querySelector<HTMLAnchorElement>('a.menu-item');
+    expect(link?.textContent).toContain('角色 AppRole');
+    expect(link?.getAttribute('href')).toBe('/app-roles');
+  });
+
+  it('highlights the active menu item', async () => {
+    const { el } = await createAt('/app-roles/Admin/edit');
+
+    expect(el.querySelector('a.menu-item')?.classList).toContain('active-route');
+  });
+
+  it('builds the breadcrumb from the nav tree and sub-page', async () => {
+    expect(crumbs((await createAt('/app-roles')).el)).toEqual(['系統管理 Admin', '角色 AppRole']);
+    expect(crumbs((await createAt('/app-roles/new')).el)).toEqual([
+      '系統管理 Admin',
+      '角色 AppRole',
+      '新增',
+    ]);
+    expect(crumbs((await createAt('/app-roles/Sales%20Team')).el)).toEqual([
+      '系統管理 Admin',
+      '角色 AppRole',
+      '檢視 Sales Team',
+    ]);
+    expect(crumbs((await createAt('/app-roles/Admin/edit')).el)).toEqual([
+      '系統管理 Admin',
+      '角色 AppRole',
+      '編輯 Admin',
+    ]);
+  });
+
+  it('menu button hides the static sidebar on desktop', async () => {
+    spyOnProperty(window, 'innerWidth').and.returnValue(1400);
+    const { fixture, el } = await createAt('/app-roles');
+    const wrapper = el.querySelector('.layout-wrapper')!;
+
+    el.querySelector<HTMLButtonElement>('.menu-button')!.click();
+    fixture.detectChanges();
+    expect(wrapper.classList).toContain('layout-menu-inactive');
+
+    el.querySelector<HTMLButtonElement>('.menu-button')!.click();
+    fixture.detectChanges();
+    expect(wrapper.classList).not.toContain('layout-menu-inactive');
+  });
+
+  it('menu button opens an overlay on mobile; the mask closes it', async () => {
+    spyOnProperty(window, 'innerWidth').and.returnValue(600);
+    const { fixture, el } = await createAt('/app-roles');
+    const wrapper = el.querySelector('.layout-wrapper')!;
+
+    el.querySelector<HTMLButtonElement>('.menu-button')!.click();
+    fixture.detectChanges();
+    expect(wrapper.classList).toContain('layout-mobile-active');
+    expect(wrapper.classList).not.toContain('layout-menu-inactive');
+
+    el.querySelector<HTMLElement>('.layout-mask')!.click();
+    fixture.detectChanges();
+    expect(wrapper.classList).not.toContain('layout-mobile-active');
+  });
+});

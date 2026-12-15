@@ -1,0 +1,104 @@
+/* Global styles */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family:
+    'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  color: #334155;
+}
+
+/* ---- Shared page building blocks (list / detail / form pages) ---- */
+.page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: #64748b;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+.card {
+  padding: 1.25rem 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: #334155;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .required::after {
+    content: ' *';
+    color: #ef4444;
+  }
+
+  .error {
+    font-size: 0.8rem;
+    color: #ef4444;
+  }
+}
+
+.view-field {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #f1f5f9;
+
+  dt {
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.w-full {
+  width: 100%;
+}

@@ -1,0 +1,7 @@
+/* Let multiselect chips wrap onto multiple lines instead of overflowing. */
+:host ::ng-deep .users-select .p-multiselect-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  white-space: normal;
+}

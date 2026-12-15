@@ -1,0 +1,74 @@
+<div
+  class="layout-wrapper"
+  [class.layout-menu-inactive]="menuInactive()"
+  [class.layout-mobile-active]="mobileMenuActive()"
+>
+  <header class="layout-topbar">
+    <div class="topbar-start">
+      <a routerLink="/" class="layout-logo" aria-label="CMS 首頁">
+        <i class="pi pi-objects-column logo-icon"></i>
+        <span class="logo-text">CMS</span>
+      </a>
+      <button
+        type="button"
+        class="menu-button"
+        (click)="toggleMenu()"
+        aria-label="切換選單"
+      >
+        <i class="pi pi-chevron-left"></i>
+      </button>
+    </div>
+  </header>
+
+  <aside class="layout-sidebar" aria-label="主選單">
+    <nav class="layout-menu">
+      @for (group of navGroups; track group.label) {
+        <section class="menu-section">
+          <div class="menu-section-title">
+            {{ splitLabel(group.label).zh }}
+            <span class="en">{{ splitLabel(group.label).en }}</span>
+          </div>
+          <ul>
+            @for (item of group.items; track item.route) {
+              <li>
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="active-route"
+                  class="menu-item"
+                  [title]="item.label"
+                >
+                  <i class="menu-item-icon" [class]="item.icon"></i>
+                  <span class="menu-item-text">{{ item.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </nav>
+  </aside>
+
+  <div class="layout-content-wrapper">
+    @if (breadcrumb().length) {
+      <div class="layout-breadcrumb">
+        <a routerLink="/" class="crumb-home" aria-label="首頁"><i class="pi pi-home"></i></a>
+        @for (crumb of breadcrumb(); track $index) {
+          <i class="pi pi-angle-right separator"></i>
+          @if (crumb.route && !$last) {
+            <a [routerLink]="crumb.route">{{ crumb.label }}</a>
+          } @else {
+            <span [class.current]="$last">{{ crumb.label }}</span>
+          }
+        }
+      </div>
+    }
+    <main class="layout-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <div class="layout-mask" (click)="closeMobileMenu()"></div>
+</div>
+
+<p-toast position="top-right" />
+<p-confirmdialog />

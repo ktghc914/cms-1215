@@ -1,0 +1,22 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '@env/environment';
+
+import { AppUserLookup } from '../features/app-roles/app-role.model';
+
+/** Slim lookup lists for FK / n-n pickers (GET /api/lookups/{plural}). */
+@Injectable({ providedIn: 'root' })
+export class LookupService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiBaseUrl}/lookups`;
+
+  appUsers(): Observable<AppUserLookup[]> {
+    return this.http.get<AppUserLookup[]>(`${this.baseUrl}/appUsers`);
+  }
+}
+
+/** Display label used for AppUser options and chips. */
+export function appUserLabel(user: AppUserLookup): string {
+  return `${user.userName} (${user.userId})`;
+}
