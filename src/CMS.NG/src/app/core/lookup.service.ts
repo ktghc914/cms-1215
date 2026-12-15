@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
 import { AppUserLookup } from '../features/app-roles/app-role.model';
+import { CourseGroupLookup } from '../features/course-groups/course-group.model';
 import { PartnerLookup } from '../features/partners/partner.model';
 import { PublishStatusLookup } from '../features/publish-statuses/publish-status.model';
 
@@ -25,6 +26,14 @@ export class LookupService {
   /** For Course / Certification / PartnerCourseGroup / Promotion2 FK dropdowns; ordered by DisplayOrder, Name. */
   partners(): Observable<PartnerLookup[]> {
     return this.http.get<PartnerLookup[]>(`${this.baseUrl}/partners`);
+  }
+
+  /**
+   * For Course / PartnerCourseGroup FK dropdowns; ordered by Description.
+   * ~215 rows: use `[filter]="true"` + `[virtualScroll]="true" [virtualScrollItemSize]="43"`.
+   */
+  courseGroups(): Observable<CourseGroupLookup[]> {
+    return this.http.get<CourseGroupLookup[]>(`${this.baseUrl}/courseGroups`);
   }
 }
 

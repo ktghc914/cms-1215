@@ -13,6 +13,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeAppRoleRepository AppRoles { get; } = new();
     public FakePublishStatusRepository PublishStatuses { get; } = new();
     public FakePartnerRepository Partners { get; } = new();
+    public FakeCourseGroupRepository CourseGroups { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -27,13 +28,19 @@ public class CmsApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IPartnerRepository>();
             services.AddSingleton<IPartnerRepository>(Partners);
 
+            services.RemoveAll<ICourseGroupRepository>();
+            services.AddSingleton<ICourseGroupRepository>(CourseGroups);
+
             services.RemoveAll<ILookupRepository>();
-            services.AddSingleton<ILookupRepository>(new FakeLookupRepository(PublishStatuses, Partners));
+            services.AddSingleton<ILookupRepository>(
+                new FakeLookupRepository(PublishStatuses, Partners, CourseGroups));
         });
     }
 
     private class FakeLookupRepository(
-        FakePublishStatusRepository publishStatuses, FakePartnerRepository partners) : ILookupRepository
+        FakePublishStatusRepository publishStatuses,
+        FakePartnerRepository partners,
+        FakeCourseGroupRepository courseGroups) : ILookupRepository
     {
         public Task<IEnumerable<AppUserLookup>> GetAppUsersAsync() =>
             Task.FromResult<IEnumerable<AppUserLookup>>(FakeAppRoleRepository.Users);
@@ -43,5 +50,8 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
         public Task<IEnumerable<PartnerLookup>> GetPartnersAsync() =>
             Task.FromResult(partners.Lookups());
+
+        public Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync() =>
+            Task.FromResult(courseGroups.Lookups());
     }
 }

@@ -26,4 +26,11 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         return await conn.QueryAsync<PartnerLookup>(
             "SELECT pkid AS Pkid, Name FROM dbo.Partner ORDER BY DisplayOrder, Name");
     }
+
+    public async Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<CourseGroupLookup>(
+            "SELECT pkid AS Pkid, Description FROM dbo.CourseGroup ORDER BY Description, pkid");
+    }
 }

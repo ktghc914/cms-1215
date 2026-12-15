@@ -1,0 +1,41 @@
+<div class="page-header">
+  <h1 class="title">檢視課程群組</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/course-groups" />
+    @if (courseGroup(); as g) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/course-groups', g.pkid, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (courseGroup(); as g) {
+  <section class="card">
+    <h2>課程群組資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>主代碼</dt>
+        <dd data-testid="pkid">{{ g.pkid }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>群組名稱</dt>
+        <dd data-testid="description">{{ g.description }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>使用狀況</h2>
+    <dl>
+      <div class="view-field">
+        <dt>課程數</dt>
+        <dd data-testid="courseCount">{{ g.courseCount }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>廠商課程群組數</dt>
+        <dd data-testid="partnerCourseGroupCount">{{ g.partnerCourseGroupCount }}</dd>
+      </div>
+    </dl>
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

@@ -22,4 +22,9 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [HttpGet("partners")]
     public async Task<ActionResult<IEnumerable<PartnerLookup>>> GetPartners() =>
         Ok(await repository.GetPartnersAsync());
+
+    /// <summary>Slim CourseGroup list for FK dropdowns (Course, PartnerCourseGroup).</summary>
+    [HttpGet("courseGroups")]
+    public async Task<ActionResult<IEnumerable<CourseGroupLookup>>> GetCourseGroups() =>
+        Ok(await repository.GetCourseGroupsAsync());
 }

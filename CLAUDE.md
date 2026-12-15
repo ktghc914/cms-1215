@@ -21,6 +21,6 @@ Microsoft.Data.SqlClient 6.1.x, Swashbuckle 7.2.0, primeng 20 + @primeuix/themes
 - Referenced rows (FKs don't cascade): list/detail show child counts; DELETE returns 409 while any count > 0.
 - Never link to features not built yet: defer child link buttons / n-n to when the other side exists, note it in the spec.
 - Tables used as FK targets get a lookup endpoint (`{ pkid, label }[]`).
-- n-n writes: delete-then-reinsert in one transaction.
+- n-n writes: delete-then-reinsert in one transaction. Only for pure junctions (two FKs, nothing else); a link table with its own columns (e.g. `PartnerCourseGroup`: DisplayOrder, Description) is a child entity, never a multiselect.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs; give `p-table` a `structuredClone` of fixtures.
 - Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.
