@@ -10,60 +10,67 @@
 
 @if (course(); as c) {
   <section class="card">
-    <h2>課程資料</h2>
-    <dl>
-      <div class="view-field">
-        <dt>主代碼</dt>
-        <dd data-testid="pkid">{{ c.pkid }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>課程名稱</dt>
-        <dd data-testid="title">{{ c.title }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>官方課程名稱</dt>
-        <dd data-testid="officialTitle">{{ c.officialTitle || '—' }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>簡介代碼</dt>
-        <dd data-testid="courseId">{{ c.courseId }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>科目代碼</dt>
-        <dd data-testid="prodCourseId">{{ c.prodCourseId }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>友善網址</dt>
-        <dd data-testid="friendlyUrl">{{ c.friendlyUrl }}</dd>
-      </div>
-      <div class="view-field">
-        <dt>原廠</dt>
-        <dd>
-          <a data-testid="partner" class="fk-link" [routerLink]="['/partners', c.partnerPkid]">{{
-            c.partner?.name
-          }}</a>
-        </dd>
-      </div>
-      <div class="view-field">
-        <dt>課程群組</dt>
-        <dd>
-          @if (c.courseGroup) {
-            <a
-              data-testid="courseGroup"
-              class="fk-link"
-              [routerLink]="['/course-groups', c.courseGroupPkid]"
-              >{{ c.courseGroup.description }}</a
-            >
-          } @else {
-            <span data-testid="courseGroup">—</span>
-          }
-        </dd>
-      </div>
-      <div class="view-field">
-        <dt>顯示順序</dt>
-        <dd data-testid="displayOrder">{{ c.displayOrder }}</dd>
-      </div>
-    </dl>
+    <h2>基本資料</h2>
+    <div class="basic-info">
+      <dl>
+        <div class="view-field">
+          <dt>主代碼</dt>
+          <dd data-testid="pkid">{{ c.pkid }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>課程名稱</dt>
+          <dd data-testid="title">{{ c.title }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>官方課程名稱</dt>
+          <dd data-testid="officialTitle">{{ c.officialTitle || '—' }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>簡介代碼</dt>
+          <dd data-testid="courseId">{{ c.courseId }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>科目代碼</dt>
+          <dd data-testid="prodCourseId">{{ c.prodCourseId }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>友善網址</dt>
+          <dd data-testid="friendlyUrl">{{ c.friendlyUrl }}</dd>
+        </div>
+        <div class="view-field">
+          <dt>原廠</dt>
+          <dd>
+            <a data-testid="partner" class="fk-link" [routerLink]="['/partners', c.partnerPkid]">{{
+              c.partner?.name
+            }}</a>
+          </dd>
+        </div>
+        <div class="view-field">
+          <dt>課程群組</dt>
+          <dd>
+            @if (c.courseGroup) {
+              <a
+                data-testid="courseGroup"
+                class="fk-link"
+                [routerLink]="['/course-groups', c.courseGroupPkid]"
+                >{{ c.courseGroup.description }}</a
+              >
+            } @else {
+              <span data-testid="courseGroup">—</span>
+            }
+          </dd>
+        </div>
+        <div class="view-field">
+          <dt>顯示順序</dt>
+          <dd data-testid="displayOrder">{{ c.displayOrder }}</dd>
+        </div>
+      </dl>
+      <app-qr-code
+        [value]="showUrl(c)"
+        [caption]="c.courseId"
+        [fileName]="c.courseId + '-qrcode'"
+      />
+    </div>
   </section>
 
   <section class="card">

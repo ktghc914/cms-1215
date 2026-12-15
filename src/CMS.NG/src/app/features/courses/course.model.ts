@@ -105,6 +105,11 @@ export interface CourseQuery {
   scheduleOffTo?: string | null;
 }
 
+/** Public course page on the UUU site; encoded in the detail page's QR code. */
+export function courseShowUrl(c: Pick<Course, 'pkid' | 'courseId'>): string {
+  return `https://www.uuu.com.tw/Course/Show/${c.pkid}/${encodeURIComponent(c.courseId.trim())}`;
+}
+
 /** The eight long-text fields (get-by-id only; textarea in the form). */
 export const LONG_TEXT_FIELDS = [
   { key: 'objective', label: '課程目標', max: 4000 },

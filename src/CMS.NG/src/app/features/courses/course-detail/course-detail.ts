@@ -6,12 +6,13 @@ import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 
 import { httpErrorMessage } from '../../../core/http-error';
-import { Course, LONG_TEXT_FIELDS } from '../course.model';
+import { QrCode } from '../../../core/qr-code/qr-code';
+import { Course, LONG_TEXT_FIELDS, courseShowUrl } from '../course.model';
 import { CourseService } from '../course.service';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DecimalPipe, RouterLink, ButtonModule, ChipModule],
+  imports: [DecimalPipe, RouterLink, ButtonModule, ChipModule, QrCode],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })
@@ -26,6 +27,7 @@ export class CourseDetail implements OnInit {
   readonly course = signal<Course | null>(null);
   readonly loading = signal(true);
   readonly longTextFields = LONG_TEXT_FIELDS;
+  readonly showUrl = courseShowUrl;
 
   ngOnInit(): void {
     this.service.getById(Number(this.id())).subscribe({

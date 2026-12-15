@@ -4,8 +4,12 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
+import { toDataURL } from 'qrcode';
 import { of, throwError } from 'rxjs';
 
+import { QR_OPTIONS } from '../../../core/qr-code/qr-code';
+import { clickDownload, loadImage, waitFor } from '../../../core/qr-code/testing';
+import { courseShowUrl } from '../course.model';
 import { CourseService } from '../course.service';
 import { COURSES, COURSE_DETAIL } from '../testing';
 import { CourseDetail } from './course-detail';
@@ -103,6 +107,58 @@ describe('CourseDetail', () => {
     const el = create('100');
 
     expect(el.textContent).not.toContain('查看');
+  });
+
+  describe('QR code in 基本資料', () => {
+    const EXPECTED_URL = 'https://www.uuu.com.tw/Course/Show/100/AZ-900';
+
+    async function createWithQr(): Promise<HTMLElement> {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      const el = create('100');
+      await waitFor(
+        () => el.querySelector('[data-testid=qrImage]') || (fixture.detectChanges(), null),
+      );
+      return el;
+    }
+
+    it('sits in the 基本資料 card', async () => {
+      const el = await createWithQr();
+
+      const card = el.querySelector('app-qr-code')!.closest('section')!;
+      expect(card.querySelector('h2')?.textContent?.trim()).toBe('基本資料');
+    });
+
+    it('encodes the Course/Show URL built from pkid and CourseId', async () => {
+      const el = await createWithQr();
+
+      expect(el.querySelector('[data-testid=qrUrl]')?.getAttribute('href')).toBe(EXPECTED_URL);
+      expect(el.querySelector('[data-testid=qrImage]')?.getAttribute('src')).toBe(
+        await toDataURL(EXPECTED_URL, QR_OPTIONS),
+      );
+    });
+
+    it('shows the CourseId as the QR title', async () => {
+      const el = await createWithQr();
+
+      expect(text(el, 'qrTitle')).toBe('AZ-900');
+    });
+
+    it('downloads a PNG image named after the CourseId', async () => {
+      const el = await createWithQr();
+      const { href, download } = await clickDownload(
+        el.querySelector<HTMLButtonElement>('[data-testid=qrDownload] button')!,
+      );
+
+      expect(download).toBe('AZ-900-qrcode.png');
+      expect(href).toMatch(/^data:image\/png;base64,/);
+      expect((await loadImage(href)).naturalWidth).toBeGreaterThan(0);
+    });
+
+    it('courseShowUrl trims and URL-encodes the CourseId', () => {
+      expect(courseShowUrl({ pkid: 7, courseId: 'C# 101  ' })).toBe(
+        'https://www.uuu.com.tw/Course/Show/7/C%23%20101',
+      );
+    });
   });
 
   it('navigates back to the list when the course is not found', () => {

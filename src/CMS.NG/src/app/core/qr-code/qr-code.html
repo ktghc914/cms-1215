@@ -1,0 +1,27 @@
+<figure class="qr">
+  <figcaption data-testid="qrTitle">{{ caption() }}</figcaption>
+  @if (dataUrl(); as src) {
+    <img
+      data-testid="qrImage"
+      [src]="src"
+      [alt]="'QR Code: ' + caption()"
+      width="200"
+      height="200"
+    />
+  } @else {
+    <div class="placeholder" aria-hidden="true"></div>
+  }
+  <a data-testid="qrUrl" class="url" [href]="value()" target="_blank" rel="noopener">{{
+    value()
+  }}</a>
+  <p-button
+    data-testid="qrDownload"
+    label="下載 QR Code"
+    icon="pi pi-download"
+    severity="secondary"
+    size="small"
+    [loading]="downloading()"
+    [disabled]="!dataUrl()"
+    (onClick)="download()"
+  />
+</figure>
