@@ -1,3 +1,16 @@
+/*
+ * Save / Cancel toolbar stays pinned while the form scrolls. The document is the
+ * scroll container, so stick just below the fixed 56px app topbar. z-index keeps it
+ * above form fields but below the mobile mask (80), sidebar (90) and topbar (100);
+ * PrimeNG overlays are appended to body with higher z-indexes.
+ */
+.sticky-actions {
+  position: sticky;
+  top: 56px;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
 .readonly-value {
   margin: 0;
   padding: 0.5rem 0;

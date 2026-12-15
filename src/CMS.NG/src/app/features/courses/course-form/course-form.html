@@ -1,9 +1,21 @@
 <form [formGroup]="form" (ngSubmit)="save()">
-  <div class="page-header">
+  <div class="page-header sticky-actions" data-testid="form-actions">
     <h1 class="title">{{ isEdit() ? '編輯課程' : '新增課程' }}</h1>
     <div class="actions">
-      <p-button label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
-      <p-button label="儲存" icon="pi pi-check" type="submit" [loading]="saving()" />
+      <p-button
+        label="取消"
+        icon="pi pi-times"
+        severity="secondary"
+        (onClick)="cancel()"
+        data-testid="cancel"
+      />
+      <p-button
+        label="儲存"
+        icon="pi pi-check"
+        type="submit"
+        [loading]="saving()"
+        data-testid="save"
+      />
     </div>
   </div>
 

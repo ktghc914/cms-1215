@@ -46,8 +46,26 @@ describe('CourseForm', () => {
     });
   }
 
+  /** The Save/Cancel toolbar is sticky (below the 56px topbar, above fields) and keeps both buttons. */
+  function expectStickyToolbar(el: HTMLElement): void {
+    const bar = el.querySelector<HTMLElement>('[data-testid=form-actions]');
+    expect(bar).withContext('toolbar').not.toBeNull();
+    expect(bar!.classList).toContain('sticky-actions');
+    const style = getComputedStyle(bar!);
+    expect(style.position).toBe('sticky');
+    expect(style.top).toBe('56px');
+    expect(Number(style.zIndex)).toBeGreaterThan(0);
+    expect(Number(style.zIndex)).toBeLessThan(80); // under mobile mask / sidebar / topbar
+
+    const save = bar!.querySelector('[data-testid=save] button');
+    const cancel = bar!.querySelector('[data-testid=cancel] button');
+    expect(save?.textContent).toContain('儲存');
+    expect(save?.getAttribute('type')).toBe('submit');
+    expect(cancel?.textContent).toContain('取消');
+  }
+
   beforeEach(async () => {
-    service = jasmine.createSpyObj<CourseService>('CourseService', ['getById', 'create', 'update']);
+    service =jasmine.createSpyObj<CourseService>('CourseService', ['getById', 'create', 'update']);
     service.getById.and.callFake(() => of(structuredClone(COURSE_DETAIL)));
     service.create.and.returnValue(of({ ...structuredClone(COURSE_DETAIL), pkid: 5000 }));
     service.update.and.returnValue(of(undefined));
@@ -95,6 +113,10 @@ describe('CourseForm', () => {
       expect(component.jobCategoryOptions().length).toBe(2);
       expect(el.querySelector('[data-testid=pkid]')).toBeNull();
       expect(el.querySelector('h1')?.textContent).toContain('新增課程');
+    });
+
+    it('pins the Save/Cancel toolbar with sticky styling', () => {
+      expectStickyToolbar(el);
     });
 
     it('renders multiselects for n-n and textareas for the eight long-text fields', () => {
@@ -250,6 +272,10 @@ describe('CourseForm', () => {
       expect(v.material).toBe('');
       expect(v.certificationPkids).toEqual([1]);
       expect(v.jobCategoryPkids).toEqual([16, 1]);
+    });
+
+    it('pins the Save/Cancel toolbar with sticky styling', () => {
+      expectStickyToolbar(el);
     });
 
     it('keeps the loaded ScheduleOff when ScheduleOn changes', () => {
