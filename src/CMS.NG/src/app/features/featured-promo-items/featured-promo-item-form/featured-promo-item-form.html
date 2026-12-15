@@ -1,0 +1,66 @@
+<form
+  class="inline-form"
+  [formGroup]="form"
+  (ngSubmit)="save()"
+  (keydown.escape)="cancel()"
+  [attr.aria-label]="(isEdit() ? '編輯' : '新增') + ' 第 ' + slot() + ' 欄'"
+>
+  <div class="field promo-field">
+    <label [for]="idPrefix() + '-promo'" class="required">PromoCode 促銷代碼</label>
+    <p-autocomplete
+      formControlName="promo"
+      [inputId]="idPrefix() + '-promo'"
+      [suggestions]="suggestions()"
+      (completeMethod)="search($event)"
+      (onSelect)="select($event.value)"
+      (onBlur)="resolveTyped()"
+      optionLabel="promoCode"
+      [delay]="250"
+      [minQueryLength]="1"
+      appendTo="body"
+      placeholder="輸入促銷代碼查詢"
+      styleClass="w-full"
+      inputStyleClass="w-full"
+    >
+      <ng-template #item let-p>
+        <div class="promo-option">
+          <span class="code">{{ p.promoCode }}</span>
+          @if (p.topic) {
+            <span class="topic">{{ p.topic }}</span>
+          }
+        </div>
+      </ng-template>
+    </p-autocomplete>
+    @if (showError('promo')) {
+      <small class="error" data-testid="promo-error">
+        {{ form.controls.promo.hasError('unresolved') ? '查無此促銷代碼，請從清單選擇' : '請輸入促銷代碼' }}
+      </small>
+    }
+  </div>
+
+  <div class="field">
+    <label [for]="idPrefix() + '-topic'" class="required">Topic 標題</label>
+    <input pInputText [id]="idPrefix() + '-topic'" formControlName="topic" maxlength="100" />
+    @if (showError('topic')) {
+      <small class="error">請輸入標題（最多 100 字）</small>
+    }
+  </div>
+
+  <div class="field">
+    <label [for]="idPrefix() + '-description'" class="required">Description 說明</label>
+    <input
+      pInputText
+      [id]="idPrefix() + '-description'"
+      formControlName="description"
+      maxlength="300"
+    />
+    @if (showError('description')) {
+      <small class="error">請輸入說明（最多 300 字）</small>
+    }
+  </div>
+
+  <div class="form-actions">
+    <p-button label="取消" icon="pi pi-times" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+    <p-button label="儲存" icon="pi pi-check" type="submit" [loading]="saving()" />
+  </div>
+</form>

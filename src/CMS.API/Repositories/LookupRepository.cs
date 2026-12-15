@@ -54,4 +54,33 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         return await conn.QueryAsync<JobCategoryLookup>(
             "SELECT pkid AS Pkid, Description FROM dbo.JobCategory ORDER BY Description, pkid");
     }
+
+    public async Task<IEnumerable<TrainingCenterLookup>> GetTrainingCentersAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<TrainingCenterLookup>(
+            "SELECT pkid AS Pkid, Name FROM dbo.TrainingCenter ORDER BY DisplayOrder, pkid");
+    }
+
+    public async Task<IEnumerable<PromotionLookup>> SearchPromotionsAsync(string keyword, int take)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<PromotionLookup>("""
+            SELECT TOP (@take) pkid AS Pkid, PromoCode, Topic, Description
+            FROM dbo.Promotion2
+            WHERE PromoCode LIKE @pattern
+            ORDER BY CASE WHEN PromoCode = @keyword THEN 0 ELSE 1 END, pkid DESC
+            """, new { take, keyword, pattern = $"%{EscapeLike(keyword)}%" });
+    }
+
+    public async Task<PromotionLookup?> GetPromotionByCodeAsync(string promoCode)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QuerySingleOrDefaultAsync<PromotionLookup>(
+            "SELECT pkid AS Pkid, PromoCode, Topic, Description FROM dbo.Promotion2 WHERE PromoCode = @promoCode",
+            new { promoCode });
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
 }

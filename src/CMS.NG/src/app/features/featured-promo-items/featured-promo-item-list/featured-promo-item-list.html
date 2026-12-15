@@ -1,0 +1,148 @@
+<div class="page-header">
+  <h1 class="title">上稿作業 FeaturedPromoItem <span class="subtitle">首頁每日促銷排程（每地點每天 3 欄）</span></h1>
+</div>
+
+<div class="schedule-card">
+  <p-tabs [value]="activeCenter() ?? undefined" (valueChange)="selectCenter($event)" [scrollable]="true">
+    <p-tablist>
+      @for (c of centers(); track c.pkid) {
+        <p-tab [value]="c.pkid">{{ c.name }}</p-tab>
+      }
+    </p-tablist>
+  </p-tabs>
+
+  <div class="week-nav">
+    <p-button
+      icon="pi pi-angle-double-left"
+      label="上一週"
+      [text]="true"
+      severity="secondary"
+      (onClick)="previousWeek()"
+      data-testid="prev-week"
+    />
+    <span class="week-label" data-testid="week-label">{{ weekLabel() }}</span>
+    <p-button
+      icon="pi pi-angle-double-right"
+      iconPos="right"
+      label="下一週"
+      [text]="true"
+      severity="secondary"
+      (onClick)="nextWeek()"
+      data-testid="next-week"
+    />
+    <p-button
+      label="本週"
+      size="small"
+      [outlined]="true"
+      [disabled]="isThisWeek()"
+      (onClick)="thisWeek()"
+      data-testid="this-week"
+    />
+    @if (loading()) {
+      <i class="pi pi-spin pi-spinner loading" aria-label="載入中"></i>
+    }
+  </div>
+
+  @for (day of days(); track day.date) {
+    <section class="day" [attr.data-date]="day.date">
+      <h2 class="day-header">{{ day.label }}</h2>
+
+      @for (row of day.slots; track row.slot) {
+        <div class="slot-row" [class.empty]="!row.item" [attr.data-slot]="row.slot">
+          <span class="slot-no">{{ row.slot }}</span>
+
+          @if (isEditing(day.date, row.slot)) {
+            <app-featured-promo-item-form
+              class="slot-form"
+              [scheduleOn]="day.date"
+              [trainingCenterPkid]="activeCenter()!"
+              [slot]="row.slot"
+              [item]="row.item"
+              [initial]="editing()!.initial"
+              (saved)="onSaved()"
+              (cancelled)="onCancelled()"
+            />
+          } @else {
+            <span class="slot-actions">
+              <p-button
+                icon="pi pi-plus"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                [disabled]="!row.item || row.slot >= maxSlot || moving()"
+                (onClick)="move(row.item!, 1)"
+                pTooltip="往下移一欄"
+                tooltipPosition="top"
+                [attr.aria-label]="'第 ' + row.slot + ' 欄往下移'"
+                data-testid="move-down"
+              />
+              <p-button
+                icon="pi pi-minus"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                [disabled]="!row.item || row.slot <= minSlot || moving()"
+                (onClick)="move(row.item!, -1)"
+                pTooltip="往上移一欄"
+                tooltipPosition="top"
+                [attr.aria-label]="'第 ' + row.slot + ' 欄往上移'"
+                data-testid="move-up"
+              />
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                size="small"
+                severity="info"
+                (onClick)="edit(day.date, row.slot)"
+                [pTooltip]="row.item ? '編輯' : '新增'"
+                tooltipPosition="top"
+                [attr.aria-label]="(row.item ? '編輯' : '新增') + ' ' + day.date + ' 第 ' + row.slot + ' 欄'"
+                data-testid="edit"
+              />
+              @if (row.item) {
+                <p-button
+                  icon="pi pi-copy"
+                  [text]="true"
+                  size="small"
+                  severity="secondary"
+                  (onClick)="copy(row.item)"
+                  pTooltip="複製"
+                  tooltipPosition="top"
+                  [attr.aria-label]="'複製 ' + row.item.pkid"
+                  data-testid="copy"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  size="small"
+                  severity="danger"
+                  (onClick)="confirmDelete(row.item)"
+                  pTooltip="刪除"
+                  tooltipPosition="top"
+                  [attr.aria-label]="'刪除 ' + row.item.pkid"
+                  data-testid="delete"
+                />
+              } @else {
+                <p-button
+                  icon="pi pi-clipboard"
+                  [text]="true"
+                  size="small"
+                  severity="secondary"
+                  [disabled]="!clipboard()"
+                  (onClick)="paste(day.date, row.slot)"
+                  [pTooltip]="clipboard() ? '貼上 ' + clipboard()!.promotion.promoCode : '先在有資料的欄位按「複製」'"
+                  tooltipPosition="top"
+                  [attr.aria-label]="'貼上到 ' + day.date + ' 第 ' + row.slot + ' 欄'"
+                  data-testid="paste"
+                />
+              }
+            </span>
+            <span class="cell code" data-testid="promo-code">{{ row.item?.promotion?.promoCode }}</span>
+            <span class="cell" data-testid="topic">{{ row.item?.topic }}</span>
+            <span class="cell" data-testid="description">{{ row.item?.description }}</span>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

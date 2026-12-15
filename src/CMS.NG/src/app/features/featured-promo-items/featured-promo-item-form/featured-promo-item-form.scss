@@ -1,0 +1,32 @@
+.inline-form {
+  padding: 1rem 1.25rem 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+  background: #fff;
+  border: 2px solid var(--p-primary-color);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.promo-field {
+  max-width: 32rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.promo-option {
+  display: flex;
+  flex-direction: column;
+
+  .code {
+    font-weight: 600;
+  }
+
+  .topic {
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+}

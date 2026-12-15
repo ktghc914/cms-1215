@@ -172,5 +172,13 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    // Bespoke page: Edit / New / Paste open inline forms on the weekly list, so there are no sub-routes.
+    path: 'featured-promo-items',
+    loadComponent: () =>
+      import('./features/featured-promo-items/featured-promo-item-list/featured-promo-item-list').then(
+        (m) => m.FeaturedPromoItemList,
+      ),
+  },
   { path: '**', redirectTo: 'app-roles' },
 ];

@@ -35,6 +35,13 @@ export class App {
    */
   protected readonly navGroups: NavGroup[] = [
     {
+      label: '首頁 Home',
+      icon: 'pi pi-home',
+      items: [
+        { label: '上稿作業 FeaturedPromoItem', icon: 'pi pi-megaphone', route: '/featured-promo-items' },
+      ],
+    },
+    {
       label: '系統管理 Admin',
       icon: 'pi pi-shield',
       items: [

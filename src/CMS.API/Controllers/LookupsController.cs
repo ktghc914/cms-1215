@@ -42,4 +42,32 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [HttpGet("jobCategories")]
     public async Task<ActionResult<IEnumerable<JobCategoryLookup>>> GetJobCategories() =>
         Ok(await repository.GetJobCategoriesAsync());
+
+    /// <summary>Slim TrainingCenter list for the FeaturedPromoItem tabs, ordered by DisplayOrder.</summary>
+    [HttpGet("trainingCenters")]
+    public async Task<ActionResult<IEnumerable<TrainingCenterLookup>>> GetTrainingCenters() =>
+        Ok(await repository.GetTrainingCentersAsync());
+
+    /// <summary>Most PromoCodes one search returns.</summary>
+    public const int PromotionSearchLimit = 20;
+
+    /// <summary>
+    /// PromoCode search for the FeaturedPromoItem form. Promotion2 has 1000+ rows, so it is searched, not listed:
+    /// up to <see cref="PromotionSearchLimit"/> codes containing the keyword, exact match first, then newest.
+    /// </summary>
+    [HttpGet("promotions")]
+    public async Task<ActionResult<IEnumerable<PromotionLookup>>> SearchPromotions([FromQuery] string? keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword)) return Ok(Array.Empty<PromotionLookup>());
+        return Ok(await repository.SearchPromotionsAsync(keyword.Trim(), PromotionSearchLimit));
+    }
+
+    /// <summary>Resolves a typed PromoCode (exact; it is unique) to its Promotion2 row; 404 when unknown.</summary>
+    [HttpGet("promotions/byCode")]
+    public async Task<ActionResult<PromotionLookup>> GetPromotionByCode([FromQuery] string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return NotFound();
+        var promotion = await repository.GetPromotionByCodeAsync(code.Trim());
+        return promotion is null ? NotFound() : Ok(promotion);
+    }
 }

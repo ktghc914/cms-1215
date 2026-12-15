@@ -20,6 +20,7 @@ describe('App', () => {
           { path: 'app-roles/new', component: Blank },
           { path: 'app-roles/:id', component: Blank },
           { path: 'app-roles/:id/edit', component: Blank },
+          { path: 'featured-promo-items', component: Blank },
         ]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -49,12 +50,36 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  function section(el: HTMLElement, en: string): HTMLElement {
+    return Array.from(el.querySelectorAll<HTMLElement>('.menu-section')).find(
+      (s) => s.querySelector('.menu-section-title .en')?.textContent === en,
+    )!;
+  }
+
+  it('renders the Home section first, with the FeaturedPromoItem entry', async () => {
+    const { el } = await createAt('/app-roles');
+
+    expect(el.querySelector('.menu-section-title')?.textContent).toContain('首頁');
+    expect(el.querySelector('.menu-section-title .en')?.textContent).toBe('Home');
+    const links = Array.from(section(el, 'Home').querySelectorAll<HTMLAnchorElement>('a.menu-item'));
+    expect(links.length).toBe(1);
+    expect(links[0].textContent).toContain('上稿作業 FeaturedPromoItem');
+    expect(links[0].getAttribute('href')).toBe('/featured-promo-items');
+  });
+
+  it('builds the breadcrumb for the FeaturedPromoItem page', async () => {
+    expect(crumbs((await createAt('/featured-promo-items')).el)).toEqual([
+      '首頁 Home',
+      '上稿作業 FeaturedPromoItem',
+    ]);
+  });
+
   it('renders the Admin section with the AppUser and AppRole entries', async () => {
     const { el } = await createAt('/app-roles');
 
-    expect(el.querySelector('.menu-section-title')?.textContent).toContain('系統管理');
-    expect(el.querySelector('.menu-section-title .en')?.textContent).toBe('Admin');
-    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.menu-item'));
+    const admin = section(el, 'Admin');
+    expect(admin.querySelector('.menu-section-title')?.textContent).toContain('系統管理');
+    const links = Array.from(admin.querySelectorAll<HTMLAnchorElement>('a.menu-item'));
     expect(links[0].textContent).toContain('使用者 AppUser');
     expect(links[0].getAttribute('href')).toBe('/app-users');
     const link = el.querySelector<HTMLAnchorElement>('a.menu-item[href="/app-roles"]');

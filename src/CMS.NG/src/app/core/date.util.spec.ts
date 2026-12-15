@@ -1,4 +1,22 @@
-import { addYears, parseIsoDate, toIsoDate } from './date.util';
+import { addDays, addYears, parseIsoDate, startOfWeek, toIsoDate } from './date.util';
+
+describe('date.util weeks', () => {
+  it('startOfWeek() returns the Monday for every day Monday–Sunday', () => {
+    for (let day = 16; day <= 22; day++) {
+      expect(toIsoDate(startOfWeek(new Date(2026, 2, day, 15)))).toBe('2026-03-16');
+    }
+  });
+
+  it('startOfWeek() crosses month and year boundaries', () => {
+    expect(toIsoDate(startOfWeek(new Date(2026, 0, 1)))).toBe('2025-12-29');
+  });
+
+  it('addDays() moves by calendar days at local midnight', () => {
+    expect(toIsoDate(addDays(new Date(2026, 1, 27), 2))).toBe('2026-03-01');
+    expect(toIsoDate(addDays(new Date(2026, 2, 16), -7))).toBe('2026-03-09');
+    expect(addDays(new Date(2026, 2, 16, 13), 1).getHours()).toBe(0);
+  });
+});
 
 describe('date.util', () => {
   it('toIsoDate() uses local components (no UTC shift)', () => {
