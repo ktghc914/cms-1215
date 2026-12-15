@@ -1,0 +1,100 @@
+using System.Text;
+using CMS.API.Data;
+using CMS.API.Models;
+using Dapper;
+
+namespace CMS.API.Repositories;
+
+public class PublishStatusRepository(IDbConnectionFactory db) : IPublishStatusRepository
+{
+    private const string SelectColumns = """
+        SELECT s.pkid AS Pkid, s.Description, s.IsDraft, s.IsPublished, s.IsDiscontinued,
+               (SELECT COUNT(*) FROM dbo.Course c WHERE c.PublishStatus_pkid = s.pkid) AS CourseCount,
+               (SELECT COUNT(*) FROM dbo.Promotion2 p WHERE p.PublishStatus_pkid = s.pkid) AS Promotion2Count
+        FROM dbo.PublishStatus s
+        """;
+
+    public async Task<IEnumerable<PublishStatus>> GetAllAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<PublishStatus>($"{SelectColumns} ORDER BY s.pkid");
+    }
+
+    public async Task<IEnumerable<PublishStatus>> QueryAsync(PublishStatusQuery query)
+    {
+        var sql = new StringBuilder(SelectColumns).Append(" WHERE 1 = 1");
+        var p = new DynamicParameters();
+
+        if (!string.IsNullOrWhiteSpace(query.Keyword))
+        {
+            sql.Append(" AND s.Description LIKE @Keyword");
+            p.Add("Keyword", $"%{EscapeLike(query.Keyword.Trim())}%");
+        }
+        if (query.IsDraft.HasValue)
+        {
+            sql.Append(" AND s.IsDraft = @IsDraft");
+            p.Add("IsDraft", query.IsDraft);
+        }
+        if (query.IsPublished.HasValue)
+        {
+            sql.Append(" AND s.IsPublished = @IsPublished");
+            p.Add("IsPublished", query.IsPublished);
+        }
+        if (query.IsDiscontinued.HasValue)
+        {
+            sql.Append(" AND s.IsDiscontinued = @IsDiscontinued");
+            p.Add("IsDiscontinued", query.IsDiscontinued);
+        }
+        sql.Append(" ORDER BY s.pkid");
+
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<PublishStatus>(sql.ToString(), p);
+    }
+
+    public async Task<PublishStatus?> GetByIdAsync(byte pkid)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QuerySingleOrDefaultAsync<PublishStatus>(
+            $"{SelectColumns} WHERE s.pkid = @pkid", new { pkid });
+    }
+
+    public async Task<bool> ExistsAsync(byte pkid)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.PublishStatus WHERE pkid = @pkid", new { pkid }) > 0;
+    }
+
+    public async Task<PublishStatus> CreateAsync(PublishStatusRequest request)
+    {
+        using var conn = db.CreateConnection();
+        // pkid is not IDENTITY: it is supplied by the caller.
+        await conn.ExecuteAsync("""
+            INSERT INTO dbo.PublishStatus (pkid, Description, IsDraft, IsPublished, IsDiscontinued)
+            VALUES (@Pkid, @Description, @IsDraft, @IsPublished, @IsDiscontinued)
+            """, request);
+        return (await conn.QuerySingleAsync<PublishStatus>(
+            $"{SelectColumns} WHERE s.pkid = @Pkid", new { request.Pkid }));
+    }
+
+    public async Task<bool> UpdateAsync(PublishStatusRequest request)
+    {
+        using var conn = db.CreateConnection();
+        var rows = await conn.ExecuteAsync("""
+            UPDATE dbo.PublishStatus
+            SET Description = @Description, IsDraft = @IsDraft,
+                IsPublished = @IsPublished, IsDiscontinued = @IsDiscontinued
+            WHERE pkid = @Pkid
+            """, request);
+        return rows > 0;
+    }
+
+    public async Task<bool> DeleteAsync(byte pkid)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.ExecuteAsync("DELETE FROM dbo.PublishStatus WHERE pkid = @pkid", new { pkid }) > 0;
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+}

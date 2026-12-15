@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
 import { AppUserLookup } from '../features/app-roles/app-role.model';
+import { PublishStatusLookup } from '../features/publish-statuses/publish-status.model';
 
 /** Slim lookup lists for FK / n-n pickers (GET /api/lookups/{plural}). */
 @Injectable({ providedIn: 'root' })
@@ -13,6 +14,11 @@ export class LookupService {
 
   appUsers(): Observable<AppUserLookup[]> {
     return this.http.get<AppUserLookup[]>(`${this.baseUrl}/appUsers`);
+  }
+
+  /** For Course / Promotion2 FK dropdowns; ordered by pkid. */
+  publishStatuses(): Observable<PublishStatusLookup[]> {
+    return this.http.get<PublishStatusLookup[]>(`${this.baseUrl}/publishStatuses`);
   }
 }
 

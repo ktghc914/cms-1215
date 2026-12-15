@@ -11,6 +11,7 @@ namespace CMS.API.Tests;
 public class CmsApiFactory : WebApplicationFactory<Program>
 {
     public FakeAppRoleRepository AppRoles { get; } = new();
+    public FakePublishStatusRepository PublishStatuses { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -19,14 +20,20 @@ public class CmsApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IAppRoleRepository>();
             services.AddSingleton<IAppRoleRepository>(AppRoles);
 
+            services.RemoveAll<IPublishStatusRepository>();
+            services.AddSingleton<IPublishStatusRepository>(PublishStatuses);
+
             services.RemoveAll<ILookupRepository>();
-            services.AddSingleton<ILookupRepository, FakeLookupRepository>();
+            services.AddSingleton<ILookupRepository>(new FakeLookupRepository(PublishStatuses));
         });
     }
 
-    private class FakeLookupRepository : ILookupRepository
+    private class FakeLookupRepository(FakePublishStatusRepository publishStatuses) : ILookupRepository
     {
         public Task<IEnumerable<AppUserLookup>> GetAppUsersAsync() =>
             Task.FromResult<IEnumerable<AppUserLookup>>(FakeAppRoleRepository.Users);
+
+        public Task<IEnumerable<PublishStatusLookup>> GetPublishStatusesAsync() =>
+            Task.FromResult(publishStatuses.Lookups());
     }
 }

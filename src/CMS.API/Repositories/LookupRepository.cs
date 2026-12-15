@@ -12,4 +12,11 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         return await conn.QueryAsync<AppUserLookup>(
             "SELECT UserId, UserName FROM dbo.AppUser ORDER BY UserName");
     }
+
+    public async Task<IEnumerable<PublishStatusLookup>> GetPublishStatusesAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<PublishStatusLookup>(
+            "SELECT pkid AS Pkid, Description FROM dbo.PublishStatus ORDER BY pkid");
+    }
 }

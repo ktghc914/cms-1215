@@ -1,0 +1,179 @@
+<div class="page-header">
+  <h1 class="title">發布狀態 PublishStatus <span class="subtitle">課程／促銷活動的發布狀態代碼</span></h1>
+  <div class="actions">
+    <p-button
+      [label]="activeFilterCount ? '搜尋條件 (' + activeFilterCount + ')' : '搜尋條件'"
+      icon="pi pi-filter"
+      severity="secondary"
+      (onClick)="drawerVisible = true"
+    />
+    <p-button label="新增" icon="pi pi-plus" (onClick)="add()" />
+  </div>
+</div>
+
+<div class="table-card">
+  <p-table
+    [value]="statuses()"
+    [loading]="loading()"
+    dataKey="pkid"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.field"
+    [sortOrder]="sort.order"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    [tableStyle]="{ 'min-width': '60rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
+        <th pSortableColumn="description">狀態名稱 <p-sortIcon field="description" /></th>
+        <th pSortableColumn="isDraft" class="text-center" style="width: 7rem">
+          草稿 <p-sortIcon field="isDraft" />
+        </th>
+        <th pSortableColumn="isPublished" class="text-center" style="width: 7rem">
+          已上架 <p-sortIcon field="isPublished" />
+        </th>
+        <th pSortableColumn="isDiscontinued" class="text-center" style="width: 7rem">
+          已下架 <p-sortIcon field="isDiscontinued" />
+        </th>
+        <th pSortableColumn="courseCount" class="text-center" style="width: 7rem">
+          課程數 <p-sortIcon field="courseCount" />
+        </th>
+        <th pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
+          促銷活動數 <p-sortIcon field="promotion2Count" />
+        </th>
+        <th class="text-center" style="width: 10rem">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr>
+        <td>{{ s.pkid }}</td>
+        <td>{{ s.description }}</td>
+        <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDraft }" /></td>
+        <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isPublished }" /></td>
+        <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDiscontinued }" /></td>
+        <td class="text-center">{{ s.courseCount }}</td>
+        <td class="text-center">{{ s.promotion2Count }}</td>
+        <td class="text-center row-actions">
+          <p-button
+            icon="pi pi-eye"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            pTooltip="檢視"
+            tooltipPosition="top"
+            [routerLink]="['/publish-statuses', s.pkid]"
+            [attr.aria-label]="'檢視 ' + s.pkid"
+          />
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [rounded]="true"
+            severity="info"
+            pTooltip="編輯"
+            tooltipPosition="top"
+            [routerLink]="['/publish-statuses', s.pkid, 'edit']"
+            [attr.aria-label]="'編輯 ' + s.pkid"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            [rounded]="true"
+            severity="danger"
+            pTooltip="刪除"
+            tooltipPosition="top"
+            (onClick)="confirmDelete(s)"
+            [attr.aria-label]="'刪除 ' + s.pkid"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" class="text-center empty">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<ng-template #flag let-on>
+  @if (on) {
+    <i class="pi pi-check flag-on" aria-label="是"></i>
+  } @else {
+    <span class="flag-off" aria-label="否">—</span>
+  }
+</ng-template>
+
+<p-drawer [(visible)]="drawerVisible" position="right" header="搜尋條件" styleClass="filter-drawer">
+  <form (ngSubmit)="search()" class="filter-form">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword" placeholder="狀態名稱" />
+    </div>
+
+    <div class="field">
+      <label for="isDraft">草稿</label>
+      <p-select
+        inputId="isDraft"
+        name="isDraft"
+        [(ngModel)]="filters.isDraft"
+        [options]="boolOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="field">
+      <label for="isPublished">已上架</label>
+      <p-select
+        inputId="isPublished"
+        name="isPublished"
+        [(ngModel)]="filters.isPublished"
+        [options]="boolOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="field">
+      <label for="isDiscontinued">已下架</label>
+      <p-select
+        inputId="isDiscontinued"
+        name="isDiscontinued"
+        [(ngModel)]="filters.isDiscontinued"
+        [options]="boolOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="drawer-actions">
+      <p-button
+        label="清除"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="clearFilters()"
+      />
+      <p-button label="查詢" icon="pi pi-search" type="submit" />
+    </div>
+  </form>
+</p-drawer>

@@ -12,4 +12,9 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [HttpGet("appUsers")]
     public async Task<ActionResult<IEnumerable<AppUserLookup>>> GetAppUsers() =>
         Ok(await repository.GetAppUsersAsync());
+
+    /// <summary>Slim PublishStatus list for FK dropdowns (Course, Promotion2).</summary>
+    [HttpGet("publishStatuses")]
+    public async Task<ActionResult<IEnumerable<PublishStatusLookup>>> GetPublishStatuses() =>
+        Ok(await repository.GetPublishStatusesAsync());
 }

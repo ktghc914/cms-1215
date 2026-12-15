@@ -1,0 +1,57 @@
+<div class="page-header">
+  <h1 class="title">檢視發布狀態</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/publish-statuses" />
+    @if (status(); as s) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/publish-statuses', s.pkid, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (status(); as s) {
+  <section class="card">
+    <h2>發布狀態資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>主代碼</dt>
+        <dd data-testid="pkid">{{ s.pkid }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>狀態名稱</dt>
+        <dd data-testid="description">{{ s.description }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>草稿</dt>
+        <dd data-testid="isDraft"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDraft }" /></dd>
+      </div>
+      <div class="view-field">
+        <dt>已上架</dt>
+        <dd data-testid="isPublished"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isPublished }" /></dd>
+      </div>
+      <div class="view-field">
+        <dt>已下架</dt>
+        <dd data-testid="isDiscontinued"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDiscontinued }" /></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>使用狀況</h2>
+    <dl>
+      <div class="view-field">
+        <dt>課程數</dt>
+        <dd data-testid="courseCount">{{ s.courseCount }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>促銷活動數</dt>
+        <dd data-testid="promotion2Count">{{ s.promotion2Count }}</dd>
+      </div>
+    </dl>
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}
+
+<ng-template #flag let-on>
+  <p-tag [value]="on ? '是' : '否'" [severity]="on ? 'success' : 'secondary'" />
+</ng-template>
