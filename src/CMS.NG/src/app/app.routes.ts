@@ -120,5 +120,30 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'courses',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/courses/course-list/course-list').then((m) => m.CourseList),
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/courses/course-detail/course-detail').then((m) => m.CourseDetail),
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
+      },
+    ],
+  },
   { path: '**', redirectTo: 'app-roles' },
 ];

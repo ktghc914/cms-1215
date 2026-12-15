@@ -5,6 +5,7 @@ import { environment } from '@env/environment';
 
 import { AppUserLookup } from '../features/app-roles/app-role.model';
 import { CourseGroupLookup } from '../features/course-groups/course-group.model';
+import { CertificationLookup, JobCategoryLookup } from '../features/courses/course.model';
 import { PartnerLookup } from '../features/partners/partner.model';
 import { PublishStatusLookup } from '../features/publish-statuses/publish-status.model';
 
@@ -34,6 +35,16 @@ export class LookupService {
    */
   courseGroups(): Observable<CourseGroupLookup[]> {
     return this.http.get<CourseGroupLookup[]>(`${this.baseUrl}/courseGroups`);
+  }
+
+  /** For the Course n-n picker (CourseInCertification); title is RTRIM'd, ordered by title. */
+  certifications(): Observable<CertificationLookup[]> {
+    return this.http.get<CertificationLookup[]>(`${this.baseUrl}/certifications`);
+  }
+
+  /** For the Course n-n picker (CourseJobCategories); ordered by description. */
+  jobCategories(): Observable<JobCategoryLookup[]> {
+    return this.http.get<JobCategoryLookup[]>(`${this.baseUrl}/jobCategories`);
   }
 }
 

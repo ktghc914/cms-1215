@@ -70,7 +70,9 @@ N/A
 | Course | `PublishStatus_pkid` | 對應課程 | 查看課程 (`pi pi-book`) | `/courses?publishStatusPkid={pkid}` | `publishStatusPkid` |
 | Promotion2 | `PublishStatus_pkid` | 對應促銷活動 | 查看促銷活動 (`pi pi-megaphone`) | `/promotion2s?publishStatusPkid={pkid}` | `publishStatusPkid` |
 
-**Deferred:** the Course and Promotion2 features don't exist yet, so these routes would hit the `**` redirect.
+**Course link built** (with the Course feature): detail shows a 查看課程 button next to 課程數 and the list's 課程數 cell links to the same `/courses?…` route.
+
+**Deferred:** Promotion2 doesn't exist yet, so these routes would hit the `**` redirect.
 For now, list and detail show **counts** (`CourseCount`, `Promotion2Count`) instead of link buttons. Add the
 buttons when those features are built.
 

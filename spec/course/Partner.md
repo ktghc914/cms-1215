@@ -80,7 +80,9 @@ N/A
 | PartnerCourseGroup | `Partner_pkid` | 對應課程群組 | 查看課程群組 (`pi pi-sitemap`) | `/partner-course-groups?partnerPkid={pkid}` | `partnerPkid` |
 | Promotion2 | `RelatedPartner_pkid` | 對應促銷活動 | 查看促銷活動 (`pi pi-megaphone`) | `/promotion2s?relatedPartnerPkid={pkid}` | `relatedPartnerPkid` |
 
-**Deferred (same as PublishStatus):** none of those features exist yet, so the routes would hit the `**`
+**Course link built** (with the Course feature): detail shows a 查看課程 button next to 課程數 and the list's 課程數 cell links to the same `/courses?…` route.
+
+**Deferred (the rest):** Certification, PartnerCourseGroup and Promotion2 don't exist yet, so the routes would hit the `**`
 redirect. List and detail show **counts** instead of link buttons; add the buttons when the child features are built.
 
 Delete is blocked (409) while any count is > 0 — none of the four FKs cascade.

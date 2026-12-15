@@ -33,4 +33,18 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         return await conn.QueryAsync<CourseGroupLookup>(
             "SELECT pkid AS Pkid, Description FROM dbo.CourseGroup ORDER BY Description, pkid");
     }
+
+    public async Task<IEnumerable<CertificationLookup>> GetCertificationsAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<CertificationLookup>(
+            "SELECT pkid AS Pkid, ISNULL(RTRIM(Title), '') AS Title FROM dbo.Certification ORDER BY Title, pkid");
+    }
+
+    public async Task<IEnumerable<JobCategoryLookup>> GetJobCategoriesAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<JobCategoryLookup>(
+            "SELECT pkid AS Pkid, Description FROM dbo.JobCategory ORDER BY Description, pkid");
+    }
 }

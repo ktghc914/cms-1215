@@ -14,6 +14,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakePublishStatusRepository PublishStatuses { get; } = new();
     public FakePartnerRepository Partners { get; } = new();
     public FakeCourseGroupRepository CourseGroups { get; } = new();
+    public FakeCourseRepository Courses { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -30,6 +31,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<ICourseGroupRepository>();
             services.AddSingleton<ICourseGroupRepository>(CourseGroups);
+
+            services.RemoveAll<ICourseRepository>();
+            services.AddSingleton<ICourseRepository>(Courses);
 
             services.RemoveAll<ILookupRepository>();
             services.AddSingleton<ILookupRepository>(
@@ -53,5 +57,13 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
         public Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync() =>
             Task.FromResult(courseGroups.Lookups());
+
+        public Task<IEnumerable<CertificationLookup>> GetCertificationsAsync() =>
+            Task.FromResult<IEnumerable<CertificationLookup>>(
+                FakeCourseRepository.Certifications.OrderBy(c => c.Title, StringComparer.Ordinal).ToList());
+
+        public Task<IEnumerable<JobCategoryLookup>> GetJobCategoriesAsync() =>
+            Task.FromResult<IEnumerable<JobCategoryLookup>>(
+                FakeCourseRepository.JobCategories.OrderBy(j => j.Description, StringComparer.Ordinal).ToList());
     }
 }

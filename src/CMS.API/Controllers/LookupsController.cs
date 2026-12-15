@@ -27,4 +27,14 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     [HttpGet("courseGroups")]
     public async Task<ActionResult<IEnumerable<CourseGroupLookup>>> GetCourseGroups() =>
         Ok(await repository.GetCourseGroupsAsync());
+
+    /// <summary>Slim Certification list for the Course n-n picker; Title is nchar, RTRIM'd.</summary>
+    [HttpGet("certifications")]
+    public async Task<ActionResult<IEnumerable<CertificationLookup>>> GetCertifications() =>
+        Ok(await repository.GetCertificationsAsync());
+
+    /// <summary>Slim JobCategory list for the Course n-n picker.</summary>
+    [HttpGet("jobCategories")]
+    public async Task<ActionResult<IEnumerable<JobCategoryLookup>>> GetJobCategories() =>
+        Ok(await repository.GetJobCategoriesAsync());
 }

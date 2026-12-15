@@ -51,12 +51,22 @@ describe('CourseGroupDetail', () => {
     expect(text(el, 'partnerCourseGroupCount')).toBe('1');
   });
 
-  it('does not render child link buttons (Course / PartnerCourseGroup not built yet)', () => {
+  it('links 查看課程 to the course list filtered by this group', () => {
+    service.getById.and.returnValue(of(structuredClone(COURSE_GROUPS[2])));
+
+    create('15');
+
+    const link = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .find((de) => de.nativeElement.getAttribute('data-testid') === 'viewCourses');
+    expect(link?.injector.get(RouterLink).urlTree?.toString()).toBe('/courses?courseGroupPkid=15');
+  });
+
+  it('does not render a PartnerCourseGroup link button (feature not built yet)', () => {
     service.getById.and.returnValue(of(structuredClone(COURSE_GROUPS[2])));
 
     const el = create('15');
 
-    expect(el.textContent).not.toContain('查看課程');
     expect(el.textContent).not.toContain('查看廠商課程群組');
   });
 

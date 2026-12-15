@@ -50,6 +50,17 @@ describe('PublishStatusDetail', () => {
     expect(el.querySelector('[data-testid=promotion2Count]')?.textContent).toContain('1');
   });
 
+  it('links 查看課程 to the course list filtered by this record', () => {
+    service.getById.and.returnValue(of(structuredClone(STATUSES[0])));
+
+    create('1');
+
+    const link = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .find((de) => de.nativeElement.getAttribute('data-testid') === 'viewCourses');
+    expect(link?.injector.get(RouterLink).urlTree?.toString()).toBe('/courses?publishStatusPkid=1');
+  });
+
   it('links the edit button to the edit route', () => {
     service.getById.and.returnValue(of(structuredClone(STATUSES[0])));
 

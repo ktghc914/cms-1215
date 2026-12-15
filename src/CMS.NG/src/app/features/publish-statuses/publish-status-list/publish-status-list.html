@@ -58,7 +58,16 @@
         <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDraft }" /></td>
         <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isPublished }" /></td>
         <td class="text-center"><ng-container *ngTemplateOutlet="flag; context: { $implicit: s.isDiscontinued }" /></td>
-        <td class="text-center">{{ s.courseCount }}</td>
+        <td class="text-center">
+          <a
+            class="count-link"
+            routerLink="/courses"
+            [queryParams]="{ publishStatusPkid: s.pkid }"
+            pTooltip="查看課程"
+            tooltipPosition="top"
+            >{{ s.courseCount }}</a
+          >
+        </td>
         <td class="text-center">{{ s.promotion2Count }}</td>
         <td class="text-center row-actions">
           <p-button

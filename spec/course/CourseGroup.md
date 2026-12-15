@@ -65,8 +65,10 @@ N/A
 | Course | `CourseGroup_pkid` (nullable) | 對應課程 | 查看課程 (`pi pi-book`) | `/courses?courseGroupPkid={pkid}` | `courseGroupPkid` |
 | PartnerCourseGroup | `CourseGroup_pkid` | 對應廠商課程群組 | 查看廠商課程群組 (`pi pi-sitemap`) | `/partner-course-groups?courseGroupPkid={pkid}` | `courseGroupPkid` |
 
-**Deferred:** neither feature exists yet, so list and detail show **counts** instead of link buttons; add the
-buttons when Course / PartnerCourseGroup are built.
+**Course link built** (with the Course feature): detail shows a 查看課程 button next to 課程數 and the list's 課程數 cell links to the same `/courses?…` route.
+
+**Deferred:** PartnerCourseGroup doesn't exist yet, so it shows a **count** instead of a link button; add the
+button when PartnerCourseGroup is built.
 
 Delete is blocked (409) while either count is > 0 — neither FK cascades. (`Course.CourseGroup_pkid` is nullable,
 but we do not null it out on delete: the user must reassign courses first.)

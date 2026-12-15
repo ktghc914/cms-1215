@@ -28,7 +28,18 @@
     <dl>
       <div class="view-field">
         <dt>課程數</dt>
-        <dd data-testid="courseCount">{{ g.courseCount }}</dd>
+        <dd class="count-with-link">
+          <span data-testid="courseCount">{{ g.courseCount }}</span>
+          <p-button
+            label="查看課程"
+            icon="pi pi-book"
+            size="small"
+            [text]="true"
+            routerLink="/courses"
+            [queryParams]="{ courseGroupPkid: g.pkid }"
+            data-testid="viewCourses"
+          />
+        </dd>
       </div>
       <div class="view-field">
         <dt>廠商課程群組數</dt>
