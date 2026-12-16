@@ -1,0 +1,98 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1 class="title">{{ isEdit() ? '編輯選單項目' : '新增選單項目' }}</h1>
+    @if (auditPkid(); as pk) {
+      <app-row-audit-badge tableName="MenuItem" [pkid]="pk" />
+    }
+    <div class="actions">
+      <p-button label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
+      <p-button label="儲存" icon="pi pi-check" type="submit" [loading]="saving()" />
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>選單項目資料</h2>
+
+    <div class="field">
+      <label for="menuItemId" class="required">項目代碼</label>
+      <input pInputText id="menuItemId" formControlName="menuItemId" placeholder="例如 AppUser" />
+      @if (showError('menuItemId')) {
+        <small class="error">請輸入項目代碼（最多 50 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="menuGroupId" class="required">群組</label>
+      <p-select
+        inputId="menuGroupId"
+        formControlName="menuGroupId"
+        [options]="groupOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="選擇群組"
+        appendTo="body"
+        styleClass="w-full"
+      />
+      @if (showError('menuGroupId')) {
+        <small class="error">請選擇群組</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="labelZh" class="required">中文名稱</label>
+      <input pInputText id="labelZh" formControlName="labelZh" />
+      @if (showError('labelZh')) {
+        <small class="error">請輸入中文名稱（最多 100 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="labelEn" class="required">英文名稱</label>
+      <input pInputText id="labelEn" formControlName="labelEn" />
+      @if (showError('labelEn')) {
+        <small class="error">請輸入英文名稱（最多 100 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="route" class="required">路徑</label>
+      <p-select
+        inputId="route"
+        formControlName="route"
+        [options]="routeOptions()"
+        placeholder="選擇頁面路徑"
+        [filter]="true"
+        appendTo="body"
+        styleClass="w-full"
+        emptyMessage="沒有可用的路徑"
+      />
+      <small class="hint">只列出尚未被其他選單項目使用的頁面。</small>
+      @if (showError('route')) {
+        <small class="error">請選擇路徑</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="icon">圖示</label>
+      <app-icon-picker formControlName="icon" inputId="icon" />
+    </div>
+
+    <div class="field">
+      <label for="sortOrder" class="required">排序</label>
+      <p-inputnumber
+        inputId="sortOrder"
+        formControlName="sortOrder"
+        [useGrouping]="false"
+        styleClass="w-full"
+      />
+      @if (showError('sortOrder')) {
+        <small class="error">請輸入整數</small>
+      }
+    </div>
+
+    <div class="field checkbox-field">
+      <p-checkbox inputId="isActive" formControlName="isActive" [binary]="true" />
+      <label for="isActive">啟用</label>
+    </div>
+  </section>
+</form>
