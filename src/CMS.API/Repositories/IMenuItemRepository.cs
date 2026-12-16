@@ -9,13 +9,15 @@ public interface IMenuItemRepository
     Task<MenuItem?> GetByIdAsync(string menuItemId);
     Task<bool> ExistsAsync(string menuItemId);
 
-    /// <summary>True when a MenuGroup with this id exists.</summary>
-    Task<bool> GroupExistsAsync(string menuGroupId);
-
     /// <summary>True when an item other than <paramref name="exceptMenuItemId"/> already uses <paramref name="route"/>.</summary>
     Task<bool> RouteInUseAsync(string route, string? exceptMenuItemId);
 
-    Task<MenuItem> CreateAsync(MenuItemRequest request);
-    Task<bool> UpdateAsync(MenuItemRequest request);
-    Task<bool> DeleteAsync(string menuItemId);
+    /// <summary><see cref="WriteStatus.DuplicateKey"/> / <see cref="WriteStatus.DuplicateRoute"/> when a concurrent insert won.</summary>
+    Task<(WriteStatus Status, MenuItem? Created)> CreateAsync(MenuItemRequest request);
+
+    /// <summary><see cref="WriteStatus.NotFound"/>, or <see cref="WriteStatus.DuplicateRoute"/> when a concurrent write took the route.</summary>
+    Task<WriteStatus> UpdateAsync(MenuItemRequest request);
+
+    /// <summary><see cref="WriteStatus.NotFound"/>, or <see cref="WriteStatus.InUse"/> when a grant was added concurrently.</summary>
+    Task<WriteStatus> DeleteAsync(string menuItemId);
 }

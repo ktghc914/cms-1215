@@ -10,5 +10,6 @@ public interface IMenuGroupRepository
     Task<bool> ExistsAsync(string menuGroupId);
     Task<MenuGroup> CreateAsync(MenuGroupRequest request);
     Task<bool> UpdateAsync(MenuGroupRequest request);
-    Task<bool> DeleteAsync(string menuGroupId);
+    /// <summary><see cref="WriteStatus.NotFound"/>, or <see cref="WriteStatus.InUse"/> when an item was added concurrently.</summary>
+    Task<WriteStatus> DeleteAsync(string menuGroupId);
 }

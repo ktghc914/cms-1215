@@ -4,12 +4,14 @@ using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Repositories;
 
 public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IMenuItemRepository
 {
     private const string TableName = "MenuItem";
+    private const string RouteIndex = "UX_MenuItem_Route";
 
     private const string SelectColumns = """
         SELECT i.pkid AS Pkid, i.MenuItemId, i.MenuGroupId, i.LabelZh, i.LabelEn, i.Route, i.Icon, i.SortOrder, i.IsActive,
@@ -63,13 +65,6 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
             "SELECT COUNT(*) FROM dbo.MenuItem WHERE MenuItemId = @menuItemId", new { menuItemId }) > 0;
     }
 
-    public async Task<bool> GroupExistsAsync(string menuGroupId)
-    {
-        using var conn = db.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM dbo.MenuGroup WHERE MenuGroupId = @menuGroupId", new { menuGroupId }) > 0;
-    }
-
     public async Task<bool> RouteInUseAsync(string route, string? exceptMenuItemId)
     {
         using var conn = db.CreateConnection();
@@ -79,64 +74,90 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
             """, new { route, exceptMenuItemId }) > 0;
     }
 
-    public async Task<MenuItem> CreateAsync(MenuItemRequest request)
+    public async Task<(WriteStatus Status, MenuItem? Created)> CreateAsync(MenuItemRequest request)
     {
         using var conn = db.CreateConnection();
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        await conn.ExecuteAsync("""
-            INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, [Route], Icon, SortOrder, IsActive)
-            VALUES (@MenuItemId, @MenuGroupId, @LabelZh, @LabelEn, @Route, @Icon, @SortOrder, @IsActive)
-            """, request, tx);
+        try
+        {
+            await conn.ExecuteAsync("""
+                INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, [Route], Icon, SortOrder, IsActive)
+                VALUES (@MenuItemId, @MenuGroupId, @LabelZh, @LabelEn, @Route, @Icon, @SortOrder, @IsActive)
+                """, request, tx);
+        }
+        catch (SqlException ex) when (SqlErrors.IsUniqueViolation(ex))
+        {
+            return (UniqueViolationStatus(ex), null); // disposing tx rolls back
+        }
 
         var created = (await GetByIdAsync(conn, tx, request.MenuItemId))!;
         await audit.LogInsertAsync(TableName, (await SnapshotAsync(conn, tx, request.MenuItemId))!, tx);
 
         tx.Commit();
-        return created;
+        return (WriteStatus.Done, created);
     }
 
-    public async Task<bool> UpdateAsync(MenuItemRequest request)
+    public async Task<WriteStatus> UpdateAsync(MenuItemRequest request)
     {
         using var conn = db.CreateConnection();
         conn.Open();
         using var tx = conn.BeginTransaction();
 
         var before = await SnapshotAsync(conn, tx, request.MenuItemId);
-        if (before is null) return false;
+        if (before is null) return WriteStatus.NotFound;
 
         // MenuItemId is the PK and is never updated.
-        await conn.ExecuteAsync("""
-            UPDATE dbo.MenuItem
-            SET MenuGroupId = @MenuGroupId, LabelZh = @LabelZh, LabelEn = @LabelEn, [Route] = @Route,
-                Icon = @Icon, SortOrder = @SortOrder, IsActive = @IsActive
-            WHERE MenuItemId = @MenuItemId
-            """, request, tx);
+        try
+        {
+            await conn.ExecuteAsync("""
+                UPDATE dbo.MenuItem
+                SET MenuGroupId = @MenuGroupId, LabelZh = @LabelZh, LabelEn = @LabelEn, [Route] = @Route,
+                    Icon = @Icon, SortOrder = @SortOrder, IsActive = @IsActive
+                WHERE MenuItemId = @MenuItemId
+                """, request, tx);
+        }
+        catch (SqlException ex) when (SqlErrors.IsUniqueViolation(ex))
+        {
+            return UniqueViolationStatus(ex);
+        }
 
         var after = (await SnapshotAsync(conn, tx, request.MenuItemId))!;
         await audit.LogUpdateAsync(TableName, before, after, tx);
 
         tx.Commit();
-        return true;
+        return WriteStatus.Done;
     }
 
-    public async Task<bool> DeleteAsync(string menuItemId)
+    public async Task<WriteStatus> DeleteAsync(string menuItemId)
     {
         using var conn = db.CreateConnection();
         conn.Open();
         using var tx = conn.BeginTransaction();
 
         var row = await SnapshotAsync(conn, tx, menuItemId);
-        if (row is null) return false;
+        if (row is null) return WriteStatus.NotFound;
 
-        // The controller refuses (409) while MenuItemRole rows exist; FKs don't cascade.
-        await conn.ExecuteAsync("DELETE FROM dbo.MenuItem WHERE MenuItemId = @menuItemId", new { menuItemId }, tx);
+        // The controller refuses (409) while MenuItemRole rows exist; FKs don't cascade, so a grant added since
+        // that check makes FK_MenuItemRole_MenuItem refuse the delete.
+        try
+        {
+            await conn.ExecuteAsync("DELETE FROM dbo.MenuItem WHERE MenuItemId = @menuItemId", new { menuItemId }, tx);
+        }
+        catch (SqlException ex) when (SqlErrors.IsConstraintViolation(ex))
+        {
+            return WriteStatus.InUse;
+        }
         await audit.LogDeleteAsync(TableName, row, tx);
 
         tx.Commit();
-        return true;
+        return WriteStatus.Done;
     }
+
+    /// <summary>UX_MenuItem_Route → route taken; otherwise it is the primary key.</summary>
+    private static WriteStatus UniqueViolationStatus(SqlException ex) =>
+        ex.Message.Contains(RouteIndex, StringComparison.OrdinalIgnoreCase) ? WriteStatus.DuplicateRoute : WriteStatus.DuplicateKey;
 
     /// <summary>Audit snapshot: the MenuItem row's own columns only, row-locked (group labels / grants stay empty).</summary>
     private static Task<MenuItem?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, string menuItemId) =>

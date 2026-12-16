@@ -73,34 +73,67 @@ public class FakeMenuItemRepository(FakeMenuRepository menus) : IMenuItemReposit
         lock (_lock) return Task.FromResult(Find(menuItemId) is not null);
     }
 
-    public Task<bool> GroupExistsAsync(string menuGroupId) =>
-        Task.FromResult(Groups.Any(g => g.MenuGroupId.Equals(menuGroupId, StringComparison.OrdinalIgnoreCase)));
+    private Action? _beforeNextWrite;
 
-    public Task<bool> RouteInUseAsync(string route, string? exceptMenuItemId)
-    {
-        lock (_lock)
-            return Task.FromResult(_items.Any(i =>
-                i.Route.Equals(route, StringComparison.OrdinalIgnoreCase) &&
-                !i.MenuItemId.Equals(exceptMenuItemId ?? string.Empty, StringComparison.OrdinalIgnoreCase)));
-    }
+    /// <summary>
+    /// Runs <paramref name="concurrentChange"/> once, at the start of the next Create / Update / Delete, i.e. after
+    /// the controller's pre-checks: simulates another user committing in between. The write then hits the same
+    /// constraints the database enforces (PK, UX_MenuItem_Route, FK from MenuItemRole).
+    /// </summary>
+    public void BeforeNextWrite(Action concurrentChange) => _beforeNextWrite = concurrentChange;
 
-    public Task<MenuItem> CreateAsync(MenuItemRequest request)
+    /// <summary>Adds a row directly (no constraint checks), e.g. inside <see cref="BeforeNextWrite"/>.</summary>
+    public void Seed(MenuItemRequest request)
     {
         lock (_lock)
         {
             var copy = Clone(request);
             copy.Pkid = _items.Count == 0 ? 1 : _items.Max(i => i.Pkid) + 1;
             _items.Add(copy);
-            return Task.FromResult(ToModel(copy));
         }
     }
 
-    public Task<bool> UpdateAsync(MenuItemRequest request)
+    private void RunConcurrentChange()
+    {
+        var change = _beforeNextWrite;
+        _beforeNextWrite = null;
+        change?.Invoke();
+    }
+
+    private bool RouteTaken(string route, string? exceptMenuItemId) =>
+        _items.Any(i =>
+            i.Route.Equals(route, StringComparison.OrdinalIgnoreCase) &&
+            !i.MenuItemId.Equals(exceptMenuItemId ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+    public Task<bool> RouteInUseAsync(string route, string? exceptMenuItemId)
+    {
+        lock (_lock) return Task.FromResult(RouteTaken(route, exceptMenuItemId));
+    }
+
+    public Task<(WriteStatus Status, MenuItem? Created)> CreateAsync(MenuItemRequest request)
     {
         lock (_lock)
         {
+            RunConcurrentChange();
+            if (Find(request.MenuItemId) is not null) return Task.FromResult<(WriteStatus, MenuItem?)>((WriteStatus.DuplicateKey, null));
+            if (RouteTaken(request.Route, null)) return Task.FromResult<(WriteStatus, MenuItem?)>((WriteStatus.DuplicateRoute, null));
+
+            var copy = Clone(request);
+            copy.Pkid = _items.Count == 0 ? 1 : _items.Max(i => i.Pkid) + 1;
+            _items.Add(copy);
+            return Task.FromResult<(WriteStatus, MenuItem?)>((WriteStatus.Done, ToModel(copy)));
+        }
+    }
+
+    public Task<WriteStatus> UpdateAsync(MenuItemRequest request)
+    {
+        lock (_lock)
+        {
+            RunConcurrentChange();
             var existing = Find(request.MenuItemId);
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return Task.FromResult(WriteStatus.NotFound);
+            if (RouteTaken(request.Route, request.MenuItemId)) return Task.FromResult(WriteStatus.DuplicateRoute);
+
             existing.MenuGroupId = request.MenuGroupId;
             existing.LabelZh = request.LabelZh;
             existing.LabelEn = request.LabelEn;
@@ -108,14 +141,22 @@ public class FakeMenuItemRepository(FakeMenuRepository menus) : IMenuItemReposit
             existing.Icon = request.Icon;
             existing.SortOrder = request.SortOrder;
             existing.IsActive = request.IsActive;
-            return Task.FromResult(true);
+            return Task.FromResult(WriteStatus.Done);
         }
     }
 
-    public Task<bool> DeleteAsync(string menuItemId)
+    public Task<WriteStatus> DeleteAsync(string menuItemId)
     {
         lock (_lock)
-            return Task.FromResult(_items.RemoveAll(i => i.MenuItemId.Equals(menuItemId, StringComparison.OrdinalIgnoreCase)) > 0);
+        {
+            RunConcurrentChange();
+            if (Find(menuItemId) is null) return Task.FromResult(WriteStatus.NotFound);
+            if (Grants.Any(g => g.MenuItemId.Equals(menuItemId, StringComparison.OrdinalIgnoreCase)))
+                return Task.FromResult(WriteStatus.InUse);
+
+            _items.RemoveAll(i => i.MenuItemId.Equals(menuItemId, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(WriteStatus.Done);
+        }
     }
 
     private static bool Contains(string? value, string keyword) =>

@@ -4,6 +4,7 @@ using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Repositories;
 
@@ -102,20 +103,28 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
     }
 
     /// <summary>Deletes the group. The controller refuses (409) while it has items; FKs don't cascade.</summary>
-    public async Task<bool> DeleteAsync(string menuGroupId)
+    public async Task<WriteStatus> DeleteAsync(string menuGroupId)
     {
         using var conn = db.CreateConnection();
         conn.Open();
         using var tx = conn.BeginTransaction();
 
         var row = await SnapshotAsync(conn, tx, menuGroupId);
-        if (row is null) return false;
+        if (row is null) return WriteStatus.NotFound;
 
-        await conn.ExecuteAsync("DELETE FROM dbo.MenuGroup WHERE MenuGroupId = @menuGroupId", new { menuGroupId }, tx);
+        // An item added since the controller's check makes FK_MenuItem_MenuGroup refuse the delete.
+        try
+        {
+            await conn.ExecuteAsync("DELETE FROM dbo.MenuGroup WHERE MenuGroupId = @menuGroupId", new { menuGroupId }, tx);
+        }
+        catch (SqlException ex) when (SqlErrors.IsConstraintViolation(ex))
+        {
+            return WriteStatus.InUse;
+        }
         await audit.LogDeleteAsync(TableName, row, tx);
 
         tx.Commit();
-        return true;
+        return WriteStatus.Done;
     }
 
     private static string EscapeLike(string value) =>

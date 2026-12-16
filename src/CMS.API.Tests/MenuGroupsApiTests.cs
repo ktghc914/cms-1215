@@ -293,6 +293,22 @@ public class MenuGroupsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_ItemAddedConcurrently_Returns409WithCountAndKeepsGroup()
+    {
+        await _client.PostAsJsonAsync(Base, NewRequest("Report"));
+        _factory.MenuGroups.BeforeNextWrite(() =>
+            _factory.MenuGroups.Items.Add(("Report", FakeMenuGroupRepository.Item("Late", "晚到", "/late", "pi pi-box", 10))));
+
+        var response = await _client.DeleteAsync($"{Base}/Report");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemBody>();
+        Assert.Contains("使用中", problem!.Title);
+        Assert.Equal(1, problem.ItemCount);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"{Base}/Report")).StatusCode);
+    }
+
+    [Fact]
     public async Task Delete_Unknown_Returns404()
     {
         var response = await _client.DeleteAsync($"{Base}/NoSuchGroup");

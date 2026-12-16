@@ -53,15 +53,23 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     {
         var group = await repository.GetByIdAsync(id);
         if (group is null) return NotFound();
-        if (group.ItemCount > 0)
-            return Conflict(new ProblemDetails
-            {
-                Title = $"選單群組 {group.MenuGroupId} 使用中（選單項目 {group.ItemCount} 筆），無法刪除；可改為停用。",
-                Extensions = { ["itemCount"] = group.ItemCount },
-            });
+        if (group.ItemCount > 0) return InUse(group);
 
-        return await repository.DeleteAsync(id) ? NoContent() : NotFound();
+        return await repository.DeleteAsync(id) switch
+        {
+            WriteStatus.Done => NoContent(),
+            // An item was added after the check above: answer with the fresh count.
+            WriteStatus.InUse when await repository.GetByIdAsync(id) is { } used => InUse(used),
+            _ => NotFound(),
+        };
     }
+
+    private ConflictObjectResult InUse(MenuGroup group) =>
+        Conflict(new ProblemDetails
+        {
+            Title = $"選單群組 {group.MenuGroupId} 使用中（選單項目 {group.ItemCount} 筆），無法刪除；可改為停用。",
+            Extensions = { ["itemCount"] = group.ItemCount },
+        });
 
     /// <summary>Strings are stored trimmed; an empty icon is stored as NULL.</summary>
     private static void Normalize(MenuGroupRequest request)

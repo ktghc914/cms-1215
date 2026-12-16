@@ -184,6 +184,61 @@ public class MenuItemsApiTests : IDisposable
         Assert.Null(_factory.MenuItems.Find("Report"));
     }
 
+    // ---- concurrent writes: the database refuses what slipped past the pre-check (story 35) ----
+
+    [Fact]
+    public async Task Create_RouteTakenConcurrently_Returns409WithRouteMessage()
+    {
+        _factory.MenuItems.BeforeNextWrite(() => _factory.MenuItems.Seed(NewItem("Other", "/reports")));
+
+        var response = await _client.PostAsJsonAsync(Base, NewItem());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        Assert.Equal("路徑 /reports 已被其他選單項目使用。", problem!.Title);
+        Assert.Null(_factory.MenuItems.Find("Report"));
+    }
+
+    [Fact]
+    public async Task Create_IdTakenConcurrently_Returns409WithIdMessage()
+    {
+        _factory.MenuItems.BeforeNextWrite(() => _factory.MenuItems.Seed(NewItem("Report", "/other")));
+
+        var response = await _client.PostAsJsonAsync(Base, NewItem());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        Assert.Equal("MenuItemId 'Report' already exists.", problem!.Title);
+        Assert.Equal("/other", _factory.MenuItems.Find("Report")!.Route);
+    }
+
+    [Fact]
+    public async Task Update_RouteTakenConcurrently_Returns409AndChangesNothing()
+    {
+        _factory.MenuItems.BeforeNextWrite(() => _factory.MenuItems.Seed(NewItem("Other", "/reports")));
+
+        var response = await _client.PutAsJsonAsync(Base, NewItem("Partner", "/reports"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("/reports", await response.Content.ReadAsStringAsync());
+        Assert.Equal("/partners", _factory.MenuItems.Find("Partner")!.Route);
+    }
+
+    [Fact]
+    public async Task Delete_GrantAddedConcurrently_Returns409WithGrantCountAndKeepsItem()
+    {
+        _factory.MenuItems.BeforeNextWrite(() =>
+            _factory.MenuItems.Grants.Add(new MenuItemGrant { RoleId = "User", MenuItemId = "AppUser" }));
+
+        var response = await _client.DeleteAsync($"{Base}/AppUser");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        Assert.Contains("授權", problem!.Title);
+        Assert.Equal("1", problem.Extensions["grantCount"]!.ToString());
+        Assert.NotNull(_factory.MenuItems.Find("AppUser"));
+    }
+
     // ---- update ----
 
     [Fact]
@@ -235,7 +290,7 @@ public class MenuItemsApiTests : IDisposable
     public async Task Update_CannotChangeMenuItemId()
     {
         // The key comes from the body, so a "renamed" id is just an unknown item: nothing is renamed or created.
-        var request = NewItem("Renamed", "/partners");
+        var request = NewItem("Renamed", "/renamed");
         request.Pkid = 6;
 
         var response = await _client.PutAsJsonAsync(Base, request);
