@@ -14,6 +14,7 @@ export const ROLES: AppRole[] = [
     permissionLevel: 1,
     description: '系統管理員',
     userCount: 1,
+    menuItemCount: 0,
     users: [USERS[0]],
   },
   {
@@ -23,6 +24,7 @@ export const ROLES: AppRole[] = [
     permissionLevel: 100,
     description: '一般使用者',
     userCount: 0,
+    menuItemCount: 4,
     users: [],
   },
 ];

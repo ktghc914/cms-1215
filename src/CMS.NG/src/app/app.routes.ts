@@ -196,6 +196,14 @@ const appRoutes: Routes = [
       ),
   },
   {
+    // 選單權限 (#6): one page, the role is picked on the page itself.
+    path: 'menu-authorization',
+    loadComponent: () =>
+      import('./features/menu-authorization/menu-authorization-page/menu-authorization-page').then(
+        (m) => m.MenuAuthorizationPage,
+      ),
+  },
+  {
     // The signed-in user's own profile (any role); linked from the topbar user menu.
     path: 'profile',
     loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),
