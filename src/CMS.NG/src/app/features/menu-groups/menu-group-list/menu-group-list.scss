@@ -1,0 +1,55 @@
+.table-card {
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+:host ::ng-deep th {
+  white-space: nowrap;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 2rem;
+  color: #94a3b8;
+}
+
+.filter-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p-inputnumber {
+    flex: 1;
+  }
+
+  ::ng-deep input {
+    width: 100%;
+  }
+}
+
+.drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.icon-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

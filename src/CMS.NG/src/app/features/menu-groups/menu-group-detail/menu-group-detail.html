@@ -1,0 +1,101 @@
+<div class="page-header">
+  <h1 class="title">檢視選單群組</h1>
+  @if (group(); as record) {
+    <app-row-audit-badge tableName="MenuGroup" [pkid]="record.pkid" />
+  }
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/menu-groups" />
+    @if (group(); as g) {
+      <p-button
+        label="編輯"
+        icon="pi pi-pencil"
+        [routerLink]="['/menu-groups', g.menuGroupId, 'edit']"
+      />
+    }
+  </div>
+</div>
+
+@if (group(); as g) {
+  <section class="card">
+    <h2>群組資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>群組代碼</dt>
+        <dd data-testid="menuGroupId">{{ g.menuGroupId }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>中文名稱</dt>
+        <dd data-testid="labelZh">{{ g.labelZh }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>英文名稱</dt>
+        <dd data-testid="labelEn">{{ g.labelEn }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>圖示</dt>
+        <dd data-testid="icon">
+          @if (g.icon) {
+            <span class="icon-cell"><i [class]="g.icon"></i> {{ g.icon }}</span>
+          } @else {
+            —
+          }
+        </dd>
+      </div>
+      <div class="view-field">
+        <dt>排序</dt>
+        <dd>{{ g.sortOrder }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>啟用</dt>
+        <dd data-testid="isActive">
+          <p-tag
+            [value]="g.isActive ? '啟用' : '停用'"
+            [severity]="g.isActive ? 'success' : 'secondary'"
+          />
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>選單項目（{{ g.itemCount }}）</h2>
+    @if (g.items.length) {
+      <p-table [value]="g.items" data-testid="items" [tableStyle]="{ 'min-width': '40rem' }">
+        <ng-template #header>
+          <tr>
+            <th>項目代碼</th>
+            <th>名稱</th>
+            <th>路由</th>
+            <th class="text-center">排序</th>
+            <th class="text-center">啟用</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td>{{ item.menuItemId }}</td>
+            <td>
+              <span class="icon-cell">
+                @if (item.icon) {
+                  <i [class]="item.icon"></i>
+                }
+                {{ item.labelZh }} {{ item.labelEn }}
+              </span>
+            </td>
+            <td>{{ item.route }}</td>
+            <td class="text-center">{{ item.sortOrder }}</td>
+            <td class="text-center">
+              <p-tag
+                [value]="item.isActive ? '啟用' : '停用'"
+                [severity]="item.isActive ? 'success' : 'secondary'"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <p class="muted">此群組尚無選單項目</p>
+    }
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

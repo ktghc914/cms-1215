@@ -196,6 +196,40 @@ const appRoutes: Routes = [
       ),
   },
   {
+    // 選單群組 MenuGroup (#4)
+    path: 'menu-groups',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-list/menu-group-list').then(
+            (m) => m.MenuGroupList,
+          ),
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-form/menu-group-form').then(
+            (m) => m.MenuGroupForm,
+          ),
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-detail/menu-group-detail').then(
+            (m) => m.MenuGroupDetail,
+          ),
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-form/menu-group-form').then(
+            (m) => m.MenuGroupForm,
+          ),
+      },
+    ],
+  },
+  {
     // The signed-in user's own profile (any role); linked from the topbar user menu.
     path: 'profile',
     loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),

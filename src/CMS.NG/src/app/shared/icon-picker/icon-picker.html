@@ -1,0 +1,27 @@
+<p-select
+  [inputId]="inputId()"
+  [options]="options"
+  optionLabel="label"
+  optionValue="value"
+  [ngModel]="value()"
+  (ngModelChange)="changed($event)"
+  (onBlur)="touched()"
+  [disabled]="disabled()"
+  [filter]="true"
+  filterBy="label"
+  [showClear]="true"
+  appendTo="body"
+  [virtualScroll]="true"
+  [virtualScrollItemSize]="43"
+  [placeholder]="placeholder()"
+  styleClass="w-full"
+>
+  <ng-template #selectedItem let-selected>
+    @if (value(); as v) {
+      <span class="icon-option"><i [class]="v"></i> {{ label(v) }}</span>
+    }
+  </ng-template>
+  <ng-template #item let-option>
+    <span class="icon-option"><i [class]="option.value"></i> {{ option.label }}</span>
+  </ng-template>
+</p-select>
