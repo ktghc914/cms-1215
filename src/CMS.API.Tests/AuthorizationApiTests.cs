@@ -207,4 +207,16 @@ public class AuthorizationApiTests : IDisposable
 
         Assert.Equal([typeof(AuthController)], anonymous);
     }
+
+    [Fact]
+    public void AuthController_OnlyLoginAllowsAnonymous()
+    {
+        // The profile actions live on AuthController too, so the class itself must not be [AllowAnonymous].
+        Assert.Null(typeof(AuthController).GetCustomAttribute<AllowAnonymousAttribute>());
+        var anonymous = typeof(AuthController).GetMethods()
+            .Where(m => m.GetCustomAttribute<AllowAnonymousAttribute>() is not null)
+            .Select(m => m.Name);
+
+        Assert.Equal([nameof(AuthController.Login)], anonymous);
+    }
 }

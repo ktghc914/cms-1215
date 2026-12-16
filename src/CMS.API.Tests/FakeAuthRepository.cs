@@ -9,7 +9,14 @@ public class FakeAuthRepository : IAuthRepository
 {
     public const string Password = "P@ssw0rd!";
 
-    private sealed record Row(string UserId, string UserName, bool IsActive, string PasswordHash, string[] RoleIds);
+    private sealed class Row(string userId, string userName, bool isActive, string passwordHash, string[] roleIds)
+    {
+        public string UserId { get; } = userId;
+        public string UserName { get; set; } = userName;
+        public bool IsActive { get; } = isActive;
+        public string PasswordHash { get; } = passwordHash;
+        public string[] RoleIds { get; } = roleIds;
+    }
 
     private readonly List<Row> _users =
     [
@@ -24,8 +31,25 @@ public class FakeAuthRepository : IAuthRepository
             string.Equals(u.UserId, userId, StringComparison.Ordinal) &&
             u.IsActive &&
             string.Equals(u.PasswordHash, passwordHash, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(row is null
-            ? null
-            : new AuthUser { UserId = row.UserId, UserName = row.UserName, RoleIds = [.. row.RoleIds] });
+        return Task.FromResult(ToAuthUser(row));
     }
+
+    public Task<AuthUser?> GetProfileAsync(string userId) => Task.FromResult(ToAuthUser(Find(userId)));
+
+    public Task<bool> UpdateUserNameAsync(string userId, string userName)
+    {
+        var row = Find(userId);
+        if (row is not null) row.UserName = userName;
+        return Task.FromResult(row is not null);
+    }
+
+    /// <summary>Test helper: the stored UserName, or null when the user doesn't exist.</summary>
+    public string? UserNameOf(string userId) => Find(userId)?.UserName;
+
+    private Row? Find(string userId) =>
+        _users.FirstOrDefault(u => string.Equals(u.UserId, userId, StringComparison.Ordinal));
+
+    private static AuthUser? ToAuthUser(Row? row) => row is null
+        ? null
+        : new AuthUser { UserId = row.UserId, UserName = row.UserName, RoleIds = [.. row.RoleIds] };
 }

@@ -28,3 +28,18 @@ Content-Type: application/json
 # Every other endpoint needs the token from the login response (401 without it)
 GET {{host}}/api/appRoles
 Authorization: Bearer <paste accessToken here>
+
+###
+# The signed-in user's own profile (UserId comes from the token)
+GET {{host}}/api/Auth/profile
+Authorization: Bearer <paste accessToken here>
+
+###
+# Rename yourself: only userName is read (trimmed, required); a userId in the body is ignored
+PUT {{host}}/api/Auth/profile
+Authorization: Bearer <paste accessToken here>
+Content-Type: application/json
+
+{
+  "userName": "New Name"
+}

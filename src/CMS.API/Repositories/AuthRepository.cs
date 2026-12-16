@@ -1,3 +1,4 @@
+using System.Data;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
@@ -20,9 +21,41 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
             """, new { UserId = userId, PasswordHash = passwordHash });
         if (user is null) return null;
 
-        user.RoleIds = (await conn.QueryAsync<string>(
-            "SELECT RoleId FROM dbo.AppUserRole WHERE UserId = @UserId ORDER BY RoleId",
-            new { user.UserId })).ToList();
+        user.RoleIds = await GetRoleIdsAsync(conn, user.UserId);
         return user;
     }
+
+    public async Task<AuthUser?> GetProfileAsync(string userId)
+    {
+        using var conn = db.CreateConnection();
+        // userId comes from the token's sub claim, which is the exact UserId issued at login.
+        var user = await conn.QuerySingleOrDefaultAsync<AuthUser>("""
+            SELECT UserId, UserName
+            FROM dbo.AppUser
+            WHERE UserId = @UserId
+              AND UserId = @UserId COLLATE Latin1_General_BIN2
+            """, new { UserId = userId });
+        if (user is null) return null;
+
+        user.RoleIds = await GetRoleIdsAsync(conn, user.UserId);
+        return user;
+    }
+
+    public async Task<bool> UpdateUserNameAsync(string userId, string userName)
+    {
+        using var conn = db.CreateConnection();
+        // UserName only: never the key, IsActive, PasswordHash or roles.
+        var rows = await conn.ExecuteAsync("""
+            UPDATE dbo.AppUser
+            SET UserName = @UserName
+            WHERE UserId = @UserId
+              AND UserId = @UserId COLLATE Latin1_General_BIN2
+            """, new { UserId = userId, UserName = userName });
+        return rows > 0;
+    }
+
+    private static async Task<List<string>> GetRoleIdsAsync(IDbConnection conn, string userId) =>
+        (await conn.QueryAsync<string>(
+            "SELECT RoleId FROM dbo.AppUserRole WHERE UserId = @UserId ORDER BY RoleId",
+            new { UserId = userId })).ToList();
 }

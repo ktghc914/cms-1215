@@ -53,9 +53,13 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (`SysConfigRepository`; never return or log it).
 - Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`).
 - **Validation** (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()` makes every controller need a
-  Bearer token; only `AuthController` is `[AllowAnonymous]` (a test asserts nothing else is). HS256 only, lifetime checked,
+  Bearer token; only `AuthController.Login` is `[AllowAnonymous]` (on the action, not the class; tests assert nothing else is). HS256 only, lifetime checked,
   no iss/aud; `MapInboundClaims = false`, `RoleClaimType = "role"`, `NameClaimType = "name"`. The signing key is read
   from SysConfig per request (only when a Bearer header is present), so a rotated key invalidates old tokens at once;
   a missing / short key gives 401. `UseCors` stays before `UseAuthentication` so preflights and 401s carry CORS headers.
 - **Tests:** `CmsApiFactory.CreateClient()` clients carry a valid token for an Admin test user; use
   `CreateAnonymousClient()` for 401 / anonymous cases (`AuthorizationApiTests`).
+- **My Profile:** `GET` / `PUT /api/Auth/profile` (authenticated) act on the token's `sub` only. The PUT body is
+  `ProfileUpdateRequest { userName }` — no UserId / roles property, so those JSON fields are ignored; UserName is
+  required (whitespace = empty), trimmed, max 200 after trimming. Returns `{ userId, userName, roleIds }` (200; 404 if the user is gone).
+  The token is not reissued, so its `name` claim stays stale until the next login (the UI uses the stored profile).

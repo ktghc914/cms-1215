@@ -1,15 +1,26 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthService } from '../auth.service';
 
-/** Topbar end: signed-in UserName + 登出 (clears session storage, back to /login). */
+export const PROFILE_ROUTE = '/profile';
+export const PROFILE_LABEL = '我的資料 My Profile';
+
+/** Topbar end: signed-in UserName (links to My Profile) + 登出 (clears session storage, back to /login). */
 @Component({
   selector: 'app-user-menu',
+  imports: [RouterLink, RouterLinkActive],
   template: `
-    <span class="user" [title]="auth.profile()?.userId ?? ''">
+    <a
+      class="user profile-link"
+      [routerLink]="profileRoute"
+      routerLinkActive="active"
+      [title]="profileLabel + ' (' + (auth.profile()?.userId ?? '') + ')'"
+      [attr.aria-label]="profileLabel"
+    >
       <i class="pi pi-user"></i>
       <span class="user-name">{{ auth.userName() }}</span>
-    </span>
+    </a>
     <button type="button" class="logout-button" (click)="auth.logout()" aria-label="登出">
       <i class="pi pi-sign-out"></i>
       <span class="logout-text">登出</span>
@@ -28,7 +39,19 @@ import { AuthService } from '../auth.service';
       align-items: center;
       gap: 0.45rem;
       min-width: 0;
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      color: inherit;
+      text-decoration: none;
       font-size: 0.93rem;
+    }
+    .user:hover,
+    .user.active {
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .user:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
     }
     .user-name {
       overflow: hidden;
@@ -64,4 +87,6 @@ import { AuthService } from '../auth.service';
 })
 export class UserMenu {
   protected readonly auth = inject(AuthService);
+  protected readonly profileRoute = PROFILE_ROUTE;
+  protected readonly profileLabel = PROFILE_LABEL;
 }

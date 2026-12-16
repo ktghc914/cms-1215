@@ -10,4 +10,10 @@ public interface IAuthRepository
     /// and never read back.
     /// </summary>
     Task<AuthUser?> FindByCredentialsAsync(string userId, string passwordHash);
+
+    /// <summary>The user's UserId, UserName and RoleIds (no hash), or null when the UserId doesn't exist.</summary>
+    Task<AuthUser?> GetProfileAsync(string userId);
+
+    /// <summary>Sets UserName only; false when the UserId doesn't exist.</summary>
+    Task<bool> UpdateUserNameAsync(string userId, string userName);
 }

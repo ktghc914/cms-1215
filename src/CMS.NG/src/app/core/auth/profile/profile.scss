@@ -1,0 +1,9 @@
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+}

@@ -1,0 +1,52 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1 class="title">我的資料 My Profile <span class="subtitle">帳號與角色由系統管理員設定</span></h1>
+    <div class="actions">
+      <p-button
+        label="還原"
+        icon="pi pi-undo"
+        severity="secondary"
+        [disabled]="form.pristine || saving()"
+        (onClick)="reset()"
+      />
+      <p-button
+        label="儲存"
+        icon="pi pi-check"
+        type="submit"
+        [loading]="saving()"
+        [disabled]="!profile() || form.pristine"
+      />
+    </div>
+  </div>
+
+  @if (profile(); as p) {
+    <section class="card">
+      <h2>使用者資料</h2>
+      <dl>
+        <div class="view-field">
+          <dt>帳號 UserId</dt>
+          <dd data-testid="userId">{{ p.userId }}</dd>
+        </div>
+      </dl>
+
+      <div class="field">
+        <label for="userName" class="required">使用者名稱 UserName</label>
+        <input pInputText id="userName" formControlName="userName" autocomplete="name" />
+        @if (showError()) {
+          <small class="error">請輸入使用者名稱（最多 200 字）</small>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>角色 Roles（{{ p.roleIds.length }}）</h2>
+      <div class="roles" data-testid="roles">
+        @for (role of p.roleIds; track role) {
+          <p-chip [label]="role" icon="pi pi-id-card" />
+        } @empty {
+          <span class="muted">（無角色）</span>
+        }
+      </div>
+    </section>
+  }
+</form>

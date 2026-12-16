@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -8,6 +8,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 
 import { App } from './app';
+import { AUTH_PROFILE_KEY, PROFILE_URL } from './core/auth/auth.service';
+import { Profile } from './core/auth/profile/profile';
 import { signIn } from './core/auth/testing';
 
 @Component({ template: '' })
@@ -29,6 +31,7 @@ describe('App', () => {
           { path: 'app-roles/:id', component: Blank },
           { path: 'app-roles/:id/edit', component: Blank },
           { path: 'featured-promo-items', component: Blank },
+          { path: 'profile', component: Profile },
           { path: 'login', component: Blank },
         ]),
         provideHttpClient(),
@@ -197,6 +200,44 @@ describe('App', () => {
       expect(section(el, 'Course')).toBeTruthy();
     });
   }
+
+  // ---- My Profile ----
+
+  it('the topbar UserName links to My Profile', async () => {
+    const { el } = await createAt('/featured-promo-items');
+
+    const link = el.querySelector<HTMLAnchorElement>('.layout-topbar app-user-menu a.profile-link')!;
+    expect(link.getAttribute('href')).toBe('/profile');
+    expect(link.getAttribute('aria-label')).toBe('我的資料 My Profile');
+    expect(link.textContent).toContain('Admin User');
+  });
+
+  it('builds the breadcrumb for My Profile', async () => {
+    expect(crumbs((await createAt('/profile')).el)).toEqual(['我的資料 My Profile']);
+  });
+
+  it('saving on My Profile updates the UserName in the shell and session storage', async () => {
+    const { fixture, el } = await createAt('/profile');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(PROFILE_URL).flush({ userId: 'admin@example.com', userName: 'Admin User', roleIds: ['Admin'] });
+    fixture.detectChanges();
+
+    const input = el.querySelector<HTMLInputElement>('#userName')!;
+    input.value = '新名字';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    el.querySelector<HTMLFormElement>('app-profile form')!.dispatchEvent(new Event('submit'));
+    http.expectOne({ method: 'PUT', url: PROFILE_URL }).flush({
+      userId: 'admin@example.com',
+      userName: '新名字',
+      roleIds: ['Admin'],
+    });
+    fixture.detectChanges();
+
+    expect(el.querySelector('.layout-topbar .user-name')?.textContent).toContain('新名字');
+    expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!).userName).toBe('新名字');
+    http.verify();
+  });
 
   it('renders the Login page without the shell', async () => {
     const { el } = await createAt('/login');

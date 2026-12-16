@@ -12,6 +12,13 @@ export interface AuthProfile {
   accessToken: string;
 }
 
+/** GET / PUT /api/Auth/profile response: the signed-in user as stored in the DB. */
+export interface UserProfile {
+  userId: string;
+  userName: string;
+  roleIds: string[];
+}
+
 export interface LoginRequest {
   userId: string;
   password: string;
@@ -20,6 +27,7 @@ export interface LoginRequest {
 /** Session storage key of the signed-in profile. */
 export const AUTH_PROFILE_KEY = 'cms-auth-profile';
 export const LOGIN_URL = `${environment.apiBaseUrl}/Auth/login`;
+export const PROFILE_URL = `${environment.apiBaseUrl}/Auth/profile`;
 export const ADMIN_ROLE = 'Admin';
 
 /** Decodes the JWT payload (base64url JSON, UTF-8). No signature check: the API does that. */
@@ -87,6 +95,27 @@ export class AuthService {
           userName: res.userName,
           accessToken: res.accessToken,
         };
+        sessionStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify(profile));
+        this._profile.set(profile);
+      }),
+    );
+  }
+
+  /** The signed-in user's profile (the API takes the UserId from the token). */
+  getProfile(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(PROFILE_URL);
+  }
+
+  /**
+   * Renames the signed-in user. Only `userName` is sent: the API takes the UserId from the token.
+   * On success the shell's UserName and the stored session profile are updated (the token is kept).
+   */
+  updateUserName(userName: string): Observable<UserProfile> {
+    return this.http.put<UserProfile>(PROFILE_URL, { userName }).pipe(
+      tap((res) => {
+        const current = this._profile();
+        if (!current) return;
+        const profile: AuthProfile = { ...current, userName: res.userName };
         sessionStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify(profile));
         this._profile.set(profile);
       }),

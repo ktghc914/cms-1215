@@ -7,6 +7,7 @@ import {
   AUTH_PROFILE_KEY,
   AuthService,
   LOGIN_URL,
+  PROFILE_URL,
   isTokenExpired,
   rolesFromToken,
 } from './auth.service';
@@ -123,5 +124,49 @@ describe('AuthService', () => {
     expect(service.profile()).toBeNull();
     expect(service.roles()).toEqual([]);
     expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  // ---- My Profile ----
+
+  it('getProfile GETs /Auth/profile', () => {
+    signIn();
+    const service = setup();
+    let result: unknown;
+
+    service.getProfile().subscribe((p) => (result = p));
+    const req = http.expectOne(PROFILE_URL);
+    expect(req.request.method).toBe('GET');
+    req.flush({ userId: 'admin@example.com', userName: 'Admin User', roleIds: ['Admin'] });
+
+    expect(result).toEqual({ userId: 'admin@example.com', userName: 'Admin User', roleIds: ['Admin'] });
+    http.verify();
+  });
+
+  it('updateUserName PUTs only { userName } and updates the stored profile, keeping the token', () => {
+    const before = signIn({ role: 'Admin' });
+    const service = setup();
+
+    service.updateUserName('Renamed').subscribe();
+    const req = http.expectOne(PROFILE_URL);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ userName: 'Renamed' });
+    req.flush({ userId: before.userId, userName: 'Renamed', roleIds: ['Admin'] });
+
+    expect(service.userName()).toBe('Renamed');
+    expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual({ ...before, userName: 'Renamed' });
+    expect(service.token()).toBe(before.accessToken);
+    expect(service.isAdmin()).toBeTrue();
+    http.verify();
+  });
+
+  it('a failed updateUserName leaves the stored profile alone', () => {
+    const before = signIn();
+    const service = setup();
+
+    service.updateUserName('Renamed').subscribe({ error: () => {} });
+    http.expectOne(PROFILE_URL).flush({ title: 'x' }, { status: 400, statusText: 'Bad Request' });
+
+    expect(service.userName()).toBe('Admin User');
+    expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
   });
 });

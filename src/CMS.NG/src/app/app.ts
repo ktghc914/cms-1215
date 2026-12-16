@@ -6,7 +6,7 @@ import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
 import { ADMIN_ROLE, AuthService } from './core/auth/auth.service';
-import { UserMenu } from './core/auth/user-menu/user-menu';
+import { PROFILE_LABEL, PROFILE_ROUTE, UserMenu } from './core/auth/user-menu/user-menu';
 
 export interface NavItem {
   label: string;
@@ -95,6 +95,7 @@ export class App {
   /** Breadcrumb derived from the nav tree + the sub-page (new / view / edit). */
   protected readonly breadcrumb = computed(() => {
     const url = (this.url() ?? '').split(/[?#]/)[0];
+    if (url === PROFILE_ROUTE) return [{ label: PROFILE_LABEL }];
     for (const group of this.navGroups) {
       const item = group.items.find((i) => url === i.route || url.startsWith(i.route + '/'));
       if (!item) continue;

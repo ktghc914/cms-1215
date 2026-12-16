@@ -195,6 +195,11 @@ const appRoutes: Routes = [
         (m) => m.FeaturedPromoItemList,
       ),
   },
+  {
+    // The signed-in user's own profile (any role); linked from the topbar user menu.
+    path: 'profile',
+    loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),
+  },
   { path: '**', redirectTo: '/' },
 ];
 

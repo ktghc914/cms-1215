@@ -44,3 +44,6 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
   and handles 401 globally — components don't.
 - Role-gated sidebar groups: set `requiredRole` on the `NavGroup` (e.g. Admin). This only hides the menu; it is not access control.
 - Specs: `core/auth/testing.ts` `signIn({ role })` puts a profile in session storage before the service is created.
+- **My Profile** (`/profile`, `core/auth/profile/`): linked from the topbar UserName (`UserMenu`). UserId and roles are
+  display-only (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` PUTs `{ userName }` and on success
+  updates the `cms-auth-profile` session entry + `userName` signal (token kept).
