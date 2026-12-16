@@ -1,0 +1,46 @@
+# Auth, users & passwords (API + UI)
+
+Read before touching login / JWT, My Profile, passwords, `AppUser`, or role gating. General rules are in `CLAUDE.md`
+and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-ui.md](conventions-ui.md).
+
+## Passwords (API)
+- `PasswordHash` is never in a request or response model, nor in any Angular file. No password field in CRUD forms.
+- Default password = `JSON_VALUE(configValue, '$.defaultPassword')` from `SysConfig` `appConfig`
+  (`SysConfigRepository`; never read, return or log the rest of `configValue` — it holds `symmetricSecurityKey`).
+- Hash = **SHA-256 over UTF-8, lowercase hex** (`Security/PasswordHasher.Sha256Hex`); must match the existing admin row.
+- AppUser create sets the default hash; `PasswordUpdatedTime` stays NULL; AppUser updates never touch the hash.
+
+## Login / JWT (API)
+- `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken }`. `AuthRepository` checks
+  UserId (exact, `COLLATE Latin1_General_BIN2`), `IsActive = 1` and the hash **in SQL**; the hash is never read back.
+- Every failure is the same generic 401 `Invalid credentials.`; a missing / < 32-byte signing key is a 500.
+- HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (never return or log it).
+- Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`).
+- Validation (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()`; only `AuthController.Login` is
+  `[AllowAnonymous]` (on the action; tests assert nothing else is). HS256 only, lifetime checked, no iss/aud;
+  `MapInboundClaims = false`, `RoleClaimType = "role"`, `NameClaimType = "name"`. Key read per request (only with a
+  Bearer header), so rotating it invalidates old tokens; missing / short key → 401. `UseCors` stays before `UseAuthentication`.
+
+## Self-service endpoints (API)
+- **My Profile:** `GET` / `PUT /api/Auth/profile` act on the token's `sub` only. PUT body `ProfileUpdateRequest { userName }`
+  (no UserId / roles, so those JSON fields are ignored); required, trimmed, max 200. Returns `{ userId, userName, roleIds }`
+  (404 if gone). Token not reissued — its `name` claim stays stale until next login.
+- **Change password:** `POST /api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }`. Order:
+  complexity (`Security/PasswordPolicy`: ≥ 8 chars, 3 of 4 classes upper / lower / digit / ASCII symbol) → new == confirm
+  (ordinal) → one `UPDATE … WHERE PasswordHash = @CurrentHash` setting hash + `PasswordUpdatedTime` (local now via
+  `TimeProvider`). 204; every failure is **400** (never 401 — that signs the UI out) with bilingual `title` + `errors[field]`. Not trimmed.
+- **Reset password (Admin):** `POST /api/Auth/reset-password` `{ userId }`, `[Authorize(Roles = "Admin")]` on the action
+  (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
+  `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
+
+## UI (`core/auth/`)
+- `AuthService` keeps `{ userId, userName, accessToken }` in **session storage** (`cms-auth-profile`); roles from the
+  token's `role` claim (string or array). Logout / 401 → `sessionStorage.clear()` + `/login`.
+- `authInterceptor` adds `Bearer` only to `environment.apiBaseUrl` requests (never the login call) and handles 401 globally.
+- **My Profile** (`/profile`, `core/auth/profile/`): linked from the topbar UserName (`UserMenu`). UserId / roles display-only
+  (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` updates the session entry + `userName` signal.
+- **Change password** (`core/auth/change-password/`, own `<form>` below My Profile): `type="password"`, untrimmed.
+  `core/auth/password-policy.ts` mirrors the API `PasswordPolicy` — keep in sync. 400 with `errors.CurrentPassword` flags
+  that field; toast shows the API `title`. Success clears the form; session kept.
+- **Reset to default** (AppUser edit, Admin only): shown when `isEdit() && auth.isAdmin()`; confirm first, then
+  `AppUserService.resetPassword(userId)`. Hiding is cosmetic — the API enforces Admin (403).

@@ -25,7 +25,6 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Long text → textarea.
 - **Dates (`date` columns):** exchange `'yyyy-MM-dd'` strings via `core/date.util.ts` (`toIsoDate` / `parseIsoDate`).
   Never `toISOString()` — it converts to UTC and shifts the day for UTC+8. `[timeOnly]="true"` for `time` columns.
-- No password field anywhere (the API sets the default hash).
 
 ## Detail page
 - Read-only `dl` in `.card` sections; n-n as `p-chip`s; child counts with 查看… buttons once the child feature exists; 返回 / 編輯 actions.
@@ -35,22 +34,9 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Component specs with spy services plus `providePrimeNG()` and `provideNoopAnimations()`.
 - **`p-table` sorts its `[value]` in place** — give it `structuredClone(FIXTURE)` or shared fixtures get reordered across tests.
 
-## Auth (`core/auth/`)
-- `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`
-  (no / expired token → `/login?returnUrl=…`). New feature routes go inside `appRoutes`, never beside `login`.
-- `AuthService` keeps `{ userId, userName, accessToken }` in **session storage** (`cms-auth-profile`); roles come from the
-  token's `role` claim (string or array). Logout / 401 → `sessionStorage.clear()` + `/login`.
-- `authInterceptor` adds `Authorization: Bearer` only to `environment.apiBaseUrl` requests (never to the login call),
-  and handles 401 globally — components don't.
-- Role-gated sidebar groups: set `requiredRole` on the `NavGroup` (e.g. Admin). This only hides the menu; it is not access control.
-- Specs: `core/auth/testing.ts` `signIn({ role })` puts a profile in session storage before the service is created.
-- **My Profile** (`/profile`, `core/auth/profile/`): linked from the topbar UserName (`UserMenu`). UserId and roles are
-  display-only (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` PUTs `{ userName }` and on success
-  updates the `cms-auth-profile` session entry + `userName` signal (token kept).
-- **Change password** (`core/auth/change-password/`, embedded below the My Profile form as its own `<form>`):
-  current / new / confirm as `type="password"` inputs, untrimmed. Client rules in `core/auth/password-policy.ts`
-  mirror the API's `PasswordPolicy` (keep them in sync). A 400 with `errors.CurrentPassword` flags that field;
-  the toast shows the API `title`. Success clears the form; the session and token are kept.
-- **Reset password to default** (AppUser edit form, Admin only): button shown when `isEdit() && auth.isAdmin()`;
-  `ConfirmationService` first, then `AppUserService.resetPassword(userId)` POSTs `{ userId }` only. Hiding the button
-  is cosmetic — the API enforces the Admin role (403).
+## Auth
+- `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`.
+  New feature routes go inside `appRoutes`, never beside `login`. Components don't handle 401 (`authInterceptor` does).
+- Role-gated sidebar groups: `requiredRole` on the `NavGroup` (e.g. Admin) — hides the menu only, not access control.
+- Specs: `core/auth/testing.ts` `signIn({ role })` before the service is created.
+- Session, interceptor, My Profile and password screens: [auth.md](auth.md).

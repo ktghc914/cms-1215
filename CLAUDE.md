@@ -4,8 +4,9 @@ Angular 20 + PrimeNG UI · .NET 9 Web API (Dapper) · SQL Server `CMS` on `.\SQL
 Schema `database\*.sql` is the source of truth; every feature follows `spec\code-gen.convention.md`.
 
 ## Read when needed
-- [docs/conventions-api.md](docs/conventions-api.md) — before touching `CMS.API` / `CMS.API.Tests` (SQL, keys, n-n, delete guard, lookups, passwords)
+- [docs/conventions-api.md](docs/conventions-api.md) — before touching `CMS.API` / `CMS.API.Tests` (SQL, keys, n-n, delete guard, lookups, tests)
 - [docs/conventions-ui.md](docs/conventions-ui.md) — before touching `CMS.NG` (list / form / detail patterns, dates, specs)
+- [docs/auth.md](docs/auth.md) — login / JWT, My Profile, passwords, `AppUser`, role gating (API + UI)
 - [docs/setup-notes.md](docs/setup-notes.md) — folder layout, why versions are pinned, new-feature checklist
 
 ## Commands (from `src\`; PowerShell 5.1: no `&&`, use `;`)
@@ -24,6 +25,6 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - n-n (delete-then-reinsert, one transaction) only for pure junctions; a link table with its own data columns is a child entity.
 - Never link to features that don't exist yet.
 - Password hashes never leave the API.
-- JWT is global: every controller needs a Bearer token; only the `AuthController.Login` action is `[AllowAnonymous]`. UI routes go behind `authGuard`.
+- JWT is global: only `AuthController.Login` is `[AllowAnonymous]`; UI routes go behind `authGuard`.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs.
 - Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.

@@ -1,6 +1,6 @@
 # CMS — Setup notes
 
-Layout, tooling and the new-feature checklist. Conventions: [conventions-api.md](conventions-api.md), [conventions-ui.md](conventions-ui.md).
+Layout, tooling and the new-feature checklist. Conventions: [conventions-api.md](conventions-api.md), [conventions-ui.md](conventions-ui.md), [auth.md](auth.md).
 
 ## Layout
 
@@ -18,29 +18,20 @@ src\
     Controllers\          {Table}sController, LookupsController
     Models\               {Table}.cs (response), {Table}Request.cs (write), {Table}Query.cs (search), *Lookup.cs
     Repositories\         I{Table}Repository + {Table}Repository (Dapper), LookupRepository, SysConfigRepository
-    Security\             PasswordHasher
+    Security\             PasswordHasher, PasswordPolicy, JwtBearerSetup, JwtTokenService
     Data\                 IDbConnectionFactory, DateOnly/TimeOnly Dapper type handlers
   CMS.API.Tests\          xUnit endpoint tests (WebApplicationFactory + in-memory fake repos, no DB needed)
   CMS.NG\                 Angular 20 app (standalone components, Karma + Jasmine)
     src\app\
       app.ts / app.html   Shell layout + sidebar nav (navGroups in app.ts)
       app.routes.ts       Lazy routes
-      core\               LookupService, httpErrorMessage, date.util
+      core\               LookupService, httpErrorMessage, date.util; auth\ (login, guard, interceptor, profile)
       features\{table-plural}\
     src\environments\     apiBaseUrl; imported as '@env/environment' (tsconfig paths)
 ```
 
-## Commands (from `src\`)
-
-| Task | Command |
-|------|---------|
-| Run API (http://localhost:5000, Swagger at `/swagger`) | `dotnet run --project CMS.API` |
-| Build API | `dotnet build CMS.API` |
-| Backend tests | `dotnet test CMS.API.Tests` |
-| Run frontend (http://localhost:4200) | `cd CMS.NG; ng serve` |
-| Build frontend | `cd CMS.NG; ng build` |
-| Frontend tests | `cd CMS.NG; ng test --watch=false` (add `--browsers=ChromeHeadless` for no window) |
-
+## Commands
+Run / test commands are in `CLAUDE.md`. Also: `dotnet build CMS.API`, `cd CMS.NG; ng build`.
 `sqlcmd` needs `-C` (trusts the local cert). Set `NG_CLI_ANALYTICS=false` when starting `ng serve` unattended, or it can hang on the analytics prompt.
 
 ## Why versions are pinned
