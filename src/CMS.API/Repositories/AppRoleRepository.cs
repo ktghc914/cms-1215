@@ -13,7 +13,8 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
 
     private const string SelectColumns = """
         SELECT r.pkid AS Pkid, r.RoleId, r.RoleName, r.PermissionLevel, r.Description,
-               (SELECT COUNT(*) FROM dbo.AppUserRole ur WHERE ur.RoleId = r.RoleId) AS UserCount
+               (SELECT COUNT(*) FROM dbo.AppUserRole ur WHERE ur.RoleId = r.RoleId) AS UserCount,
+               (SELECT COUNT(*) FROM dbo.MenuItemRole mr WHERE mr.RoleId = r.RoleId) AS MenuItemCount
         FROM dbo.AppRole r
         """;
 
@@ -120,6 +121,7 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         if (row is null) return false;
 
         await conn.ExecuteAsync("DELETE FROM dbo.AppUserRole WHERE RoleId = @roleId", new { roleId }, tx);
+        await conn.ExecuteAsync("DELETE FROM dbo.MenuItemRole WHERE RoleId = @roleId", new { roleId }, tx);
         await conn.ExecuteAsync("DELETE FROM dbo.AppRole WHERE RoleId = @roleId", new { roleId }, tx);
         await audit.LogDeleteAsync(TableName, row, tx);
 
@@ -128,7 +130,7 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
     }
 
     /// <summary>
-    /// Audit snapshot: the AppRole row's own columns only, row-locked (UserCount / Users stay empty, so
+    /// Audit snapshot: the AppRole row's own columns only, row-locked (UserCount / MenuItemCount / Users stay empty, so
     /// replacing the n-n users is not reported as a changed column).
     /// </summary>
     private static Task<AppRole?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, string roleId) =>

@@ -18,6 +18,7 @@ describe('AppRoleService', () => {
     permissionLevel: 1,
     description: '系統管理員',
     userCount: 0,
+    menuItemCount: 0,
     users: [],
   };
 

@@ -3,9 +3,14 @@ using CMS.API.Repositories;
 
 namespace CMS.API.Tests;
 
-/// <summary>In-memory IAppRoleRepository so API tests don't need SQL Server.</summary>
-public class FakeAppRoleRepository : IAppRoleRepository
+/// <summary>
+/// In-memory IAppRoleRepository so API tests don't need SQL Server. Menu grants (MenuItemRole) live in
+/// <paramref name="menus"/>: they feed MenuItemCount and are removed with the role, like the SQL repository.
+/// </summary>
+public class FakeAppRoleRepository(FakeMenuRepository? menus = null) : IAppRoleRepository
 {
+    private readonly FakeMenuRepository _menus = menus ?? new FakeMenuRepository();
+
     public static readonly AppUserLookup[] Users =
     [
         new() { UserId = "helen", UserName = "helen" },
@@ -80,12 +85,23 @@ public class FakeAppRoleRepository : IAppRoleRepository
 
     public Task<bool> DeleteAsync(string roleId)
     {
-        lock (_lock) return Task.FromResult(_roles.RemoveAll(r => r.RoleId.Equals(roleId, StringComparison.OrdinalIgnoreCase)) > 0);
+        lock (_lock)
+        {
+            if (_roles.RemoveAll(r => r.RoleId.Equals(roleId, StringComparison.OrdinalIgnoreCase)) == 0)
+                return Task.FromResult(false);
+            lock (_menus.Source) _menus.Source.Grants.RemoveAll(g => g.RoleId.Equals(roleId, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(true);
+        }
     }
 
     // SQL Server's default collation is case-insensitive; mirror that here.
     private AppRoleRequest? Find(string roleId) =>
         _roles.FirstOrDefault(r => r.RoleId.Equals(roleId, StringComparison.OrdinalIgnoreCase));
+
+    private int MenuItemCount(string roleId)
+    {
+        lock (_menus.Source) return _menus.Source.Grants.Count(g => g.RoleId.Equals(roleId, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static bool Contains(string? value, string keyword) =>
         value?.Contains(keyword, StringComparison.OrdinalIgnoreCase) == true;
@@ -97,11 +113,12 @@ public class FakeAppRoleRepository : IAppRoleRepository
         UserIds = r.UserIds.Distinct().ToList(),
     };
 
-    private static AppRole ToModel(AppRoleRequest r) => new()
+    private AppRole ToModel(AppRoleRequest r) => new()
     {
         Pkid = r.Pkid, RoleId = r.RoleId, RoleName = r.RoleName,
         PermissionLevel = r.PermissionLevel, Description = r.Description,
         UserCount = r.UserIds.Count,
+        MenuItemCount = MenuItemCount(r.RoleId),
         Users = Users.Where(u => r.UserIds.Contains(u.UserId)).ToList(),
     };
 }

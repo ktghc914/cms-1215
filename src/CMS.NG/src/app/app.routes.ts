@@ -1,22 +1,13 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
-import { AuthService } from './core/auth/auth.service';
+import { landingGuard, menuGuard } from './core/menu/menu.guard';
 
 /** Signed-in pages (all behind authGuard). */
 const appRoutes: Routes = [
-  // Admins land on AppRole (as before); everyone else on the Home page, since the Admin menu is hidden for them.
-  // Redirects run before guards, so the signed-out case is handled here (plain /login, no returnUrl).
-  {
-    path: '',
-    pathMatch: 'full',
-    redirectTo: () => {
-      const auth = inject(AuthService);
-      if (!auth.isAuthenticated()) return '/login';
-      return auth.isAdmin() ? 'app-roles' : 'featured-promo-items';
-    },
-  },
+  // Everyone lands on the first item of their own menu (or /profile when it's empty). A guard, not a redirect,
+  // because it has to wait for the menu to load; authGuard on the parent sends the signed-out to plain /login.
+  { path: '', pathMatch: 'full', canActivate: [landingGuard], children: [] },
   {
     path: 'app-roles',
     children: [
@@ -230,6 +221,14 @@ const appRoutes: Routes = [
     ],
   },
   {
+    // 選單權限 (#6): one page, the role is picked on the page itself.
+    path: 'menu-authorization',
+    loadComponent: () =>
+      import('./features/menu-authorization/menu-authorization-page/menu-authorization-page').then(
+        (m) => m.MenuAuthorizationPage,
+      ),
+  },
+  {
     // The signed-in user's own profile (any role); linked from the topbar user menu.
     path: 'profile',
     loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),
@@ -244,5 +243,5 @@ export const routes: Routes = [
     loadComponent: () => import('./core/auth/login/login').then((m) => m.Login),
   },
   // canActivateChild re-checks on every in-app navigation, so an expired token is caught too.
-  { path: '', canActivate: [authGuard], canActivateChild: [authGuard], children: appRoutes },
+  { path: '', canActivate: [authGuard], canActivateChild: [authGuard, menuGuard], children: appRoutes },
 ];
