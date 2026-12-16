@@ -44,3 +44,17 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - [ ] No per-controller try/catch for unexpected errors: `Errors/UnhandledExceptionHandler` logs full detail server-side and returns a
       generic 500 ProblemDetails (title + traceId; never stack traces or SQL). Deliberate 400 / 401 / 403 / 404 / 409 stay as they are.
 - [ ] UI: `authInterceptor` toasts 5xx once (系統錯誤) and sends 401 to Login; pages use `toastHttpError(...)`, which skips 5xx.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `ktghc914/cms-1215`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `spec` for spec tickets. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
