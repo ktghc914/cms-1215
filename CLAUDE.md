@@ -28,3 +28,19 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - JWT is global: only `AuthController.Login` is `[AllowAnonymous]`; UI routes go behind `authGuard`.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs.
 - Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.
+
+## Cross-Cutting Conventions (every new feature)
+**Row audit (`dbo.RowAudit`)**
+- [ ] Repository injects `IRowAuditWriter` (`Auditing/RowAuditWriter.cs`) and calls `LogInsertAsync` / `LogUpdateAsync` / `LogDeleteAsync`
+      on the **same connection + transaction** as the change, so a failed change leaves no audit row.
+- [ ] Update: load the row first (before), then `LogUpdateAsync(table, before, after, tx)`. Delete: load the row first, then log it.
+- [ ] The writer fills the row; don't hand-build it: ActionDesc = first string property (Insert / Delete) or comma-separated changed
+      column names (Update; nothing logged if nothing changed) · PrimaryKeyValues = `pkid` as string · UserName = JWT user, else `"system"` ·
+      RowAudit's own `pkid` is IDENTITY, never inserted. The entity must expose a `Pkid` property.
+- [ ] Detail page **and** form page (edit mode only) put `<app-row-audit-badge tableName="{Table}" [pkid]="…" />` in the `.page-header`
+      right after the `<h1>`: latest change inline, full trail on click (`GET /api/rowaudit?tableName=&pkid=`). Specs add `provideRowAuditStub()`.
+
+**Exceptions**
+- [ ] No per-controller try/catch for unexpected errors: `Errors/UnhandledExceptionHandler` logs full detail server-side and returns a
+      generic 500 ProblemDetails (title + traceId; never stack traces or SQL). Deliberate 400 / 401 / 403 / 404 / 409 stay as they are.
+- [ ] UI: `authInterceptor` toasts 5xx once (系統錯誤) and sends 401 to Login; pages use `toastHttpError(...)`, which skips 5xx.
