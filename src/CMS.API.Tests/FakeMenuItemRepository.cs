@@ -6,8 +6,9 @@ namespace CMS.API.Tests;
 /// <summary>
 /// In-memory IMenuItemRepository seeded like database\menu.sql: Home / Admin / Course groups, seven items,
 /// and User granted FeaturedPromoItem, Course, Partner and CourseGroup. Tests change state via <see cref="Find"/> / <see cref="Grants"/>.
+/// Grants live in <see cref="FakeMenuRepository"/>, so /api/menuAuthorization changes show up here too.
 /// </summary>
-public class FakeMenuItemRepository : IMenuItemRepository
+public class FakeMenuItemRepository(FakeMenuRepository menus) : IMenuItemRepository
 {
     public static readonly MenuGroupLookup[] Groups =
     [
@@ -27,14 +28,8 @@ public class FakeMenuItemRepository : IMenuItemRepository
         Item(7, "CourseGroup", "Course", "課程群組", "/course-groups", "pi pi-sitemap", 30),
     ];
 
-    /// <summary>MenuItemRole rows.</summary>
-    public List<MenuItemGrant> Grants { get; } =
-    [
-        new() { RoleId = "User", MenuItemId = "FeaturedPromoItem" },
-        new() { RoleId = "User", MenuItemId = "Course" },
-        new() { RoleId = "User", MenuItemId = "Partner" },
-        new() { RoleId = "User", MenuItemId = "CourseGroup" },
-    ];
+    /// <summary>MenuItemRole rows: shared with the menu fake (seeded with the User grants), like the real table.</summary>
+    public List<MenuItemGrant> Grants => menus.Source.Grants;
 
     private readonly object _lock = new();
 

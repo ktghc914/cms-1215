@@ -11,6 +11,8 @@ export interface AppRole {
   permissionLevel: number;
   description: string | null;
   userCount: number;
+  /** Number of menu items granted to this role (MenuItemRole). */
+  menuItemCount: number;
   users: AppUserLookup[];
 }
 

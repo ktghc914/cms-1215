@@ -187,6 +187,32 @@ public class AppRolesApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_AlsoRemovesTheRolesMenuGrants()
+    {
+        var response = await _client.DeleteAsync("/api/appRoles/User");
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        // Re-creating the role must not resurrect the old grants.
+        await _client.PostAsJsonAsync("/api/appRoles", NewRequest("User"));
+        var grants = await _client.GetFromJsonAsync<MenuAuthorization>("/api/menuAuthorization/User");
+        Assert.Empty(grants!.MenuItemIds);
+        Assert.DoesNotContain(_factory.Menus.Source.Grants, g => g.RoleId == "User");
+    }
+
+    [Fact]
+    public async Task GetById_IncludesMenuItemCount()
+    {
+        var user = await _client.GetFromJsonAsync<AppRole>("/api/appRoles/User");
+        Assert.Equal(4, user!.MenuItemCount);
+
+        await _client.PutAsJsonAsync("/api/menuAuthorization/User",
+            new MenuAuthorizationRequest { MenuItemIds = ["AppUser"] });
+
+        var updated = await _client.GetFromJsonAsync<AppRole>("/api/appRoles/User");
+        Assert.Equal(1, updated!.MenuItemCount);
+    }
+
+    [Fact]
     public async Task Delete_Unknown_Returns404()
     {
         var response = await _client.DeleteAsync("/api/appRoles/NoSuchRole");

@@ -112,3 +112,9 @@ INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, [Route], Ic
 SELECT N'MenuItem', N'Admin', N'選單項目', N'MenuItem', N'/menu-items', N'pi pi-list', 50, 1
 WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'MenuItem');
 GO
+
+/****** Seed: 選單權限 MenuAuthorization (#6). Admin only: not granted to User. ******/
+INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, Route, Icon, SortOrder, IsActive)
+SELECT N'MenuAuthorization', N'Admin', N'選單權限', N'MenuAuthorization', N'/menu-authorization', N'pi pi-lock', 60, 1
+WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'MenuAuthorization');
+GO

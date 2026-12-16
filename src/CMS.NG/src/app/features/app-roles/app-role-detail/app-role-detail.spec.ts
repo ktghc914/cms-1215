@@ -49,6 +49,14 @@ describe('AppRoleDetail', () => {
     expect(el.textContent).toContain('helen (helen)');
   });
 
+  it('shows how many menu items the role is granted', () => {
+    service.getById.and.returnValue(of(ROLES[1]));
+
+    const el = create('User');
+
+    expect(el.querySelector('[data-testid=menuItemCount]')?.textContent).toContain('4');
+  });
+
   it('shows an empty-state message when no users are assigned', () => {
     service.getById.and.returnValue(of(ROLES[1]));
 
