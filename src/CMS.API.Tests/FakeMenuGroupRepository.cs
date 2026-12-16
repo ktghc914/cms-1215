@@ -17,7 +17,7 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
     ];
 
     /// <summary>(MenuGroupId, item) pairs. Tests may add to it, e.g. an inactive item.</summary>
-    public List<(string GroupId, MenuGroupItem Item)> Items { get; } =
+    public List<(string GroupId, MenuItemSummary Item)> Items { get; } =
     [
         ("Home", Item("FeaturedPromoItem", "上稿作業", "/featured-promo-items", "pi pi-megaphone", 10)),
         ("Admin", Item("AppUser", "使用者", "/app-users", "pi pi-users", 10)),
@@ -30,7 +30,7 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
 
     private readonly object _lock = new();
 
-    public static MenuGroupItem Item(string id, string labelZh, string route, string icon, int sortOrder, bool isActive = true) =>
+    public static MenuItemSummary Item(string id, string labelZh, string route, string icon, int sortOrder, bool isActive = true) =>
         new() { MenuItemId = id, LabelZh = labelZh, LabelEn = id, Route = route, Icon = icon, SortOrder = sortOrder, IsActive = isActive };
 
     public Task<IEnumerable<MenuGroup>> GetAllAsync()
@@ -89,9 +89,27 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
         }
     }
 
-    public Task<bool> DeleteAsync(string menuGroupId)
+    private Action? _beforeNextWrite;
+
+    /// <summary>
+    /// Runs <paramref name="concurrentChange"/> once, at the start of the next delete (after the controller's
+    /// pre-check): simulates another user adding an item in between, which FK_MenuItem_MenuGroup then refuses.
+    /// </summary>
+    public void BeforeNextWrite(Action concurrentChange) => _beforeNextWrite = concurrentChange;
+
+    public Task<WriteStatus> DeleteAsync(string menuGroupId)
     {
-        lock (_lock) return Task.FromResult(_groups.RemoveAll(g => SameId(g.MenuGroupId, menuGroupId)) > 0);
+        lock (_lock)
+        {
+            var change = _beforeNextWrite;
+            _beforeNextWrite = null;
+            change?.Invoke();
+
+            if (Find(menuGroupId) is null) return Task.FromResult(WriteStatus.NotFound);
+            if (Items.Any(x => SameId(x.GroupId, menuGroupId))) return Task.FromResult(WriteStatus.InUse);
+            _groups.RemoveAll(g => SameId(g.MenuGroupId, menuGroupId));
+            return Task.FromResult(WriteStatus.Done);
+        }
     }
 
     private static bool Contains(string? value, string keyword) =>

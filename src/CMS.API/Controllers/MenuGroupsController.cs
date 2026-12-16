@@ -31,7 +31,7 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     [HttpPost]
     public async Task<ActionResult<MenuGroup>> Create([FromBody] MenuGroupRequest request)
     {
-        Normalize(request);
+        request.Normalize();
         if (await repository.ExistsAsync(request.MenuGroupId))
             return Conflict(new ProblemDetails { Title = $"MenuGroupId '{request.MenuGroupId}' already exists." });
 
@@ -43,7 +43,7 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] MenuGroupRequest request)
     {
-        Normalize(request);
+        request.Normalize();
         return await repository.UpdateAsync(request) ? NoContent() : NotFound();
     }
 
@@ -53,22 +53,21 @@ public class MenuGroupsController(IMenuGroupRepository repository) : ControllerB
     {
         var group = await repository.GetByIdAsync(id);
         if (group is null) return NotFound();
-        if (group.ItemCount > 0)
-            return Conflict(new ProblemDetails
-            {
-                Title = $"選單群組 {group.MenuGroupId} 使用中（選單項目 {group.ItemCount} 筆），無法刪除；可改為停用。",
-                Extensions = { ["itemCount"] = group.ItemCount },
-            });
+        if (group.ItemCount > 0) return InUse(group);
 
-        return await repository.DeleteAsync(id) ? NoContent() : NotFound();
+        return await repository.DeleteAsync(id) switch
+        {
+            WriteStatus.Done => NoContent(),
+            // An item was added after the check above: answer with the fresh count.
+            WriteStatus.InUse when await repository.GetByIdAsync(id) is { } used => InUse(used),
+            _ => NotFound(),
+        };
     }
 
-    /// <summary>Strings are stored trimmed; an empty icon is stored as NULL.</summary>
-    private static void Normalize(MenuGroupRequest request)
-    {
-        request.MenuGroupId = request.MenuGroupId.Trim();
-        request.LabelZh = request.LabelZh.Trim();
-        request.LabelEn = request.LabelEn.Trim();
-        request.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
-    }
+    private ConflictObjectResult InUse(MenuGroup group) =>
+        Conflict(new ProblemDetails
+        {
+            Title = $"選單群組 {group.MenuGroupId} 使用中（選單項目 {group.ItemCount} 筆），無法刪除；可改為停用。",
+            Extensions = { ["itemCount"] = group.ItemCount },
+        });
 }

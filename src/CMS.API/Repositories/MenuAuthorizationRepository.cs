@@ -88,7 +88,7 @@ public static class MenuAuthorizationTree
                     Items = itemList
                         .Where(i => string.Equals(i.MenuGroupId, g.MenuGroupId, StringComparison.OrdinalIgnoreCase))
                         .OrderBy(i => i.SortOrder).ThenBy(i => i.MenuItemId, StringComparer.Ordinal)
-                        .Select(i => new MenuAuthorizationItem
+                        .Select(i => new MenuItemSummary
                         {
                             MenuItemId = i.MenuItemId, LabelZh = i.LabelZh, LabelEn = i.LabelEn, Route = i.Route,
                             Icon = i.Icon, SortOrder = i.SortOrder, IsActive = i.IsActive,

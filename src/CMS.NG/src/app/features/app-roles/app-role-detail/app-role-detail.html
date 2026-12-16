@@ -37,7 +37,20 @@
       </div>
       <div class="view-field">
         <dt>選單權限</dt>
-        <dd data-testid="menuItemCount">{{ r.menuItemCount }} 項</dd>
+        <dd class="count-with-link">
+          <span data-testid="menuItemCount">{{ r.menuItemCount }} 項</span>
+          @if (!isAdmin(r)) {
+            <p-button
+              label="查看選單權限"
+              icon="pi pi-lock"
+              size="small"
+              [text]="true"
+              routerLink="/menu-authorization"
+              [queryParams]="{ roleId: r.roleId }"
+              data-testid="viewMenuAuthorization"
+            />
+          }
+        </dd>
       </div>
     </dl>
   </section>

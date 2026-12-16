@@ -1,11 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -18,13 +11,9 @@ import { toastHttpError } from '../../../core/http-error';
 import { MenuService } from '../../../core/menu/menu.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { IconPicker } from '../../../shared/icon-picker/icon-picker';
+import { notBlank } from '../../../shared/validators';
 import { MenuGroup, MenuGroupRequest } from '../menu-group.model';
 import { MenuGroupService } from '../menu-group.service';
-
-/** Required after trimming: the API rejects whitespace-only values too. */
-function notBlank(control: AbstractControl<string>): ValidationErrors | null {
-  return control.value?.trim() ? null : { required: true };
-}
 
 @Component({
   selector: 'app-menu-group-form',

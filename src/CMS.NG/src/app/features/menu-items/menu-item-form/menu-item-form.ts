@@ -11,10 +11,12 @@ import { Observable, forkJoin, of } from 'rxjs';
 
 import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
+import { zhEnLabel } from '../../../core/menu/menu.model';
 import { MenuService } from '../../../core/menu/menu.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { IconPicker } from '../../../shared/icon-picker/icon-picker';
-import { MenuGroupLookup, MenuItem, MenuItemRequest, menuGroupLabel } from '../menu-item.model';
+import { notBlank } from '../../../shared/validators';
+import { MenuGroupLookup, MenuItem, MenuItemRequest } from '../menu-item.model';
 import { MenuItemService } from '../menu-item.service';
 import { availableRoutes } from '../menu-routes';
 
@@ -57,7 +59,7 @@ export class MenuItemForm implements OnInit {
   private readonly currentRoute = signal<string | null>(null);
 
   readonly groupOptions = computed(() =>
-    this.groups().map((g) => ({ value: g.menuGroupId, label: menuGroupLabel(g) })),
+    this.groups().map((g) => ({ value: g.menuGroupId, label: zhEnLabel(g) })),
   );
 
   /** Top-level router paths minus routes other items use (the current item's own route stays). */
@@ -66,10 +68,10 @@ export class MenuItemForm implements OnInit {
   );
 
   readonly form = this.fb.group({
-    menuItemId: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(50)]),
+    menuItemId: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(50)]),
     menuGroupId: this.fb.nonNullable.control('', [Validators.required]),
-    labelZh: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(100)]),
-    labelEn: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(100)]),
+    labelZh: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(100)]),
+    labelEn: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(100)]),
     route: this.fb.nonNullable.control('', [
       Validators.required,
       Validators.maxLength(200),

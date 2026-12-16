@@ -139,6 +139,18 @@ describe('MenuItemForm', () => {
       expect(component.showError('route')).toBeTrue();
     });
 
+    for (const field of ['menuItemId', 'labelZh', 'labelEn'] as const) {
+      it(`rejects a whitespace-only ${field}`, () => {
+        fill();
+        component.form.controls[field].setValue('   ');
+
+        component.save();
+
+        expect(service.create).not.toHaveBeenCalled();
+        expect(component.showError(field)).toBeTrue();
+      });
+    }
+
     it('creates the item with trimmed values, reloads the sidebar and opens the view page', () => {
       fill();
 

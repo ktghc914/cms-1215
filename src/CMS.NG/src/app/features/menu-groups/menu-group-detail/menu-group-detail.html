@@ -58,7 +58,18 @@
   </section>
 
   <section class="card">
-    <h2>選單項目（{{ g.itemCount }}）</h2>
+    <div class="section-header">
+      <h2>選單項目（{{ g.itemCount }}）</h2>
+      <p-button
+        label="查看選單項目"
+        icon="pi pi-list"
+        size="small"
+        [text]="true"
+        routerLink="/menu-items"
+        [queryParams]="{ menuGroupId: g.menuGroupId }"
+        data-testid="viewItems"
+      />
+    </div>
     @if (g.items.length) {
       <p-table [value]="g.items" data-testid="items" [tableStyle]="{ 'min-width': '40rem' }">
         <ng-template #header>
@@ -78,7 +89,7 @@
                 @if (item.icon) {
                   <i [class]="item.icon"></i>
                 }
-                {{ item.labelZh }} {{ item.labelEn }}
+                {{ zhEnLabel(item) }}
               </span>
             </td>
             <td>{{ item.route }}</td>

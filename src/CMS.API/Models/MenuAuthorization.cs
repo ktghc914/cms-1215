@@ -13,30 +13,26 @@ public class MenuAuthorization
 
     /// <summary>Granted MenuItemIds, ordinal order.</summary>
     public List<string> MenuItemIds { get; set; } = [];
+
+    /// <summary>
+    /// Maps requested ids (trimmed, blanks skipped) to the ids stored in this tree, matching case-insensitively like
+    /// SQL Server; each stored id appears once. <paramref name="unknown"/> gets the requested ids that aren't in the tree.
+    /// </summary>
+    public List<string> ResolveItemIds(IEnumerable<string?> requested, out List<string> unknown)
+    {
+        var known = Groups.SelectMany(g => g.Items).Select(i => i.MenuItemId)
+            .ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
+        var ids = requested.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!.Trim()).ToList();
+
+        unknown = ids.Where(id => !known.ContainsKey(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return ids.Where(known.ContainsKey).Select(id => known[id]).Distinct(StringComparer.Ordinal).ToList();
+    }
 }
 
 /// <summary>A menu group in the authorization tree, items ordered by SortOrder then MenuItemId.</summary>
-public class MenuAuthorizationGroup
+public class MenuAuthorizationGroup : MenuSourceGroup
 {
-    public string MenuGroupId { get; set; } = "";
-    public string LabelZh { get; set; } = "";
-    public string LabelEn { get; set; } = "";
-    public string? Icon { get; set; }
-    public int SortOrder { get; set; }
-    public bool IsActive { get; set; }
-    public List<MenuAuthorizationItem> Items { get; set; } = [];
-}
-
-/// <summary>A menu item in the authorization tree.</summary>
-public class MenuAuthorizationItem
-{
-    public string MenuItemId { get; set; } = "";
-    public string LabelZh { get; set; } = "";
-    public string LabelEn { get; set; } = "";
-    public string Route { get; set; } = "";
-    public string? Icon { get; set; }
-    public int SortOrder { get; set; }
-    public bool IsActive { get; set; }
+    public List<MenuItemSummary> Items { get; set; } = [];
 }
 
 /// <summary>PUT body: the role's complete new set of granted MenuItemIds.</summary>

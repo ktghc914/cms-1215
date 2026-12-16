@@ -1,5 +1,6 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -72,6 +73,7 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
     }
 
     /// <summary>Slim MenuGroup list for the MenuItem group filter / select, ordered by SortOrder.</summary>
+    [Authorize(Roles = AuthController.AdminRole)] // every MenuGroup endpoint is Admin-only
     [HttpGet("menuGroups")]
     public async Task<ActionResult<IEnumerable<MenuGroupLookup>>> GetMenuGroups() =>
         Ok(await repository.GetMenuGroupsAsync());

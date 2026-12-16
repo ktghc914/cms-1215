@@ -16,7 +16,7 @@ export interface MyMenuItem {
   route: string;
 }
 
-/** Labels always render bilingually: `中文 English`. */
-export function menuLabel(node: { labelZh: string; labelEn: string }): string {
+/** Menu labels always render bilingually, `中文 English` (sidebar, breadcrumb and the menu admin pages). */
+export function zhEnLabel(node: { labelZh: string; labelEn: string }): string {
   return `${node.labelZh} ${node.labelEn}`;
 }

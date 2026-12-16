@@ -73,6 +73,17 @@ describe('MenuGroupDetail', () => {
     expect(el.querySelector('[data-testid=isActive]')?.textContent).toContain('停用');
   });
 
+  it("links 查看選單項目 to the MenuItem list filtered by this group", () => {
+    service.getById.and.returnValue(of(structuredClone(GROUPS[0])));
+
+    create('Home');
+
+    const link = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .find((de) => de.nativeElement.getAttribute('data-testid') === 'viewItems');
+    expect(link?.injector.get(RouterLink).urlTree?.toString()).toBe('/menu-items?menuGroupId=Home');
+  });
+
   it('links the edit button to the edit route', () => {
     service.getById.and.returnValue(of(structuredClone(GROUPS[0])));
 
