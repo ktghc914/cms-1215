@@ -232,6 +232,20 @@ public class MenuItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Update_CannotChangeMenuItemId()
+    {
+        // The key comes from the body, so a "renamed" id is just an unknown item: nothing is renamed or created.
+        var request = NewItem("Renamed", "/partners");
+        request.Pkid = 6;
+
+        var response = await _client.PutAsJsonAsync(Base, request);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(_factory.MenuItems.Find("Renamed"));
+        Assert.Equal("合作廠商", _factory.MenuItems.Find("Partner")!.LabelZh);
+    }
+
+    [Fact]
     public async Task Update_UnknownId_Returns404AndCreatesNothing()
     {
         var response = await _client.PutAsJsonAsync(Base, NewItem());
@@ -315,5 +329,15 @@ public class MenuItemsApiTests : IDisposable
 
         Assert.Equal(["Home", "Admin", "Course"], groups!.Select(g => g.MenuGroupId));
         Assert.Equal("系統管理", groups[1].LabelZh);
+    }
+
+    [Fact]
+    public async Task MenuGroupsLookup_NonAdmin_Returns403()
+    {
+        using var client = UserClient();
+
+        var response = await client.GetAsync("/api/lookups/menuGroups");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }
