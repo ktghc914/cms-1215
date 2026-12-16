@@ -20,7 +20,7 @@
     optionLabel="label"
     optionValue="roleId"
     placeholder="請選擇角色"
-    [ngModel]="roleId()"
+    [ngModel]="selectedRoleId()"
     (ngModelChange)="selectRole($event)"
     [filter]="roles().length >= 10"
     filterBy="label"

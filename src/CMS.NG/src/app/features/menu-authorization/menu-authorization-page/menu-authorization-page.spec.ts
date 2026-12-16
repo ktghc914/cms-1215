@@ -67,6 +67,31 @@ describe('MenuAuthorizationPage', () => {
     await settle();
   }
 
+  async function createWithRoleParam(roleId: string): Promise<void> {
+    fixture.destroy();
+    service.get.calls.reset();
+    fixture = TestBed.createComponent(MenuAuthorizationPage);
+    fixture.componentRef.setInput('roleId', roleId);
+    el = fixture.nativeElement as HTMLElement;
+    await settle();
+  }
+
+  it('preselects the role from the roleId query param and loads its grants', async () => {
+    await createWithRoleParam('User');
+
+    expect(service.get).toHaveBeenCalledOnceWith('User');
+    const select = fixture.debugElement.query(By.directive(Select)).componentInstance as Select;
+    expect(select.modelValue()).toBe('User');
+    expect(fixture.componentInstance.authorization()).toEqual(USER_AUTHORIZATION);
+  });
+
+  it('ignores an Admin roleId query param', async () => {
+    await createWithRoleParam('admin');
+
+    expect(service.get).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.authorization()).toBeNull();
+  });
+
   it('offers every role except Admin in the dropdown', async () => {
     const select = fixture.debugElement.query(By.directive(Select)).componentInstance as Select;
 

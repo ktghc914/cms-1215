@@ -57,6 +57,25 @@ describe('AppRoleDetail', () => {
     expect(el.querySelector('[data-testid=menuItemCount]')?.textContent).toContain('4');
   });
 
+  it('links 查看選單權限 to the menu authorization page for this role', () => {
+    service.getById.and.returnValue(of(ROLES[1]));
+
+    create('User');
+
+    const link = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .find((de) => de.nativeElement.getAttribute('data-testid') === 'viewMenuAuthorization');
+    expect(link?.injector.get(RouterLink).urlTree?.toString()).toBe('/menu-authorization?roleId=User');
+  });
+
+  it('offers no 查看選單權限 link for Admin, which sees every menu item', () => {
+    service.getById.and.returnValue(of(ROLES[0]));
+
+    const el = create('Admin');
+
+    expect(el.querySelector('[data-testid=viewMenuAuthorization]')).toBeNull();
+  });
+
   it('shows an empty-state message when no users are assigned', () => {
     service.getById.and.returnValue(of(ROLES[1]));
 
