@@ -1,5 +1,7 @@
+using System.Net.Http.Headers;
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,11 +15,41 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeAppRoleRepository AppRoles { get; } = new();
     public FakeAppUserRepository AppUsers { get; } = new();
     public FakeSysConfigRepository SysConfig { get; } = new();
+    public FakeAuthRepository Auth { get; } = new();
     public FakePublishStatusRepository PublishStatuses { get; } = new();
     public FakePartnerRepository Partners { get; } = new();
     public FakeCourseGroupRepository CourseGroups { get; } = new();
     public FakeCourseRepository Courses { get; } = new();
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
+
+    /// <summary>The user every <see cref="WebApplicationFactory{T}.CreateClient()"/> client is signed in as.</summary>
+    public static readonly AuthUser TestUser = new()
+    {
+        UserId = "admin@example.com",
+        UserName = "Admin User",
+        RoleIds = ["Admin"],
+    };
+
+    /// <summary>A token for <see cref="TestUser"/> signed with the current fake signing key.</summary>
+    public string CreateToken(DateTime? utcNow = null) =>
+        JwtTokenService.CreateToken(TestUser, SysConfig.SymmetricSecurityKey!, utcNow ?? DateTime.UtcNow);
+
+    /// <summary>Clients are authenticated by default, so the CRUD tests exercise the protected API.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        // Tests that break the signing key on purpose get no default token.
+        if (JwtTokenService.IsUsableKey(SysConfig.SymmetricSecurityKey))
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken());
+    }
+
+    /// <summary>A client that sends no Authorization header.</summary>
+    public HttpClient CreateAnonymousClient()
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = null;
+        return client;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -31,6 +63,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<ISysConfigRepository>();
             services.AddSingleton<ISysConfigRepository>(SysConfig);
+
+            services.RemoveAll<IAuthRepository>();
+            services.AddSingleton<IAuthRepository>(Auth);
 
             services.RemoveAll<IPublishStatusRepository>();
             services.AddSingleton<IPublishStatusRepository>(PublishStatuses);

@@ -24,5 +24,6 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - n-n (delete-then-reinsert, one transaction) only for pure junctions; a link table with its own data columns is a child entity.
 - Never link to features that don't exist yet.
 - Password hashes never leave the API.
+- JWT is global: every controller needs a Bearer token; only `AuthController` is `[AllowAnonymous]`. UI routes go behind `authGuard`.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs.
 - Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.

@@ -5,14 +5,21 @@ namespace CMS.API.Repositories;
 
 public class SysConfigRepository(IDbConnectionFactory db) : ISysConfigRepository
 {
-    public async Task<string?> GetDefaultPasswordAsync()
+    public Task<string?> GetDefaultPasswordAsync() => GetAppConfigValueAsync("$.defaultPassword");
+
+    public Task<string?> GetSymmetricSecurityKeyAsync() => GetAppConfigValueAsync("$.symmetricSecurityKey");
+
+    /// <summary>
+    /// One property of the appConfig JSON. Extracted in SQL so the whole configValue is never materialized here.
+    /// <paramref name="path"/> is always a constant from this class, never user input.
+    /// </summary>
+    private async Task<string?> GetAppConfigValueAsync(string path)
     {
         using var conn = db.CreateConnection();
-        // Extract the one property in SQL so configValue (which also holds secrets) is never materialized here.
         return await conn.ExecuteScalarAsync<string?>("""
-            SELECT CASE WHEN ISJSON(configValue) = 1 THEN JSON_VALUE(configValue, '$.defaultPassword') END
+            SELECT CASE WHEN ISJSON(configValue) = 1 THEN JSON_VALUE(configValue, @Path) END
             FROM dbo.SysConfig
             WHERE configKey = 'appConfig'
-            """);
+            """, new { Path = path });
     }
 }

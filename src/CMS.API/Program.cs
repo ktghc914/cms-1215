@@ -1,6 +1,8 @@
 using CMS.API.Data;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Dapper;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,8 @@ builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 builder.Services.AddScoped<IAppRoleRepository, AppRoleRepository>();
 builder.Services.AddScoped<IAppUserRepository, AppUserRepository>();
 builder.Services.AddScoped<ISysConfigRepository, SysConfigRepository>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPublishStatusRepository, PublishStatusRepository>();
 builder.Services.AddScoped<IPartnerRepository, PartnerRepository>();
 builder.Services.AddScoped<ICourseGroupRepository, CourseGroupRepository>();
@@ -19,9 +23,27 @@ builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<IFeaturedPromoItemRepository, FeaturedPromoItemRepository>();
 builder.Services.AddScoped<ILookupRepository, LookupRepository>();
 
+// JWT bearer auth: every controller requires a signed-in user except AuthController ([AllowAnonymous]).
+builder.Services.AddCmsJwtBearer();
+builder.Services.AddAuthorization();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    // "Authorize" button in /swagger: paste the accessToken from POST /api/Auth/login.
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "accessToken from POST /api/Auth/login",
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }] = [],
+    });
+});
 
 const string LocalhostCors = "Localhost";
 builder.Services.AddCors(options => options.AddPolicy(LocalhostCors, policy => policy
@@ -34,8 +56,10 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();   // served at /swagger
 
-app.UseCors(LocalhostCors);
-app.MapControllers();
+app.UseCors(LocalhostCors);   // before auth, so preflights succeed and 401s carry CORS headers
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers().RequireAuthorization();   // global; AuthController opts out with [AllowAnonymous]
 
 app.Run();
 

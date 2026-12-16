@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -6,12 +8,18 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 
 import { App } from './app';
+import { signIn } from './core/auth/testing';
 
 @Component({ template: '' })
 class Blank {}
 
 describe('App', () => {
+  afterEach(() => sessionStorage.clear());
+
+  // Signed in as an Admin; a test can call signIn again before createAt to be someone else.
   beforeEach(async () => {
+    sessionStorage.clear();
+    signIn({ role: ['Admin', 'User'] });
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -21,7 +29,10 @@ describe('App', () => {
           { path: 'app-roles/:id', component: Blank },
           { path: 'app-roles/:id/edit', component: Blank },
           { path: 'featured-promo-items', component: Blank },
+          { path: 'login', component: Blank },
         ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideNoopAnimations(),
         providePrimeNG(),
         MessageService,
@@ -140,5 +151,64 @@ describe('App', () => {
     el.querySelector<HTMLElement>('.layout-mask')!.click();
     fixture.detectChanges();
     expect(wrapper.classList).not.toContain('layout-mobile-active');
+  });
+
+  // ---- auth: user name, logout, role-based menu ----
+
+  it('shows the signed-in UserName in the header', async () => {
+    signIn({ name: '王小明', role: 'User' });
+    const { el } = await createAt('/featured-promo-items');
+
+    expect(el.querySelector('.layout-topbar app-user-menu .user-name')?.textContent).toContain('王小明');
+  });
+
+  it('Logout clears session storage and goes to /login', async () => {
+    sessionStorage.setItem('course-list-filters', '{}');
+    const { fixture, el } = await createAt('/app-roles');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+
+    el.querySelector<HTMLButtonElement>('.logout-button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(sessionStorage.length).toBe(0);
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+    expect(el.querySelector('.layout-topbar')).toBeNull();
+  });
+
+  it('shows the Admin menu when the roles include "Admin"', async () => {
+    signIn({ role: 'Admin' });
+    const { el } = await createAt('/featured-promo-items');
+
+    expect(section(el, 'Admin')).toBeTruthy();
+    expect(el.querySelector('a.menu-item[href="/app-users"]')).not.toBeNull();
+  });
+
+  for (const roles of [['User'], [], ['admin'], ['Administrator']]) {
+    it(`hides the Admin menu for roles ${JSON.stringify(roles)}`, async () => {
+      signIn({ role: roles });
+      const { el } = await createAt('/featured-promo-items');
+
+      expect(section(el, 'Admin')).toBeUndefined();
+      expect(el.querySelector('a.menu-item[href="/app-users"]')).toBeNull();
+      expect(el.querySelector('a.menu-item[href="/app-roles"]')).toBeNull();
+      // The other groups stay.
+      expect(section(el, 'Home')).toBeTruthy();
+      expect(section(el, 'Course')).toBeTruthy();
+    });
+  }
+
+  it('renders the Login page without the shell', async () => {
+    const { el } = await createAt('/login');
+
+    expect(el.querySelector('.layout-topbar')).toBeNull();
+    expect(el.querySelector('.layout-sidebar')).toBeNull();
+  });
+
+  it('renders no shell when signed out', async () => {
+    sessionStorage.clear();
+    const { el } = await createAt('/featured-promo-items');
+
+    expect(el.querySelector('.layout-topbar')).toBeNull();
   });
 });

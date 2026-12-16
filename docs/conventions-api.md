@@ -45,3 +45,17 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 ## Tests
 - One `{Table}sApiTests` class per controller using `CmsApiFactory` + an in-memory `Fake{Table}Repository` (register it in `CmsApiFactory`). No DB needed.
 - Cover list/filter, get (found + 404), create (incl. duplicate + validation), update, delete (incl. 409 while referenced), lookups.
+
+## Login / JWT
+- `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken }`. `AuthRepository` checks
+  UserId (exact, `COLLATE Latin1_General_BIN2`), `IsActive = 1` and the hash **in SQL**; the hash is never read back.
+- Every failure is the same generic 401 `Invalid credentials.`; a missing / < 32-byte signing key is a 500.
+- HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (`SysConfigRepository`; never return or log it).
+- Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`).
+- **Validation** (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()` makes every controller need a
+  Bearer token; only `AuthController` is `[AllowAnonymous]` (a test asserts nothing else is). HS256 only, lifetime checked,
+  no iss/aud; `MapInboundClaims = false`, `RoleClaimType = "role"`, `NameClaimType = "name"`. The signing key is read
+  from SysConfig per request (only when a Bearer header is present), so a rotated key invalidates old tokens at once;
+  a missing / short key gives 401. `UseCors` stays before `UseAuthentication` so preflights and 401s carry CORS headers.
+- **Tests:** `CmsApiFactory.CreateClient()` clients carry a valid token for an Admin test user; use
+  `CreateAnonymousClient()` for 401 / anonymous cases (`AuthorizationApiTests`).

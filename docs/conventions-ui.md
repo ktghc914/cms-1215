@@ -34,3 +34,13 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Service spec with `HttpTestingController` (URL, verb, `encodeURIComponent` on string keys).
 - Component specs with spy services plus `providePrimeNG()` and `provideNoopAnimations()`.
 - **`p-table` sorts its `[value]` in place** — give it `structuredClone(FIXTURE)` or shared fixtures get reordered across tests.
+
+## Auth (`core/auth/`)
+- `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`
+  (no / expired token → `/login?returnUrl=…`). New feature routes go inside `appRoutes`, never beside `login`.
+- `AuthService` keeps `{ userId, userName, accessToken }` in **session storage** (`cms-auth-profile`); roles come from the
+  token's `role` claim (string or array). Logout / 401 → `sessionStorage.clear()` + `/login`.
+- `authInterceptor` adds `Authorization: Bearer` only to `environment.apiBaseUrl` requests (never to the login call),
+  and handles 401 globally — components don't.
+- Role-gated sidebar groups: set `requiredRole` on the `NavGroup` (e.g. Admin). This only hides the menu; it is not access control.
+- Specs: `core/auth/testing.ts` `signIn({ role })` puts a profile in session storage before the service is created.

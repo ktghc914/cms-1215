@@ -5,6 +5,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
+import { ADMIN_ROLE, AuthService } from './core/auth/auth.service';
+import { UserMenu } from './core/auth/user-menu/user-menu';
+
 export interface NavItem {
   label: string;
   icon: string;
@@ -15,6 +18,8 @@ export interface NavGroup {
   label: string;
   icon: string;
   items: NavItem[];
+  /** Shown only when the signed-in user's token carries this role. */
+  requiredRole?: string;
 }
 
 /** Below this width the sidebar becomes an overlay (Ultima "mobile" mode). */
@@ -22,12 +27,13 @@ export const MOBILE_BREAKPOINT = 992;
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastModule, ConfirmDialogModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastModule, ConfirmDialogModule, UserMenu],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   /**
    * Sidebar navigation. Each group renders as an Ultima-style section
@@ -44,6 +50,7 @@ export class App {
     {
       label: '系統管理 Admin',
       icon: 'pi pi-shield',
+      requiredRole: ADMIN_ROLE,
       items: [
         { label: '使用者 AppUser', icon: 'pi pi-users', route: '/app-users' },
         { label: '角色 AppRole', icon: 'pi pi-id-card', route: '/app-roles' },
@@ -61,6 +68,12 @@ export class App {
     },
   ];
 
+  /** Sidebar groups the user may see (roles come from the token in the stored profile). */
+  protected readonly visibleNavGroups = computed(() => {
+    const roles = this.auth.roles();
+    return this.navGroups.filter((g) => !g.requiredRole || roles.includes(g.requiredRole));
+  });
+
   /** Desktop: sidebar hidden ("static inactive"). */
   protected readonly menuInactive = signal(false);
   /** Mobile: sidebar shown as an overlay. */
@@ -72,6 +85,11 @@ export class App {
       map((e) => e.urlAfterRedirects),
     ),
     { initialValue: this.router.url },
+  );
+
+  /** The app shell (topbar, sidebar, breadcrumb) only for a signed-in user; the login page is full-screen. */
+  protected readonly showShell = computed(
+    () => !!this.auth.profile() && !(this.url() ?? '').startsWith('/login'),
   );
 
   /** Breadcrumb derived from the nav tree + the sub-page (new / view / edit). */

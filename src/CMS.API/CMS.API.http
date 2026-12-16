@@ -13,3 +13,18 @@ GET {{host}}/api/appRoles/Admin
 
 ###
 GET {{host}}/api/lookups/appUsers
+
+###
+# Login (returns { userId, userName, accessToken }; 401 on bad credentials)
+POST {{host}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "userId": "admin@example.com",
+  "password": "your-password"
+}
+
+###
+# Every other endpoint needs the token from the login response (401 without it)
+GET {{host}}/api/appRoles
+Authorization: Bearer <paste accessToken here>

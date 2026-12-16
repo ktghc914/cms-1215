@@ -1,7 +1,22 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'app-roles' },
+import { authGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
+
+/** Signed-in pages (all behind authGuard). */
+const appRoutes: Routes = [
+  // Admins land on AppRole (as before); everyone else on the Home page, since the Admin menu is hidden for them.
+  // Redirects run before guards, so the signed-out case is handled here (plain /login, no returnUrl).
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: () => {
+      const auth = inject(AuthService);
+      if (!auth.isAuthenticated()) return '/login';
+      return auth.isAdmin() ? 'app-roles' : 'featured-promo-items';
+    },
+  },
   {
     path: 'app-roles',
     children: [
@@ -180,5 +195,15 @@ export const routes: Routes = [
         (m) => m.FeaturedPromoItemList,
       ),
   },
-  { path: '**', redirectTo: 'app-roles' },
+  { path: '**', redirectTo: '/' },
+];
+
+export const routes: Routes = [
+  // Public: the only page reachable without a token.
+  {
+    path: 'login',
+    loadComponent: () => import('./core/auth/login/login').then((m) => m.Login),
+  },
+  // canActivateChild re-checks on every in-app navigation, so an expired token is caught too.
+  { path: '', canActivate: [authGuard], canActivateChild: [authGuard], children: appRoutes },
 ];
