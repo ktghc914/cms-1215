@@ -23,14 +23,18 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 ## Relations
 - **Pure junction** = the two FKs only (a surrogate identity `pkid` is fine, e.g. `AppUserRole`) → n-n multiselect,
   delete-then-reinsert in one transaction. Deleting the parent removes its junction rows in the same transaction.
+  Exception: `MenuItem` delete returns **409** while `MenuItemRole` grants exist (spec story 39); `AppRole` delete still removes them.
 - **Link table with its own data** (e.g. `PartnerCourseGroup`: DisplayOrder, Description; `CourseFAQ`, `CourseRelatedLink`, `HotCourse`)
   → child entity: count only, never a multiselect, never delete-then-reinsert.
 - **Delete guard:** FKs don't cascade, so the controller checks child counts and returns **409** while any is > 0.
+  A change that races the check is caught in the repository (only SqlException 547 / 2601 / 2627) and returned as a
+  `WriteStatus` the controller maps to the same 409 (`MenuGroupRepository`, `MenuItemRepository`).
 - Don't add link buttons / n-n to a feature whose other side isn't built; note the deferral in the spec and add it when that feature lands.
 
 ## Routes & status codes
 - `/api/{camelPlural}` (e.g. `/api/appRoles`), `POST .../query` for filtered search, `PUT` with the key in the body.
-  Non-CRUD exception: `GET /api/menu/mine` (the caller's menu; `MenuController`, tests in `MenuApiTests`).
+  Non-CRUD exceptions: `GET /api/menu/mine` (the caller's menu; `MenuController`, tests in `MenuApiTests`) and
+  `GET` / `PUT /api/menuAuthorization/{roleId}` (one role's grant set, PUT replaces it; Admin only, `MenuAuthorizationApiTests`).
 - Every FK / n-n target gets `GET /api/lookups/{camelPlural}` returning a slim `{ pkid, label }[]` (only the lookup is needed, not full CRUD).
 - 201 + Location on create, 409 on duplicate key or delete-while-referenced, 204 on update/delete, 404 when missing, 400 from `[ApiController]` validation.
 - **Unhandled exceptions:** `Errors/UnhandledExceptionHandler` (`app.UseExceptionHandler`, outermost) logs the full exception and returns one

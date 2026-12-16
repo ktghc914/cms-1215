@@ -37,6 +37,7 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - [ ] The writer fills the row; don't hand-build it: ActionDesc = first string property (Insert / Delete) or comma-separated changed
       column names (Update; nothing logged if nothing changed) · PrimaryKeyValues = `pkid` as string · UserName = JWT user, else `"system"` ·
       RowAudit's own `pkid` is IDENTITY, never inserted. The entity must expose a `Pkid` property.
+      Pure-junction saves use `LogJunctionUpdateAsync` (one Update on the parent row; ActionDesc `MenuItemRole added: A,B; removed: C`).
 - [ ] Detail page **and** form page (edit mode only) put `<app-row-audit-badge tableName="{Table}" [pkid]="…" />` in the `.page-header`
       right after the `<h1>`: latest change inline, full trail on click (`GET /api/rowaudit?tableName=&pkid=`). Specs add `provideRowAuditStub()`.
 
