@@ -12,7 +12,7 @@ namespace CMS.API.Tests;
 /// <summary>Hosts the real API pipeline with in-memory repositories.</summary>
 public class CmsApiFactory : WebApplicationFactory<Program>
 {
-    public FakeAppRoleRepository AppRoles { get; } = new();
+    public FakeAppRoleRepository AppRoles { get; }
     public FakeAppUserRepository AppUsers { get; } = new();
     public FakeSysConfigRepository SysConfig { get; } = new();
     public FakeAuthRepository Auth { get; } = new();
@@ -23,6 +23,14 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
     public FakeRowAuditRepository RowAudits { get; } = new();
     public FakeMenuRepository Menus { get; } = new();
+    public FakeMenuAuthorizationRepository MenuAuthorization { get; }
+
+    public CmsApiFactory()
+    {
+        // AppRole and menu authorization share the menu fake's grants (MenuItemCount, delete, /api/menu/mine).
+        AppRoles = new FakeAppRoleRepository(Menus);
+        MenuAuthorization = new FakeMenuAuthorizationRepository(AppRoles, Menus);
+    }
 
     /// <summary>The user every <see cref="WebApplicationFactory{T}.CreateClient()"/> client is signed in as.</summary>
     public static readonly AuthUser TestUser = new()
@@ -89,6 +97,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IMenuRepository>();
             services.AddSingleton<IMenuRepository>(Menus);
+
+            services.RemoveAll<IMenuAuthorizationRepository>();
+            services.AddSingleton<IMenuAuthorizationRepository>(MenuAuthorization);
 
             services.RemoveAll<ILookupRepository>();
             services.AddSingleton<ILookupRepository>(

@@ -12,6 +12,9 @@ public class AppRole
     /// <summary>Subquery count of AppUserRole rows (n-n with AppUser).</summary>
     public int UserCount { get; set; }
 
+    /// <summary>Subquery count of MenuItemRole rows (menu items granted to this role).</summary>
+    public int MenuItemCount { get; set; }
+
     /// <summary>Users assigned to this role (populated on single-record reads).</summary>
     public List<AppUserLookup> Users { get; set; } = [];
 }

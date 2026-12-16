@@ -213,6 +213,82 @@ public class RowAuditWriterTests
         Assert.Equal(widget.Code, SingleRow().ActionDesc);
     }
 
+    // ---------------------------------------------------------------- transaction pass-through
+
+    [Fact]
+    public async Task InsertUpdateDelete_WriteOnTheCallersTransaction()
+    {
+        var tx = new StubTransaction();
+        var writer = CreateWriter();
+        var after = NewWidget();
+        after.Title = "Renamed";
+
+        await writer.LogInsertAsync("Widget", NewWidget(), tx);
+        await writer.LogUpdateAsync("Widget", NewWidget(), after, tx);
+        await writer.LogDeleteAsync("Widget", NewWidget(), tx);
+
+        Assert.Equal(3, _repo.Transactions.Count);
+        Assert.All(_repo.Transactions, t => Assert.Same(tx, t));
+    }
+
+    // ---------------------------------------------------------------- junction (n-n) update against a parent row
+
+    [Fact]
+    public async Task LogJunctionUpdate_AddedOnly_ListsAddedItems()
+    {
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 2, "MenuItemRole", ["Partner", "AppUser"], []);
+
+        var row = SingleRow();
+        Assert.Equal("AppRole", row.TableName);
+        Assert.Equal("Update", row.ActionType);
+        Assert.Equal("MenuItemRole added: AppUser,Partner", row.ActionDesc);
+    }
+
+    [Fact]
+    public async Task LogJunctionUpdate_RemovedOnly_ListsRemovedItems()
+    {
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 2, "MenuItemRole", [], ["Course"]);
+
+        Assert.Equal("MenuItemRole removed: Course", SingleRow().ActionDesc);
+    }
+
+    [Fact]
+    public async Task LogJunctionUpdate_AddedAndRemoved_ListsBoth()
+    {
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 2, "MenuItemRole", ["AppUser"], ["Partner", "Course"]);
+
+        Assert.Equal("MenuItemRole added: AppUser; removed: Course,Partner", SingleRow().ActionDesc);
+    }
+
+    [Fact]
+    public async Task LogJunctionUpdate_NoChange_WritesNoRow()
+    {
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 2, "MenuItemRole", [], []);
+        Assert.Empty(_repo.Rows);
+    }
+
+    [Fact]
+    public async Task LogJunctionUpdate_FillsPrimaryKeyUserAndTransaction()
+    {
+        SignIn("Admin User");
+        var tx = new StubTransaction();
+
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 7, "MenuItemRole", ["AppUser"], [], tx);
+
+        var row = SingleRow();
+        Assert.Equal("7", row.PrimaryKeyValues);
+        Assert.Equal("Admin User", row.UserName);
+        Assert.Equal(Now.DateTime, row.DateTime);
+        Assert.Same(tx, Assert.Single(_repo.Transactions));
+    }
+
+    [Fact]
+    public async Task LogJunctionUpdate_WithoutSignIn_IsSystem()
+    {
+        await CreateWriter().LogJunctionUpdateAsync("AppRole", 2, "MenuItemRole", ["AppUser"], []);
+        Assert.Equal("system", SingleRow().UserName);
+    }
+
     [Fact]
     public async Task Program_RegistersWriter_WithHttpContextAccessor()
     {
@@ -221,6 +297,16 @@ public class RowAuditWriterTests
 
         Assert.IsType<RowAuditWriter>(scope.ServiceProvider.GetRequiredService<IRowAuditWriter>());
         Assert.NotNull(scope.ServiceProvider.GetService<IHttpContextAccessor>());
+    }
+
+    /// <summary>A transaction identity only: the fake repository never touches it.</summary>
+    private sealed class StubTransaction : System.Data.IDbTransaction
+    {
+        public System.Data.IDbConnection? Connection => null;
+        public System.Data.IsolationLevel IsolationLevel => System.Data.IsolationLevel.ReadCommitted;
+        public void Commit() { }
+        public void Rollback() { }
+        public void Dispose() { }
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

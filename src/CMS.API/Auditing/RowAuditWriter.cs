@@ -16,6 +16,15 @@ public interface IRowAuditWriter
     Task LogUpdateAsync<T>(string tableName, T before, T after, IDbTransaction? transaction = null) where T : class;
 
     Task LogDeleteAsync<T>(string tableName, T entity, IDbTransaction? transaction = null) where T : class;
+
+    /// <summary>
+    /// Logs one Update against the parent row <paramref name="tableName"/> / <paramref name="pkid"/> for a junction
+    /// (n-n) change, e.g. an AppRole's MenuItemRole grants. ActionDesc =
+    /// <c>"{junctionName} added: A,B; removed: C"</c> (ids sorted, empty parts left out).
+    /// Writes nothing when both sets are empty.
+    /// </summary>
+    Task LogJunctionUpdateAsync(string tableName, int pkid, string junctionName,
+        IEnumerable<string> added, IEnumerable<string> removed, IDbTransaction? transaction = null);
 }
 
 /// <summary>
@@ -53,6 +62,23 @@ public class RowAuditWriter(
         return changed.Length == 0
             ? Task.CompletedTask
             : WriteAsync(tableName, after, Update, changed, transaction);
+    }
+
+    public Task LogJunctionUpdateAsync(string tableName, int pkid, string junctionName,
+        IEnumerable<string> added, IEnumerable<string> removed, IDbTransaction? transaction = null)
+    {
+        static string Join(IEnumerable<string> ids) =>
+            string.Join(",", ids.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+
+        var parts = new List<string>();
+        var addedIds = Join(added);
+        var removedIds = Join(removed);
+        if (addedIds.Length > 0) parts.Add($"added: {addedIds}");
+        if (removedIds.Length > 0) parts.Add($"removed: {removedIds}");
+        if (parts.Count == 0) return Task.CompletedTask;
+
+        var key = pkid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return WriteAsync(tableName, key, Update, $"{junctionName} {string.Join("; ", parts)}", transaction);
     }
 
     // ---------------------------------------------------------------- reflection helpers (public for tests)
@@ -96,17 +122,23 @@ public class RowAuditWriter(
 
     // ---------------------------------------------------------------- internals
 
-    private async Task WriteAsync(string tableName, object entity, string actionType, string? actionDesc,
+    private Task WriteAsync(string tableName, object entity, string actionType, string? actionDesc,
+        IDbTransaction? transaction)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        return WriteAsync(tableName, PrimaryKeyValue(entity), actionType, actionDesc, transaction);
+    }
+
+    private async Task WriteAsync(string tableName, string primaryKeyValue, string actionType, string? actionDesc,
         IDbTransaction? transaction)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
-        ArgumentNullException.ThrowIfNull(entity);
 
         var entry = new RowAudit
         {
             TableName = Truncate(tableName, RowAudit.TableNameMax)!,
             UserName = Truncate(CurrentUserName(), RowAudit.UserNameMax)!,
-            PrimaryKeyValues = Truncate(PrimaryKeyValue(entity), RowAudit.PrimaryKeyValuesMax)!,
+            PrimaryKeyValues = Truncate(primaryKeyValue, RowAudit.PrimaryKeyValuesMax)!,
             ActionType = actionType,
             ActionDesc = Truncate(actionDesc, RowAudit.ActionDescMax),
             DateTime = timeProvider.GetLocalNow().DateTime,
