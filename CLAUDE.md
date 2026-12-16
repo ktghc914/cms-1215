@@ -27,7 +27,7 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - Password hashes never leave the API.
 - JWT is global: only `AuthController.Login` is `[AllowAnonymous]`; UI routes go behind `authGuard`.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs.
-- Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.
+- Sidebar entries are `MenuItem` rows appended to the idempotent seed in `database\menu.sql` (LabelZh + LabelEn, rendered `中文 English`), never hard-coded in `app.ts`; Admin sees every item, other roles need `MenuItemRole` grants.
 
 ## Cross-Cutting Conventions (every new feature)
 **Row audit (`dbo.RowAudit`)**
@@ -37,6 +37,7 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - [ ] The writer fills the row; don't hand-build it: ActionDesc = first string property (Insert / Delete) or comma-separated changed
       column names (Update; nothing logged if nothing changed) · PrimaryKeyValues = `pkid` as string · UserName = JWT user, else `"system"` ·
       RowAudit's own `pkid` is IDENTITY, never inserted. The entity must expose a `Pkid` property.
+      Pure-junction saves use `LogJunctionUpdateAsync` (one Update on the parent row; ActionDesc `MenuItemRole added: A,B; removed: C`).
 - [ ] Detail page **and** form page (edit mode only) put `<app-row-audit-badge tableName="{Table}" [pkid]="…" />` in the `.page-header`
       right after the `<h1>`: latest change inline, full trail on click (`GET /api/rowaudit?tableName=&pkid=`). Specs add `provideRowAuditStub()`.
 

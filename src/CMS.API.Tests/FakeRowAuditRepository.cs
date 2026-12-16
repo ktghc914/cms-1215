@@ -11,8 +11,12 @@ public class FakeRowAuditRepository : IRowAuditRepository
 {
     public ConcurrentQueue<RowAudit> Rows { get; } = new();
 
+    /// <summary>The transaction each row was written on, in the same order as <see cref="Rows"/>.</summary>
+    public ConcurrentQueue<IDbTransaction?> Transactions { get; } = new();
+
     public Task InsertAsync(RowAudit entry, IDbTransaction? transaction = null)
     {
+        Transactions.Enqueue(transaction);
         Rows.Enqueue(entry);
         return Task.CompletedTask;
     }

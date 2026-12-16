@@ -12,7 +12,7 @@ namespace CMS.API.Tests;
 /// <summary>Hosts the real API pipeline with in-memory repositories.</summary>
 public class CmsApiFactory : WebApplicationFactory<Program>
 {
-    public FakeAppRoleRepository AppRoles { get; } = new();
+    public FakeAppRoleRepository AppRoles { get; }
     public FakeAppUserRepository AppUsers { get; } = new();
     public FakeSysConfigRepository SysConfig { get; } = new();
     public FakeAuthRepository Auth { get; } = new();
@@ -22,6 +22,18 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeCourseRepository Courses { get; } = new();
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
     public FakeRowAuditRepository RowAudits { get; } = new();
+    public FakeMenuRepository Menus { get; } = new();
+    public FakeMenuGroupRepository MenuGroups { get; } = new();
+    public FakeMenuItemRepository MenuItems { get; }
+    public FakeMenuAuthorizationRepository MenuAuthorization { get; }
+
+    public CmsApiFactory()
+    {
+        // AppRole and menu authorization share the menu fake's grants (MenuItemCount, delete, /api/menu/mine).
+        AppRoles = new FakeAppRoleRepository(Menus);
+        MenuAuthorization = new FakeMenuAuthorizationRepository(AppRoles, Menus);
+        MenuItems = new FakeMenuItemRepository(Menus);
+    }
 
     /// <summary>The user every <see cref="WebApplicationFactory{T}.CreateClient()"/> client is signed in as.</summary>
     public static readonly AuthUser TestUser = new()
@@ -86,6 +98,18 @@ public class CmsApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IRowAuditRepository>();
             services.AddSingleton<IRowAuditRepository>(RowAudits);
 
+            services.RemoveAll<IMenuRepository>();
+            services.AddSingleton<IMenuRepository>(Menus);
+
+            services.RemoveAll<IMenuGroupRepository>();
+            services.AddSingleton<IMenuGroupRepository>(MenuGroups);
+
+            services.RemoveAll<IMenuItemRepository>();
+            services.AddSingleton<IMenuItemRepository>(MenuItems);
+
+            services.RemoveAll<IMenuAuthorizationRepository>();
+            services.AddSingleton<IMenuAuthorizationRepository>(MenuAuthorization);
+
             services.RemoveAll<ILookupRepository>();
             services.AddSingleton<ILookupRepository>(
                 new FakeLookupRepository(PublishStatuses, Partners, CourseGroups));
@@ -129,5 +153,8 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
         public Task<PromotionLookup?> GetPromotionByCodeAsync(string promoCode) =>
             Task.FromResult(FakeFeaturedPromoItemRepository.PromotionByCode(promoCode));
+
+        public Task<IEnumerable<MenuGroupLookup>> GetMenuGroupsAsync() =>
+            Task.FromResult<IEnumerable<MenuGroupLookup>>(FakeMenuItemRepository.Groups);
     }
 }

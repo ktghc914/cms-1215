@@ -1,0 +1,95 @@
+<div class="page-header">
+  <h1 class="title">選單權限</h1>
+  <div class="actions">
+    <p-button
+      data-testid="save"
+      label="儲存"
+      icon="pi pi-save"
+      [loading]="saving()"
+      [disabled]="!canSave()"
+      (onClick)="save()"
+    />
+  </div>
+</div>
+
+<section class="card">
+  <label for="roleId" class="field-label">角色</label>
+  <p-select
+    inputId="roleId"
+    [options]="roles()"
+    optionLabel="label"
+    optionValue="roleId"
+    placeholder="請選擇角色"
+    [ngModel]="selectedRoleId()"
+    (ngModelChange)="selectRole($event)"
+    [filter]="roles().length >= 10"
+    filterBy="label"
+    appendTo="body"
+    styleClass="role-select"
+  />
+  <p class="muted">Admin 可看到所有選單，無須設定。停用的群組與項目仍可授權，啟用後即生效。</p>
+</section>
+
+@if (authorization(); as auth) {
+  <section class="card">
+    @for (group of auth.groups; track group.menuGroupId) {
+      <div class="menu-group">
+        <div class="group-row">
+          <p-checkbox
+            [attr.data-testid]="'group-' + group.menuGroupId"
+            [inputId]="'group-' + group.menuGroupId"
+            [binary]="true"
+            [ngModel]="groupState(group) === 'all'"
+            [indeterminate]="groupState(group) === 'some'"
+            [disabled]="group.items.length === 0"
+            (onChange)="toggleGroup(group)"
+          />
+          <label [for]="'group-' + group.menuGroupId" class="group-label">
+            @if (group.icon) {
+              <i [class]="group.icon"></i>
+            }
+            {{ group.labelZh }} <span class="en">{{ group.labelEn }}</span>
+          </label>
+          @if (!group.isActive) {
+            <p-tag
+              [attr.data-testid]="'group-' + group.menuGroupId + '-inactive'"
+              value="停用"
+              severity="secondary"
+            />
+          }
+        </div>
+        <ul class="items">
+          @for (item of group.items; track item.menuItemId) {
+            <li class="item-row">
+              <p-checkbox
+                [attr.data-testid]="'item-' + item.menuItemId"
+                [inputId]="'item-' + item.menuItemId"
+                [binary]="true"
+                [ngModel]="isSelected(item.menuItemId)"
+                (onChange)="toggleItem(item.menuItemId, $event.checked)"
+              />
+              <label [for]="'item-' + item.menuItemId">
+                @if (item.icon) {
+                  <i [class]="item.icon"></i>
+                }
+                {{ item.labelZh }} <span class="en">{{ item.labelEn }}</span>
+                <span class="route">{{ item.route }}</span>
+              </label>
+              @if (!item.isActive) {
+                <p-tag
+                  [attr.data-testid]="'item-' + item.menuItemId + '-inactive'"
+                  value="停用"
+                  severity="secondary"
+                />
+              }
+            </li>
+          } @empty {
+            <li class="muted">此群組沒有項目</li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

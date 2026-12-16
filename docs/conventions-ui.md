@@ -10,7 +10,7 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - **API errors:** page handlers call `toastHttpError(this.messages, '儲存失敗', err)` (`core/http-error.ts`). It skips 5xx, which
   `authInterceptor` toasts once (系統錯誤 + the API's safe `title`); 0 / 4xx toast on the page (401 also signs out).
 - Shared styles (`.page-header`, `.card`, `.field`, `.view-field`, `.required`, `.count-link`) live in `src/styles.scss` — reuse them.
-- Lazy routes: `/{table-plural}`, `/new`, `/:id`, `/:id/edit` (`/new` before `/:id`). Sidebar: `navGroups` in `app.ts`.
+- Lazy routes: `/{table-plural}`, `/new`, `/:id`, `/:id/edit` (`/new` before `/:id`). Sidebar: a `MenuItem` row in `database\menu.sql` (see Auth below).
 
 ## List page
 - Header card (title + subtitle, 搜尋條件 + 新增), `p-table` with top paginator (`{first}–{last} 筆，共 {totalRecords} 筆`, 20 rows),
@@ -42,6 +42,9 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 ## Auth
 - `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`.
   New feature routes go inside `appRoutes`, never beside `login`. Components don't handle 401 (`authInterceptor` does).
-- Role-gated sidebar groups: `requiredRole` on the `NavGroup` (e.g. Admin) — hides the menu only, not access control.
+- Sidebar + breadcrumb come from `core/menu/MenuService` (`GET /api/menu/mine`, filtered by role on the server, in memory only,
+  refetched on start / login, cleared on logout). Features that write the menu call `reload()` after a save / delete.
+  Hiding is not access control.
+  Specs of anything that injects MenuService (today only the shell): `provideMenuStub(tree)` from `core/menu/testing.ts`.
 - Specs: `core/auth/testing.ts` `signIn({ role })` before the service is created.
 - Session, interceptor, My Profile and password screens: [auth.md](auth.md).

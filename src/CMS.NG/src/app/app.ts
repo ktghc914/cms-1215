@@ -5,22 +5,10 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
-import { ADMIN_ROLE, AuthService } from './core/auth/auth.service';
+import { AuthService } from './core/auth/auth.service';
 import { PROFILE_LABEL, PROFILE_ROUTE, UserMenu } from './core/auth/user-menu/user-menu';
-
-export interface NavItem {
-  label: string;
-  icon: string;
-  route: string;
-}
-
-export interface NavGroup {
-  label: string;
-  icon: string;
-  items: NavItem[];
-  /** Shown only when the signed-in user's token carries this role. */
-  requiredRole?: string;
-}
+import { zhEnLabel } from './core/menu/menu.model';
+import { MenuService } from './core/menu/menu.service';
 
 /** Below this width the sidebar becomes an overlay (Ultima "mobile" mode). */
 export const MOBILE_BREAKPOINT = 992;
@@ -36,43 +24,11 @@ export class App {
   private readonly auth = inject(AuthService);
 
   /**
-   * Sidebar navigation. Each group renders as an Ultima-style section
-   * (uppercase header + items). Add new features under the appropriate group.
+   * Sidebar navigation: the signed-in user's menu from the API (MenuGroup / MenuItem rows, already filtered
+   * by role). Each group renders as an Ultima-style section (uppercase header + items).
    */
-  protected readonly navGroups: NavGroup[] = [
-    {
-      label: '首頁 Home',
-      icon: 'pi pi-home',
-      items: [
-        { label: '上稿作業 FeaturedPromoItem', icon: 'pi pi-megaphone', route: '/featured-promo-items' },
-      ],
-    },
-    {
-      label: '系統管理 Admin',
-      icon: 'pi pi-shield',
-      requiredRole: ADMIN_ROLE,
-      items: [
-        { label: '使用者 AppUser', icon: 'pi pi-users', route: '/app-users' },
-        { label: '角色 AppRole', icon: 'pi pi-id-card', route: '/app-roles' },
-        { label: '發布狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' },
-      ],
-    },
-    {
-      label: '課程管理 Course',
-      icon: 'pi pi-book',
-      items: [
-        { label: '課程 Course', icon: 'pi pi-book', route: '/courses' },
-        { label: '合作廠商 Partner', icon: 'pi pi-briefcase', route: '/partners' },
-        { label: '課程群組 CourseGroup', icon: 'pi pi-sitemap', route: '/course-groups' },
-      ],
-    },
-  ];
-
-  /** Sidebar groups the user may see (roles come from the token in the stored profile). */
-  protected readonly visibleNavGroups = computed(() => {
-    const roles = this.auth.roles();
-    return this.navGroups.filter((g) => !g.requiredRole || roles.includes(g.requiredRole));
-  });
+  protected readonly menu = inject(MenuService).tree;
+  protected readonly zhEnLabel = zhEnLabel;
 
   /** Desktop: sidebar hidden ("static inactive"). */
   protected readonly menuInactive = signal(false);
@@ -92,17 +48,17 @@ export class App {
     () => !!this.auth.profile() && !(this.url() ?? '').startsWith('/login'),
   );
 
-  /** Breadcrumb derived from the nav tree + the sub-page (new / view / edit). */
+  /** Breadcrumb derived from the menu tree + the sub-page (new / view / edit). */
   protected readonly breadcrumb = computed(() => {
     const url = (this.url() ?? '').split(/[?#]/)[0];
     if (url === PROFILE_ROUTE) return [{ label: PROFILE_LABEL }];
-    for (const group of this.navGroups) {
+    for (const group of this.menu()) {
       const item = group.items.find((i) => url === i.route || url.startsWith(i.route + '/'));
       if (!item) continue;
 
       const crumbs: { label: string; route?: string }[] = [
-        { label: group.label },
-        { label: item.label, route: item.route },
+        { label: zhEnLabel(group) },
+        { label: zhEnLabel(item), route: item.route },
       ];
       const rest = url.slice(item.route.length).split('/').filter(Boolean);
       if (rest[0] === 'new') {
@@ -134,11 +90,5 @@ export class App {
 
   protected closeMobileMenu(): void {
     this.mobileMenuActive.set(false);
-  }
-
-  /** "系統管理 Admin" → { zh: "系統管理", en: "ADMIN" } for the section header. */
-  protected splitLabel(label: string): { zh: string; en: string } {
-    const i = label.lastIndexOf(' ');
-    return i < 0 ? { zh: label, en: '' } : { zh: label.slice(0, i), en: label.slice(i + 1) };
   }
 }

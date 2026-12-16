@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 
+import { ADMIN_ROLE } from '../../../core/auth/auth.service';
 import { toastHttpError } from '../../../core/http-error';
 import { appUserLabel } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
@@ -27,6 +28,11 @@ export class AppRoleDetail implements OnInit {
   readonly role = signal<AppRole | null>(null);
   readonly loading = signal(true);
   readonly userLabel = appUserLabel;
+
+  /** Admin sees every menu item, so it has no menu authorization to view. */
+  isAdmin(role: AppRole): boolean {
+    return role.roleId.toLowerCase() === ADMIN_ROLE.toLowerCase();
+  }
 
   ngOnInit(): void {
     this.service.getById(this.id()).subscribe({

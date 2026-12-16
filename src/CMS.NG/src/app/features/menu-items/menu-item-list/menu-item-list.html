@@ -1,0 +1,165 @@
+<div class="page-header">
+  <h1 class="title">選單項目 MenuItem <span class="subtitle">側邊選單的項目</span></h1>
+  <div class="actions">
+    <p-button
+      [label]="activeFilterCount ? '搜尋條件 (' + activeFilterCount + ')' : '搜尋條件'"
+      icon="pi pi-filter"
+      severity="secondary"
+      (onClick)="drawerVisible = true"
+    />
+    <p-button label="新增" icon="pi pi-plus" (onClick)="add()" />
+  </div>
+</div>
+
+<div class="table-card">
+  <p-table
+    [value]="items()"
+    [loading]="loading()"
+    dataKey="menuItemId"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.field ?? undefined"
+    [sortOrder]="sort.order"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    [tableStyle]="{ 'min-width': '70rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="menuGroupId">群組 <p-sortIcon field="menuGroupId" /></th>
+        <th pSortableColumn="menuItemId">項目代碼 <p-sortIcon field="menuItemId" /></th>
+        <th pSortableColumn="labelZh">名稱 <p-sortIcon field="labelZh" /></th>
+        <th pSortableColumn="route">路徑 <p-sortIcon field="route" /></th>
+        <th class="text-center" style="width: 5rem">圖示</th>
+        <th pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
+          排序 <p-sortIcon field="sortOrder" />
+        </th>
+        <th pSortableColumn="isActive" class="text-center" style="width: 7rem">
+          狀態 <p-sortIcon field="isActive" />
+        </th>
+        <th pSortableColumn="grantCount" class="text-center" style="width: 8rem">
+          授權數 <p-sortIcon field="grantCount" />
+        </th>
+        <th class="text-center" style="width: 10rem">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ zhEnLabel(item.menuGroup) }}</td>
+        <td>{{ item.menuItemId }}</td>
+        <td>{{ zhEnLabel(item) }}</td>
+        <td><code>{{ item.route }}</code></td>
+        <td class="text-center">
+          @if (item.icon) {
+            <i [class]="item.icon" [attr.title]="item.icon"></i>
+          }
+        </td>
+        <td class="text-center">{{ item.sortOrder }}</td>
+        <td class="text-center">
+          <p-tag [value]="item.isActive ? '啟用' : '停用'" [severity]="item.isActive ? 'success' : 'secondary'" />
+        </td>
+        <td class="text-center">{{ item.grantCount }}</td>
+        <td class="text-center row-actions">
+          <p-button
+            icon="pi pi-eye"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            pTooltip="檢視"
+            tooltipPosition="top"
+            [routerLink]="['/menu-items', item.menuItemId]"
+            [attr.aria-label]="'檢視 ' + item.menuItemId"
+          />
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [rounded]="true"
+            severity="info"
+            pTooltip="編輯"
+            tooltipPosition="top"
+            [routerLink]="['/menu-items', item.menuItemId, 'edit']"
+            [attr.aria-label]="'編輯 ' + item.menuItemId"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            [rounded]="true"
+            severity="danger"
+            pTooltip="刪除"
+            tooltipPosition="top"
+            (onClick)="confirmDelete(item)"
+            [attr.aria-label]="'刪除 ' + item.menuItemId"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="9" class="text-center empty">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [(visible)]="drawerVisible" position="right" header="搜尋條件" styleClass="filter-drawer">
+  <form (ngSubmit)="search()" class="filter-form">
+    <div class="field">
+      <label for="menuGroupId">群組</label>
+      <p-select
+        inputId="menuGroupId"
+        name="menuGroupId"
+        [(ngModel)]="filters.menuGroupId"
+        [options]="groupOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        [(ngModel)]="filters.keyword"
+        placeholder="項目代碼 / 名稱 / 路徑"
+      />
+    </div>
+
+    <div class="field">
+      <label for="isActive">狀態</label>
+      <p-select
+        inputId="isActive"
+        name="isActive"
+        [(ngModel)]="filters.isActive"
+        [options]="activeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="drawer-actions">
+      <p-button
+        label="清除"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="clearFilters()"
+      />
+      <p-button label="查詢" icon="pi pi-search" type="submit" />
+    </div>
+  </form>
+</p-drawer>

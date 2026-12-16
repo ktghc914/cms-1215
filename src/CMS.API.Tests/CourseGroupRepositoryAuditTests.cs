@@ -229,6 +229,10 @@ public class CourseGroupRepositoryAuditTests : IDisposable
 
         public Task LogDeleteAsync<T>(string tableName, T entity, IDbTransaction? transaction = null) where T : class =>
             throw new InvalidOperationException("audit failed");
+
+        public Task LogJunctionUpdateAsync(string tableName, int pkid, string junctionName,
+            IEnumerable<string> added, IEnumerable<string> removed, IDbTransaction? transaction = null) =>
+            throw new InvalidOperationException("audit failed");
     }
 }
 

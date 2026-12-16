@@ -11,6 +11,9 @@ import { App } from './app';
 import { AUTH_PROFILE_KEY, PROFILE_URL } from './core/auth/auth.service';
 import { Profile } from './core/auth/profile/profile';
 import { signIn } from './core/auth/testing';
+import { MyMenuGroup } from './core/menu/menu.model';
+import { MenuService } from './core/menu/menu.service';
+import { MY_MENU, MenuServiceStub } from './core/menu/testing';
 
 @Component({ template: '' })
 class Blank {}
@@ -18,10 +21,15 @@ class Blank {}
 describe('App', () => {
   afterEach(() => sessionStorage.clear());
 
+  /** What the stubbed MenuService holds; a test may replace it before createAt. */
+  let menuTree: MyMenuGroup[];
+  const menu = () => TestBed.inject(MenuService) as unknown as MenuServiceStub;
+
   // Signed in as an Admin; a test can call signIn again before createAt to be someone else.
   beforeEach(async () => {
     sessionStorage.clear();
     signIn({ role: ['Admin', 'User'] });
+    menuTree = MY_MENU;
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -40,6 +48,7 @@ describe('App', () => {
         providePrimeNG(),
         MessageService,
         ConfirmationService,
+        { provide: MenuService, useFactory: () => new MenuServiceStub(menuTree) },
       ],
     }).compileComponents();
   });
@@ -179,27 +188,53 @@ describe('App', () => {
     expect(el.querySelector('.layout-topbar')).toBeNull();
   });
 
-  it('shows the Admin menu when the roles include "Admin"', async () => {
-    signIn({ role: 'Admin' });
+  // ---- menu from MenuService (the API filters by role; the shell renders what it gets) ----
+
+  it('renders exactly the groups and items MenuService holds, in its order', async () => {
     const { el } = await createAt('/featured-promo-items');
 
-    expect(section(el, 'Admin')).toBeTruthy();
-    expect(el.querySelector('a.menu-item[href="/app-users"]')).not.toBeNull();
+    const titles = Array.from(el.querySelectorAll('.menu-section-title .en')).map((n) => n.textContent);
+    expect(titles).toEqual(['Home', 'Admin']);
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.menu-item')).map((a) => [
+      a.textContent!.trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['上稿作業 FeaturedPromoItem', '/featured-promo-items'],
+      ['使用者 AppUser', '/app-users'],
+      ['角色 AppRole', '/app-roles'],
+    ]);
+    expect(el.querySelector('a.menu-item[href="/app-roles"] i')?.className).toContain('pi-id-card');
   });
 
-  for (const roles of [['User'], [], ['admin'], ['Administrator']]) {
-    it(`hides the Admin menu for roles ${JSON.stringify(roles)}`, async () => {
-      signIn({ role: roles });
-      const { el } = await createAt('/featured-promo-items');
+  it('follows MenuService when the tree changes (e.g. after reload)', async () => {
+    const { fixture, el } = await createAt('/featured-promo-items');
 
-      expect(section(el, 'Admin')).toBeUndefined();
-      expect(el.querySelector('a.menu-item[href="/app-users"]')).toBeNull();
-      expect(el.querySelector('a.menu-item[href="/app-roles"]')).toBeNull();
-      // The other groups stay.
-      expect(section(el, 'Home')).toBeTruthy();
-      expect(section(el, 'Course')).toBeTruthy();
-    });
-  }
+    menu().tree.set([MY_MENU[0]]);
+    fixture.detectChanges();
+
+    expect(section(el, 'Admin')).toBeUndefined();
+    expect(el.querySelector('a.menu-item[href="/app-users"]')).toBeNull();
+    expect(section(el, 'Home')).toBeTruthy();
+  });
+
+  it('renders an empty sidebar and no menu breadcrumb when the menu is empty (e.g. the fetch failed)', async () => {
+    menuTree = [];
+    const { el } = await createAt('/app-roles');
+
+    expect(el.querySelector('.layout-sidebar')).not.toBeNull();
+    expect(el.querySelectorAll('.menu-section').length).toBe(0);
+    expect(crumbs(el)).toEqual([]);
+  });
+
+  it('a signed-in User sees no Admin group when the API returns none, whatever the token says', async () => {
+    signIn({ role: 'User' });
+    menuTree = [MY_MENU[0]];
+    const { el } = await createAt('/featured-promo-items');
+
+    expect(section(el, 'Admin')).toBeUndefined();
+    expect(section(el, 'Home')).toBeTruthy();
+  });
 
   // ---- My Profile ----
 
