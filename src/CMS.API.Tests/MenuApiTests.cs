@@ -64,6 +64,18 @@ public class MenuApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Response_UsesTheCamelCaseShapeTheUiReads()
+    {
+        using var client = ClientWithRoles("User");
+
+        var json = await client.GetStringAsync(Url);
+
+        Assert.StartsWith(
+            """[{"menuGroupId":"Home","labelZh":"首頁","labelEn":"Home","icon":"pi pi-home","items":[{"menuItemId":"FeaturedPromoItem","labelZh":"上稿作業","labelEn":"FeaturedPromoItem","icon":"pi pi-megaphone","route":"/featured-promo-items"}]},""",
+            System.Text.RegularExpressions.Regex.Unescape(json));
+    }
+
+    [Fact]
     public async Task Admin_GetsTheFullTree_WithoutAnyGrants()
     {
         Assert.DoesNotContain(_factory.Menus.Source.Grants, g => g.RoleId == "Admin");

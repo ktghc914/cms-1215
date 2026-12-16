@@ -5,8 +5,8 @@ namespace CMS.API.Menus;
 /// <summary>Pure rules that turn the raw <see cref="MenuSource"/> into one user's menu.</summary>
 public static class MenuVisibility
 {
-    /// <summary>The role that sees every item, grants or not (role names compare case-sensitively, like the JWT checks).</summary>
-    public const string AdminRole = "Admin";
+    /// <summary>The role that sees every item, grants or not (role names compare case-sensitively, like <c>[Authorize(Roles)]</c>).</summary>
+    public const string AdminRole = Controllers.AuthController.AdminRole;
 
     /// <summary>
     /// The menu a user holding <paramref name="roles"/> sees:

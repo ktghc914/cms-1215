@@ -1,6 +1,7 @@
 using CMS.API.Menus;
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -14,7 +15,7 @@ public class MenuController(IMenuRepository repository) : ControllerBase
     [HttpGet("mine")]
     public async Task<ActionResult<IEnumerable<MyMenuGroup>>> GetMine()
     {
-        var roles = User.FindAll("role").Select(c => c.Value).ToList();
+        var roles = User.FindAll(JwtTokenService.RoleClaim).Select(c => c.Value).ToList();
         return Ok(MenuVisibility.For(await repository.GetSourceAsync(), roles));
     }
 }

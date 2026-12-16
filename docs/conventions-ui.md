@@ -43,7 +43,8 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`.
   New feature routes go inside `appRoutes`, never beside `login`. Components don't handle 401 (`authInterceptor` does).
 - Sidebar + breadcrumb come from `core/menu/MenuService` (`GET /api/menu/mine`, filtered by role on the server, in memory only,
-  refetched on start / login, cleared on logout, `reload()` after menu writes). Hiding is not access control.
-  Shell / page specs: `provideMenuStub(tree)` from `core/menu/testing.ts`.
+  refetched on start / login, cleared on logout). Features that write the menu call `reload()` after a save / delete.
+  Hiding is not access control.
+  Specs of anything that injects MenuService (today only the shell): `provideMenuStub(tree)` from `core/menu/testing.ts`.
 - Specs: `core/auth/testing.ts` `signIn({ role })` before the service is created.
 - Session, interceptor, My Profile and password screens: [auth.md](auth.md).

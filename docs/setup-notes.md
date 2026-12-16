@@ -18,6 +18,7 @@ src\
     Controllers\          {Table}sController, LookupsController
     Models\               {Table}.cs (response), {Table}Request.cs (write), {Table}Query.cs (search), *Lookup.cs
     Repositories\         I{Table}Repository + {Table}Repository (Dapper), LookupRepository, SysConfigRepository
+    Menus\                MenuVisibility (pure rules: raw menu + roles -> one user's menu)
     Security\             PasswordHasher, PasswordPolicy, JwtBearerSetup, JwtTokenService
     Data\                 IDbConnectionFactory, DateOnly/TimeOnly Dapper type handlers
   CMS.API.Tests\          xUnit endpoint tests (WebApplicationFactory + in-memory fake repos, no DB needed)
@@ -25,7 +26,7 @@ src\
     src\app\
       app.ts / app.html   Shell layout; sidebar + breadcrumb from core/menu/MenuService
       app.routes.ts       Lazy routes
-      core\               LookupService, httpErrorMessage, date.util; auth\ (login, guard, interceptor, profile)
+      core\               LookupService, httpErrorMessage, date.util; auth\ (login, guard, interceptor, profile); menu\ (MenuService)
       features\{table-plural}\
     src\environments\     apiBaseUrl; imported as '@env/environment' (tsconfig paths)
 ```
