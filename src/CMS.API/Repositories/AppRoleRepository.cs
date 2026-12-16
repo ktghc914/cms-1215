@@ -1,13 +1,16 @@
 using System.Data;
 using System.Text;
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
+public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAppRoleRepository
 {
+    private const string TableName = "AppRole";
+
     private const string SelectColumns = """
         SELECT r.pkid AS Pkid, r.RoleId, r.RoleName, r.PermissionLevel, r.Description,
                (SELECT COUNT(*) FROM dbo.AppUserRole ur WHERE ur.RoleId = r.RoleId) AS UserCount
@@ -77,9 +80,11 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
             """, request, tx);
         await ReplaceUsersAsync(conn, tx, request.RoleId, request.UserIds);
 
-        var created = await GetByIdAsync(conn, tx, request.RoleId);
+        var created = (await GetByIdAsync(conn, tx, request.RoleId))!;
+        await audit.LogInsertAsync(TableName, created, tx);
+
         tx.Commit();
-        return created!;
+        return created;
     }
 
     public async Task<bool> UpdateAsync(AppRoleRequest request)
@@ -88,17 +93,19 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        var rows = await conn.ExecuteAsync("""
+        var before = await SnapshotAsync(conn, tx, request.RoleId);
+        if (before is null) return false;
+
+        await conn.ExecuteAsync("""
             UPDATE dbo.AppRole
             SET RoleName = @RoleName, PermissionLevel = @PermissionLevel, Description = @Description
             WHERE RoleId = @RoleId
             """, request, tx);
-        if (rows == 0)
-        {
-            tx.Rollback();
-            return false;
-        }
         await ReplaceUsersAsync(conn, tx, request.RoleId, request.UserIds);
+
+        var after = (await SnapshotAsync(conn, tx, request.RoleId))!;
+        await audit.LogUpdateAsync(TableName, before, after, tx);
+
         tx.Commit();
         return true;
     }
@@ -109,11 +116,26 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        var row = await SnapshotAsync(conn, tx, roleId);
+        if (row is null) return false;
+
         await conn.ExecuteAsync("DELETE FROM dbo.AppUserRole WHERE RoleId = @roleId", new { roleId }, tx);
-        var rows = await conn.ExecuteAsync("DELETE FROM dbo.AppRole WHERE RoleId = @roleId", new { roleId }, tx);
+        await conn.ExecuteAsync("DELETE FROM dbo.AppRole WHERE RoleId = @roleId", new { roleId }, tx);
+        await audit.LogDeleteAsync(TableName, row, tx);
+
         tx.Commit();
-        return rows > 0;
+        return true;
     }
+
+    /// <summary>
+    /// Audit snapshot: the AppRole row's own columns only, row-locked (UserCount / Users stay empty, so
+    /// replacing the n-n users is not reported as a changed column).
+    /// </summary>
+    private static Task<AppRole?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, string roleId) =>
+        conn.QuerySingleOrDefaultAsync<AppRole>("""
+            SELECT pkid AS Pkid, RoleId, RoleName, PermissionLevel, Description
+            FROM dbo.AppRole WITH (UPDLOCK, HOLDLOCK) WHERE RoleId = @roleId
+            """, new { roleId }, tx);
 
     private static async Task<AppRole?> GetByIdAsync(IDbConnection conn, IDbTransaction? tx, string roleId)
     {

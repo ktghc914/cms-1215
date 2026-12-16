@@ -1,13 +1,16 @@
 using System.Data;
 using System.Text;
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class FeaturedPromoItemRepository(IDbConnectionFactory db) : IFeaturedPromoItemRepository
+public class FeaturedPromoItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IFeaturedPromoItemRepository
 {
+    private const string TableName = "FeaturedPromoItem";
+
     private const string Select = """
         SELECT f.pkid AS Pkid, f.ScheduleOn, f.TrainingCenter_pkid AS TrainingCenterPkid, f.Slot,
                f.Promotion_pkid AS PromotionPkid, f.Topic, f.Description,
@@ -76,38 +79,78 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db) : IFeaturedPro
     public async Task<FeaturedPromoItem> CreateAsync(FeaturedPromoItemRequest request)
     {
         using var conn = db.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
         var pkid = await conn.ExecuteScalarAsync<int>("""
             INSERT INTO dbo.FeaturedPromoItem (ScheduleOn, TrainingCenter_pkid, Slot, Promotion_pkid, Topic, Description)
             VALUES (@ScheduleOn, @TrainingCenterPkid, @Slot, @PromotionPkid, @Topic, @Description);
             SELECT CAST(SCOPE_IDENTITY() AS int);
-            """, Parameters(request));
-        return (await QueryItemsAsync(conn, $"{Select} WHERE f.pkid = @pkid", new { pkid })).Single();
+            """, Parameters(request), tx);
+        var created = (await QueryItemsAsync(conn, $"{Select} WHERE f.pkid = @pkid", new { pkid }, tx)).Single();
+        await audit.LogInsertAsync(TableName, created, tx);
+
+        tx.Commit();
+        return created;
     }
 
     public async Task<bool> UpdateAsync(FeaturedPromoItemRequest request)
     {
         using var conn = db.CreateConnection();
-        var rows = await conn.ExecuteAsync("""
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await SnapshotAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+
+        await conn.ExecuteAsync("""
             UPDATE dbo.FeaturedPromoItem
             SET ScheduleOn = @ScheduleOn, TrainingCenter_pkid = @TrainingCenterPkid, Slot = @Slot,
                 Promotion_pkid = @PromotionPkid, Topic = @Topic, Description = @Description
             WHERE pkid = @Pkid
-            """, Parameters(request));
-        return rows > 0;
+            """, Parameters(request), tx);
+        var after = (await SnapshotAsync(conn, tx, request.Pkid))!;
+        await audit.LogUpdateAsync(TableName, before, after, tx);
+
+        tx.Commit();
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int pkid)
     {
         using var conn = db.CreateConnection();
-        return await conn.ExecuteAsync("DELETE FROM dbo.FeaturedPromoItem WHERE pkid = @pkid", new { pkid }) > 0;
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var row = await SnapshotAsync(conn, tx, pkid);
+        if (row is null) return false;
+
+        await conn.ExecuteAsync("DELETE FROM dbo.FeaturedPromoItem WHERE pkid = @pkid", new { pkid }, tx);
+        await audit.LogDeleteAsync(TableName, row, tx);
+
+        tx.Commit();
+        return true;
     }
 
+    /// <summary>Moves the item to <paramref name="toSlot"/>; writes one Update audit row per row whose Slot changed.</summary>
     public async Task<bool> MoveToSlotAsync(int pkid, byte toSlot)
     {
+        using var conn = db.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var item = await SnapshotAsync(conn, tx, pkid);
+        if (item is null) return false;
+
+        var occupant = await conn.QuerySingleOrDefaultAsync<FeaturedPromoItem>($"""
+            {SnapshotSelect}
+            WHERE ScheduleOn = @ScheduleOn AND TrainingCenter_pkid = @TrainingCenterPkid AND Slot = @toSlot
+              AND pkid <> @pkid
+            """, new { item.ScheduleOn, item.TrainingCenterPkid, toSlot, pkid }, tx);
+
         // One UPDATE moves the item and gives the occupant of toSlot (if any) the item's old slot,
         // so the unique (ScheduleOn, TrainingCenter_pkid, Slot) key is never violated mid-swap.
-        using var conn = db.CreateConnection();
-        var rows = await conn.ExecuteAsync("""
+        await conn.ExecuteAsync("""
             WITH src AS (
                 SELECT pkid, ScheduleOn, TrainingCenter_pkid, Slot
                 FROM dbo.FeaturedPromoItem WITH (UPDLOCK, HOLDLOCK)
@@ -118,9 +161,27 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db) : IFeaturedPro
             FROM dbo.FeaturedPromoItem f
             JOIN src ON f.ScheduleOn = src.ScheduleOn AND f.TrainingCenter_pkid = src.TrainingCenter_pkid
             WHERE f.pkid = src.pkid OR f.Slot = @toSlot
-            """, new { pkid, toSlot });
-        return rows > 0;
+            """, new { pkid, toSlot }, tx);
+
+        foreach (var moved in occupant is null ? [item] : new[] { item, occupant })
+        {
+            var after = (await SnapshotAsync(conn, tx, moved.Pkid))!;
+            await audit.LogUpdateAsync(TableName, moved, after, tx);   // nothing written when Slot did not change
+        }
+
+        tx.Commit();
+        return true;
     }
+
+    /// <summary>Audit snapshot: the table's own columns only (nav objects stay null), row-locked.</summary>
+    private const string SnapshotSelect = """
+        SELECT pkid AS Pkid, ScheduleOn, TrainingCenter_pkid AS TrainingCenterPkid, Slot,
+               Promotion_pkid AS PromotionPkid, Topic, Description
+        FROM dbo.FeaturedPromoItem WITH (UPDLOCK, HOLDLOCK)
+        """;
+
+    private static Task<FeaturedPromoItem?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<FeaturedPromoItem>($"{SnapshotSelect} WHERE pkid = @pkid", new { pkid }, tx);
 
     private static object Parameters(FeaturedPromoItemRequest r) => new
     {
@@ -133,7 +194,8 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db) : IFeaturedPro
         r.Description,
     };
 
-    private static Task<IEnumerable<FeaturedPromoItem>> QueryItemsAsync(IDbConnection conn, string sql, object? param) =>
+    private static Task<IEnumerable<FeaturedPromoItem>> QueryItemsAsync(
+        IDbConnection conn, string sql, object? param, IDbTransaction? tx = null) =>
         conn.QueryAsync<FeaturedPromoItem, TrainingCenterLookup, PromotionLookup, FeaturedPromoItem>(
             sql,
             (item, center, promotion) =>
@@ -143,5 +205,6 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db) : IFeaturedPro
                 return item;
             },
             param,
+            tx,
             splitOn: SplitOn);
 }

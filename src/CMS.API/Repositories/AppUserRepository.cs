@@ -1,13 +1,16 @@
 using System.Data;
 using System.Text;
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
+public class AppUserRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAppUserRepository
 {
+    private const string TableName = "AppUser";
+
     // PasswordHash is never selected.
     private const string SelectColumns = """
         SELECT u.pkid AS Pkid, u.UserId, u.UserName, u.IsActive, u.PasswordUpdatedTime,
@@ -89,9 +92,11 @@ public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
             new { request.UserId, request.UserName, request.IsActive, PasswordHash = passwordHash }, tx);
         await ReplaceRolesAsync(conn, tx, request.UserId, request.RoleIds);
 
-        var created = await GetByIdAsync(conn, tx, request.UserId);
+        var created = (await GetByIdAsync(conn, tx, request.UserId))!;
+        await audit.LogInsertAsync(TableName, created, tx);
+
         tx.Commit();
-        return created!;
+        return created;
     }
 
     public async Task<bool> UpdateAsync(AppUserRequest request)
@@ -100,18 +105,20 @@ public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        var before = await SnapshotAsync(conn, tx, request.UserId);
+        if (before is null) return false;
+
         // PasswordHash / PasswordUpdatedTime are intentionally not updated here.
-        var rows = await conn.ExecuteAsync("""
+        await conn.ExecuteAsync("""
             UPDATE dbo.AppUser
             SET UserName = @UserName, IsActive = @IsActive
             WHERE UserId = @UserId
             """, new { request.UserId, request.UserName, request.IsActive }, tx);
-        if (rows == 0)
-        {
-            tx.Rollback();
-            return false;
-        }
         await ReplaceRolesAsync(conn, tx, request.UserId, request.RoleIds);
+
+        var after = (await SnapshotAsync(conn, tx, request.UserId))!;
+        await audit.LogUpdateAsync(TableName, before, after, tx);
+
         tx.Commit();
         return true;
     }
@@ -122,16 +129,26 @@ public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        var row = await SnapshotAsync(conn, tx, userId);
+        if (row is null) return false;
+
         await conn.ExecuteAsync("DELETE FROM dbo.AppUserRole WHERE UserId = @userId", new { userId }, tx);
-        var rows = await conn.ExecuteAsync("DELETE FROM dbo.AppUser WHERE UserId = @userId", new { userId }, tx);
-        if (rows == 0)
-        {
-            tx.Rollback();
-            return false;
-        }
+        await conn.ExecuteAsync("DELETE FROM dbo.AppUser WHERE UserId = @userId", new { userId }, tx);
+        await audit.LogDeleteAsync(TableName, row, tx);
+
         tx.Commit();
         return true;
     }
+
+    /// <summary>
+    /// Audit snapshot: the AppUser row's own columns (never PasswordHash), row-locked. RoleCount / Roles stay
+    /// empty, so replacing the n-n roles is not reported as a changed column.
+    /// </summary>
+    private static Task<AppUser?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, string userId) =>
+        conn.QuerySingleOrDefaultAsync<AppUser>("""
+            SELECT pkid AS Pkid, UserId, UserName, IsActive, PasswordUpdatedTime
+            FROM dbo.AppUser WITH (UPDLOCK, HOLDLOCK) WHERE UserId = @userId
+            """, new { userId }, tx);
 
     private static async Task<AppUser?> GetByIdAsync(IDbConnection conn, IDbTransaction? tx, string userId)
     {

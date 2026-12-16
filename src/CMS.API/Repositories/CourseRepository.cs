@@ -1,13 +1,16 @@
 using System.Data;
 using System.Text;
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
+public class CourseRepository(IDbConnectionFactory db, IRowAuditWriter audit) : ICourseRepository
 {
+    private const string TableName = "Course";
+
     /// <summary>List columns + child counts; the {0} slot takes the extra get-by-id columns.</summary>
     private const string SelectTemplate = """
         SELECT c.pkid AS Pkid, c.DisplayOrder, c.CourseId, c.ProdCourseId, c.Title,
@@ -132,9 +135,11 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
             """, request, tx);
         await ReplaceLinksAsync(conn, tx, pkid, request);
 
-        var created = await GetByIdAsync(conn, tx, pkid);
+        var created = (await GetByIdAsync(conn, tx, pkid))!;
+        await audit.LogInsertAsync(TableName, created, tx);
+
         tx.Commit();
-        return created!;
+        return created;
     }
 
     public async Task<bool> UpdateAsync(CourseRequest request)
@@ -143,14 +148,16 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        var rows = await conn.ExecuteAsync(
+        var before = await SnapshotAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+
+        await conn.ExecuteAsync(
             $"UPDATE dbo.Course SET {WritableColumns} WHERE pkid = @Pkid", request, tx);
-        if (rows == 0)
-        {
-            tx.Rollback();
-            return false;
-        }
         await ReplaceLinksAsync(conn, tx, request.Pkid, request);
+
+        var after = (await SnapshotAsync(conn, tx, request.Pkid))!;
+        await audit.LogUpdateAsync(TableName, before, after, tx);
+
         tx.Commit();
         return true;
     }
@@ -162,12 +169,32 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        var row = await SnapshotAsync(conn, tx, pkid);
+        if (row is null) return false;
+
         await conn.ExecuteAsync("DELETE FROM dbo.CourseInCertification WHERE Course_pkid = @pkid", new { pkid }, tx);
         await conn.ExecuteAsync("DELETE FROM dbo.CourseJobCategories WHERE Course_pkid = @pkid", new { pkid }, tx);
-        var rows = await conn.ExecuteAsync("DELETE FROM dbo.Course WHERE pkid = @pkid", new { pkid }, tx);
+        await conn.ExecuteAsync("DELETE FROM dbo.Course WHERE pkid = @pkid", new { pkid }, tx);
+        await audit.LogDeleteAsync(TableName, row, tx);
+
         tx.Commit();
-        return rows > 0;
+        return true;
     }
+
+    /// <summary>
+    /// Audit snapshot: the Course row's own columns only, row-locked. Counts, nav objects and n-n lists are
+    /// left empty, so an Update audit lists only changed Course columns.
+    /// </summary>
+    private static Task<Course?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<Course>("""
+            SELECT pkid AS Pkid, DisplayOrder, CourseId, ProdCourseId, Title,
+                   Partner_pkid AS PartnerPkid, CourseGroup_pkid AS CourseGroupPkid,
+                   PublishStatus_pkid AS PublishStatusPkid,
+                   ScheduleOn, ScheduleOff, Hour, ListPrice, LearningCredit, CanRepeat,
+                   OfficialTitle, FriendlyUrl, Material, Objective, Target, Prerequisites,
+                   Outline, TowardCertOrExam, Note, OtherInfo
+            FROM dbo.Course WITH (UPDLOCK, HOLDLOCK) WHERE pkid = @pkid
+            """, new { pkid }, tx);
 
     private static async Task<Course?> GetByIdAsync(IDbConnection conn, IDbTransaction? tx, int pkid)
     {

@@ -1,12 +1,16 @@
+using System.Data;
 using System.Text;
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Models;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class PartnerRepository(IDbConnectionFactory db) : IPartnerRepository
+public class PartnerRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IPartnerRepository
 {
+    private const string TableName = "Partner";
+
     private const string SelectColumns = """
         SELECT p.pkid AS Pkid, p.Name, p.AppKey, p.NameOnPartnerMenu, p.NameOnCourseDetailPage,
                p.DisplayOrder, p.ImageFilename,
@@ -54,32 +58,66 @@ public class PartnerRepository(IDbConnectionFactory db) : IPartnerRepository
     public async Task<Partner> CreateAsync(PartnerRequest request)
     {
         using var conn = db.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
         var pkid = await conn.ExecuteScalarAsync<short>("""
             INSERT INTO dbo.Partner (Name, AppKey, NameOnPartnerMenu, NameOnCourseDetailPage, DisplayOrder, ImageFilename)
             VALUES (@Name, @AppKey, @NameOnPartnerMenu, @NameOnCourseDetailPage, @DisplayOrder, @ImageFilename);
             SELECT CAST(SCOPE_IDENTITY() AS smallint);
-            """, request);
-        return await conn.QuerySingleAsync<Partner>($"{SelectColumns} WHERE p.pkid = @pkid", new { pkid });
+            """, request, tx);
+        var created = await conn.QuerySingleAsync<Partner>($"{SelectColumns} WHERE p.pkid = @pkid", new { pkid }, tx);
+        await audit.LogInsertAsync(TableName, created, tx);
+
+        tx.Commit();
+        return created;
     }
 
     public async Task<bool> UpdateAsync(PartnerRequest request)
     {
         using var conn = db.CreateConnection();
-        var rows = await conn.ExecuteAsync("""
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await SnapshotAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+
+        await conn.ExecuteAsync("""
             UPDATE dbo.Partner
             SET Name = @Name, AppKey = @AppKey, NameOnPartnerMenu = @NameOnPartnerMenu,
                 NameOnCourseDetailPage = @NameOnCourseDetailPage, DisplayOrder = @DisplayOrder,
                 ImageFilename = @ImageFilename
             WHERE pkid = @Pkid
-            """, request);
-        return rows > 0;
+            """, request, tx);
+        var after = (await SnapshotAsync(conn, tx, request.Pkid))!;
+        await audit.LogUpdateAsync(TableName, before, after, tx);
+
+        tx.Commit();
+        return true;
     }
 
     public async Task<bool> DeleteAsync(short pkid)
     {
         using var conn = db.CreateConnection();
-        return await conn.ExecuteAsync("DELETE FROM dbo.Partner WHERE pkid = @pkid", new { pkid }) > 0;
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var row = await SnapshotAsync(conn, tx, pkid);
+        if (row is null) return false;
+
+        await conn.ExecuteAsync("DELETE FROM dbo.Partner WHERE pkid = @pkid", new { pkid }, tx);
+        await audit.LogDeleteAsync(TableName, row, tx);
+
+        tx.Commit();
+        return true;
     }
+
+    /// <summary>Audit snapshot: the table's own columns only (counts stay 0 on both sides), row-locked.</summary>
+    private static Task<Partner?> SnapshotAsync(IDbConnection conn, IDbTransaction tx, short pkid) =>
+        conn.QuerySingleOrDefaultAsync<Partner>("""
+            SELECT pkid AS Pkid, Name, AppKey, NameOnPartnerMenu, NameOnCourseDetailPage, DisplayOrder, ImageFilename
+            FROM dbo.Partner WITH (UPDLOCK, HOLDLOCK) WHERE pkid = @pkid
+            """, new { pkid }, tx);
 
     private static string EscapeLike(string value) =>
         value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
