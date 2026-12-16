@@ -15,13 +15,16 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
     private const string SelectColumns = """
         SELECT i.pkid AS Pkid, i.MenuItemId, i.MenuGroupId, i.LabelZh, i.LabelEn, i.Route, i.Icon, i.SortOrder, i.IsActive,
-               g.LabelZh AS MenuGroupLabelZh, g.LabelEn AS MenuGroupLabelEn,
-               (SELECT COUNT(*) FROM dbo.MenuItemRole mr WHERE mr.MenuItemId = i.MenuItemId) AS GrantCount
+               (SELECT COUNT(*) FROM dbo.MenuItemRole mr WHERE mr.MenuItemId = i.MenuItemId) AS GrantCount,
+               g.MenuGroupId, g.LabelZh, g.LabelEn
         FROM dbo.MenuItem i
-        LEFT JOIN dbo.MenuGroup g ON g.MenuGroupId = i.MenuGroupId
+        JOIN dbo.MenuGroup g ON g.MenuGroupId = i.MenuGroupId
         """;
 
     private const string OrderBy = " ORDER BY g.SortOrder, i.MenuGroupId, i.SortOrder, i.MenuItemId";
+
+    /// <summary>Dapper splits right to left, so this is the nav object's g.MenuGroupId, not i.MenuGroupId.</summary>
+    private const string SplitOn = "MenuGroupId";
 
     public Task<IEnumerable<MenuItem>> GetAllAsync() => QueryAsync(new MenuItemQuery());
 
@@ -48,7 +51,7 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
         sql.Append(OrderBy);
 
         using var conn = db.CreateConnection();
-        return await conn.QueryAsync<MenuItem>(sql.ToString(), p);
+        return await QueryItemsAsync(conn, null, sql.ToString(), p);
     }
 
     public async Task<MenuItem?> GetByIdAsync(string menuItemId)
@@ -168,8 +171,8 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
     private static async Task<MenuItem?> GetByIdAsync(IDbConnection conn, IDbTransaction? tx, string menuItemId)
     {
-        var item = await conn.QuerySingleOrDefaultAsync<MenuItem>(
-            $"{SelectColumns} WHERE i.MenuItemId = @menuItemId", new { menuItemId }, tx);
+        var item = (await QueryItemsAsync(conn, tx, $"{SelectColumns} WHERE i.MenuItemId = @menuItemId", new { menuItemId }))
+            .SingleOrDefault();
         if (item is null) return null;
 
         item.Roles = (await conn.QueryAsync<AppRoleLookup>("""
@@ -181,6 +184,16 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
             """, new { menuItemId }, tx)).ToList();
         return item;
     }
+
+    /// <summary>Multi-maps the MenuGroup nav object (MenuGroupId is NOT NULL, so it is always set).</summary>
+    private static Task<IEnumerable<MenuItem>> QueryItemsAsync(IDbConnection conn, IDbTransaction? tx, string sql, object param) =>
+        conn.QueryAsync<MenuItem, MenuGroupLookup, MenuItem>(sql,
+            (item, group) =>
+            {
+                item.MenuGroup = group;
+                return item;
+            },
+            param, tx, splitOn: SplitOn);
 
     private static string EscapeLike(string value) =>
         value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");

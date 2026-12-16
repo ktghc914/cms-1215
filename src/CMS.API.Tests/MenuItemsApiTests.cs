@@ -46,7 +46,7 @@ public class MenuItemsApiTests : IDisposable
 
         Assert.Equal(7, items!.Count);
         var course = items.Single(i => i.MenuItemId == "Course");
-        Assert.Equal("課程管理", course.MenuGroupLabelZh);
+        Assert.Equal("課程管理", course.MenuGroup!.LabelZh);
         Assert.Equal(1, course.GrantCount);
         Assert.Equal(0, items.Single(i => i.MenuItemId == "AppUser").GrantCount);
     }
@@ -109,7 +109,7 @@ public class MenuItemsApiTests : IDisposable
         var stored = await _client.GetFromJsonAsync<MenuItem>($"{Base}/Report");
         Assert.Equal("報表", stored!.LabelZh);
         Assert.Equal("/reports", stored.Route);
-        Assert.Equal("系統管理", stored.MenuGroupLabelZh);
+        Assert.Equal("系統管理", stored.MenuGroup!.LabelZh);
     }
 
     public static TheoryData<string, string> InvalidFields => new()

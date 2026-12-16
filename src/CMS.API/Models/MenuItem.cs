@@ -15,9 +15,8 @@ public class MenuItem
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 
-    /// <summary>The group's labels (join; left empty in audit snapshots).</summary>
-    public string? MenuGroupLabelZh { get; set; }
-    public string? MenuGroupLabelEn { get; set; }
+    /// <summary>FK nav object (multi-map JOIN; left null in audit snapshots).</summary>
+    public MenuGroupLookup? MenuGroup { get; set; }
 
     /// <summary>Subquery count of MenuItemRole rows.</summary>
     public int GrantCount { get; set; }
