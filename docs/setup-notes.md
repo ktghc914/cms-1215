@@ -35,6 +35,10 @@ src\
 Run / test commands are in `CLAUDE.md`. Also: `dotnet build CMS.API`, `cd CMS.NG; ng build`.
 `sqlcmd` needs `-C` (trusts the local cert). Set `NG_CLI_ANALYTICS=false` when starting `ng serve` unattended, or it can hang on the analytics prompt.
 
+## Worktrees
+Run `powershell -File scripts\setup-worktree.ps1 -Path <worktree>` (it runs `npm ci` in `src\CMS.NG`). `appsettings*.json` are tracked, so the worktree already has them from checkout; leave them as checked out.
+Verify with `dotnet test` and `ng test` only; the main checkout owns ports 5000 / 4200, so `ng serve` and `dotnet run` stay there.
+
 ## Why versions are pinned
 
 - **Microsoft.Data.SqlClient 6.1.x** — 8.0.0 throws `PlatformNotSupportedException` at runtime here.

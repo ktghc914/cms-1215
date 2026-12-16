@@ -31,3 +31,4 @@ appsettings.*.local.json
 .env
 .env.*
 .claude/settings.local.json
+.claude/worktrees/
