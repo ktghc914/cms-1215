@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { LookupService } from '../../../core/lookup.service';
 import { AppRoleService } from '../app-role.service';
 import { ROLES, USERS } from '../testing';
@@ -34,6 +35,7 @@ describe('AppRoleForm', () => {
     await TestBed.configureTestingModule({
       imports: [AppRoleForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -160,6 +162,21 @@ describe('AppRoleForm', () => {
       component.cancel();
 
       expect(router.navigate).toHaveBeenCalledWith(['/app-roles', 'Admin']);
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown in add mode', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited record in edit mode', () => {
+      create('Admin');
+      fixture.detectChanges();
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'AppRole', pkid: ROLES[0].pkid });
     });
   });
 });

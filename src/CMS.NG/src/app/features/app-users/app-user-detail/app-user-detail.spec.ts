@@ -4,8 +4,9 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { AppUserService } from '../app-user.service';
 import { USERS } from '../testing';
 import { AppUserDetail } from './app-user-detail';
@@ -27,6 +28,7 @@ describe('AppUserDetail', () => {
     await TestBed.configureTestingModule({
       imports: [AppUserDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -91,5 +93,21 @@ describe('AppUserDetail', () => {
     create('nobody@example.com');
 
     expect(router.navigate).toHaveBeenCalledWith(['/app-users']);
+  });
+
+  it('shows the 異動紀錄 badge for this record in the header', () => {
+    service.getById.and.returnValue(of(structuredClone(USERS[0])));
+
+    create(USERS[0].userId);
+
+    expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'AppUser', pkid: USERS[0].pkid });
+  });
+
+  it('shows no 異動紀錄 badge while the record is loading', () => {
+    service.getById.and.returnValue(NEVER);
+
+    create(USERS[0].userId);
+
+    expect(rowAuditBadgeInputs(fixture)).toBeNull();
   });
 });

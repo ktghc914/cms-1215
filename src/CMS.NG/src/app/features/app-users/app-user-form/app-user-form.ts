@@ -11,6 +11,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { httpErrorMessage } from '../../../core/http-error';
 import { LookupService, appRoleLabel } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppRoleLookup, AppUser, AppUserRequest } from '../app-user.model';
 import { AppUserService } from '../app-user.service';
 
@@ -19,7 +20,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-app-user-form',
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputTextModule, MultiSelectModule],
+  imports: [
+    RowAuditBadgeComponent,
+    ReactiveFormsModule,
+    ButtonModule,
+    CheckboxModule,
+    InputTextModule,
+    MultiSelectModule,
+  ],
   templateUrl: './app-user-form.html',
   styleUrl: './app-user-form.scss',
 })
@@ -42,6 +50,8 @@ export class AppUserForm implements OnInit {
   /** Hides the reset-password button for non-Admins; the API returns 403 to them regardless. */
   readonly isAdmin = this.auth.isAdmin;
   private pkid = 0;
+  /** Identity pkid of the loaded record for the 異動紀錄 badge (the PK is a string); null on /new. */
+  readonly auditPkid = signal<number | null>(null);
 
   // No password control: the server assigns the default password on create.
   readonly form = this.fb.nonNullable.group({
@@ -154,6 +164,7 @@ export class AppUserForm implements OnInit {
 
   private patch(user: AppUser): void {
     this.pkid = user.pkid;
+    this.auditPkid.set(user.pkid);
     this.form.patchValue({
       userId: user.userId,
       userName: user.userName,

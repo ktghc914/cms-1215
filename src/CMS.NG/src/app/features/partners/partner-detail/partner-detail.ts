@@ -4,12 +4,13 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 
 import { httpErrorMessage } from '../../../core/http-error';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Partner } from '../partner.model';
 import { PartnerService } from '../partner.service';
 
 @Component({
   selector: 'app-partner-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RowAuditBadgeComponent, RouterLink, ButtonModule],
   templateUrl: './partner-detail.html',
   styleUrl: './partner-detail.scss',
 })

@@ -9,12 +9,20 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
 import { httpErrorMessage } from '../../../core/http-error';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { PublishStatus, PublishStatusRequest } from '../publish-status.model';
 import { PublishStatusService } from '../publish-status.service';
 
 @Component({
   selector: 'app-publish-status-form',
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule],
+  imports: [
+    RowAuditBadgeComponent,
+    ReactiveFormsModule,
+    ButtonModule,
+    CheckboxModule,
+    InputNumberModule,
+    InputTextModule,
+  ],
   templateUrl: './publish-status-form.html',
   styleUrl: './publish-status-form.scss',
 })
@@ -28,6 +36,8 @@ export class PublishStatusForm implements OnInit {
   readonly id = input<string>();
 
   readonly isEdit = computed(() => !!this.id());
+  /** pkid for the 異動紀錄 badge; null on /new. */
+  readonly auditPkid = computed(() => (this.isEdit() ? Number(this.id()) : null));
   readonly saving = signal(false);
 
   readonly form = this.fb.group({

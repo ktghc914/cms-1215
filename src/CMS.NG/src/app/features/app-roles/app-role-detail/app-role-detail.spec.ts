@@ -4,8 +4,9 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { AppRoleService } from '../app-role.service';
 import { ROLES } from '../testing';
 import { AppRoleDetail } from './app-role-detail';
@@ -27,6 +28,7 @@ describe('AppRoleDetail', () => {
     await TestBed.configureTestingModule({
       imports: [AppRoleDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -83,5 +85,21 @@ describe('AppRoleDetail', () => {
     create('Nope');
 
     expect(router.navigate).toHaveBeenCalledWith(['/app-roles']);
+  });
+
+  it('shows the 異動紀錄 badge for this record in the header', () => {
+    service.getById.and.returnValue(of(structuredClone(ROLES[0])));
+
+    create('Admin');
+
+    expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'AppRole', pkid: ROLES[0].pkid });
+  });
+
+  it('shows no 異動紀錄 badge while the record is loading', () => {
+    service.getById.and.returnValue(NEVER);
+
+    create('Admin');
+
+    expect(rowAuditBadgeInputs(fixture)).toBeNull();
   });
 });

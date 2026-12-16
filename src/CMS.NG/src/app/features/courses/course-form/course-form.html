@@ -1,6 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <div class="page-header sticky-actions" data-testid="form-actions">
     <h1 class="title">{{ isEdit() ? '編輯課程' : '新增課程' }}</h1>
+    @if (auditPkid(); as pk) {
+      <app-row-audit-badge tableName="Course" [pkid]="pk" />
+    }
     <div class="actions">
       <p-button
         label="取消"

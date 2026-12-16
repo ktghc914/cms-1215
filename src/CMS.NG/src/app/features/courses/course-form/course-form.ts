@@ -22,6 +22,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { addYears, parseIsoDate, toIsoDate, today } from '../../../core/date.util';
 import { httpErrorMessage } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Course, CourseRequest, LONG_TEXT_FIELDS, LongTextField } from '../course.model';
 import { CourseService } from '../course.service';
 
@@ -46,6 +47,7 @@ export const DEFAULT_SCHEDULE_YEARS = 10;
 @Component({
   selector: 'app-course-form',
   imports: [
+    RowAuditBadgeComponent,
     ReactiveFormsModule,
     ButtonModule,
     CheckboxModule,
@@ -70,6 +72,8 @@ export class CourseForm implements OnInit {
   readonly id = input<string>();
 
   readonly isEdit = computed(() => !!this.id());
+  /** pkid for the 異動紀錄 badge; null on /new. */
+  readonly auditPkid = computed(() => (this.isEdit() ? Number(this.id()) : null));
   readonly saving = signal(false);
   readonly longTextFields = LONG_TEXT_FIELDS;
 

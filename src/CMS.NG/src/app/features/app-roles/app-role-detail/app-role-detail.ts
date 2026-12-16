@@ -6,12 +6,13 @@ import { ChipModule } from 'primeng/chip';
 
 import { httpErrorMessage } from '../../../core/http-error';
 import { appUserLabel } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppRole } from '../app-role.model';
 import { AppRoleService } from '../app-role.service';
 
 @Component({
   selector: 'app-app-role-detail',
-  imports: [RouterLink, ButtonModule, ChipModule],
+  imports: [RowAuditBadgeComponent, RouterLink, ButtonModule, ChipModule],
   templateUrl: './app-role-detail.html',
   styleUrl: './app-role-detail.scss',
 })

@@ -10,12 +10,20 @@ import { Observable, forkJoin, of } from 'rxjs';
 
 import { httpErrorMessage } from '../../../core/http-error';
 import { LookupService, appUserLabel } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppRole, AppRoleRequest, AppUserLookup } from '../app-role.model';
 import { AppRoleService } from '../app-role.service';
 
 @Component({
   selector: 'app-app-role-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MultiSelectModule],
+  imports: [
+    RowAuditBadgeComponent,
+    ReactiveFormsModule,
+    ButtonModule,
+    InputNumberModule,
+    InputTextModule,
+    MultiSelectModule,
+  ],
   templateUrl: './app-role-form.html',
   styleUrl: './app-role-form.scss',
 })
@@ -33,6 +41,8 @@ export class AppRoleForm implements OnInit {
   readonly users = signal<AppUserLookup[]>([]);
   readonly saving = signal(false);
   private pkid = 0;
+  /** Identity pkid of the loaded record for the 異動紀錄 badge (the PK is a string); null on /new. */
+  readonly auditPkid = signal<number | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     roleId: ['', [Validators.required, Validators.maxLength(200)]],
@@ -113,6 +123,7 @@ export class AppRoleForm implements OnInit {
 
   private patch(role: AppRole): void {
     this.pkid = role.pkid;
+    this.auditPkid.set(role.pkid);
     this.form.patchValue({
       roleId: role.roleId,
       roleName: role.roleName,

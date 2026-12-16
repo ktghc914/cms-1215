@@ -4,8 +4,9 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { PublishStatusService } from '../publish-status.service';
 import { STATUSES } from '../testing';
 import { PublishStatusDetail } from './publish-status-detail';
@@ -27,6 +28,7 @@ describe('PublishStatusDetail', () => {
     await TestBed.configureTestingModule({
       imports: [PublishStatusDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -80,5 +82,21 @@ describe('PublishStatusDetail', () => {
     create('99');
 
     expect(router.navigate).toHaveBeenCalledWith(['/publish-statuses']);
+  });
+
+  it('shows the 異動紀錄 badge for this record in the header', () => {
+    service.getById.and.returnValue(of(structuredClone(STATUSES[1])));
+
+    create(String(STATUSES[1].pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'PublishStatus', pkid: STATUSES[1].pkid });
+  });
+
+  it('shows no 異動紀錄 badge while the record is loading', () => {
+    service.getById.and.returnValue(NEVER);
+
+    create(String(STATUSES[1].pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toBeNull();
   });
 });

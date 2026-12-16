@@ -4,6 +4,7 @@ import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub } from '../../../core/row-audit/testing';
 import { startOfWeek, toIsoDate, today } from '../../../core/date.util';
 import { LookupService } from '../../../core/lookup.service';
 import { FeaturedPromoItemForm } from '../featured-promo-item-form/featured-promo-item-form';
@@ -64,6 +65,7 @@ describe('FeaturedPromoItemList', () => {
     await TestBed.configureTestingModule({
       imports: [FeaturedPromoItemList],
       providers: [
+        provideRowAuditStub(),
         provideNoopAnimations(),
         providePrimeNG(),
         MessageService,

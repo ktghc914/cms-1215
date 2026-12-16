@@ -7,12 +7,13 @@ import { ChipModule } from 'primeng/chip';
 
 import { httpErrorMessage } from '../../../core/http-error';
 import { QrCode } from '../../../core/qr-code/qr-code';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Course, LONG_TEXT_FIELDS, courseShowUrl } from '../course.model';
 import { CourseService } from '../course.service';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DecimalPipe, RouterLink, ButtonModule, ChipModule, QrCode],
+  imports: [RowAuditBadgeComponent, DecimalPipe, RouterLink, ButtonModule, ChipModule, QrCode],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })

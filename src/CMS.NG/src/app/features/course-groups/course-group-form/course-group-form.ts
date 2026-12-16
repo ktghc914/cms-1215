@@ -7,6 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
 import { httpErrorMessage } from '../../../core/http-error';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { CourseGroup, CourseGroupRequest } from '../course-group.model';
 import { CourseGroupService } from '../course-group.service';
 
@@ -15,7 +16,7 @@ const notBlank = Validators.pattern(/\S/);
 
 @Component({
   selector: 'app-course-group-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
+  imports: [RowAuditBadgeComponent, ReactiveFormsModule, ButtonModule, InputTextModule],
   templateUrl: './course-group-form.html',
   styleUrl: './course-group-form.scss',
 })
@@ -29,6 +30,8 @@ export class CourseGroupForm implements OnInit {
   readonly id = input<string>();
 
   readonly isEdit = computed(() => !!this.id());
+  /** pkid for the 異動紀錄 badge; null on /new. */
+  readonly auditPkid = computed(() => (this.isEdit() ? Number(this.id()) : null));
   readonly saving = signal(false);
 
   readonly form = this.fb.group({

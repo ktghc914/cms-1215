@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { PublishStatusService } from '../publish-status.service';
 import { STATUSES } from '../testing';
 import { PublishStatusForm } from './publish-status-form';
@@ -37,6 +38,7 @@ describe('PublishStatusForm', () => {
     await TestBed.configureTestingModule({
       imports: [PublishStatusForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -173,6 +175,21 @@ describe('PublishStatusForm', () => {
       component.cancel();
 
       expect(router.navigate).toHaveBeenCalledWith(['/publish-statuses', 2]);
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown in add mode', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited record in edit mode', () => {
+      create('2');
+      fixture.detectChanges();
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'PublishStatus', pkid: 2 });
     });
   });
 });

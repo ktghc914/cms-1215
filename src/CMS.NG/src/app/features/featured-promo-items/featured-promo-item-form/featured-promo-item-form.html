@@ -60,6 +60,9 @@
   </div>
 
   <div class="form-actions">
+    @if (auditPkid(); as pk) {
+      <app-row-audit-badge tableName="FeaturedPromoItem" [pkid]="pk" />
+    }
     <p-button label="取消" icon="pi pi-times" severity="secondary" [outlined]="true" (onClick)="cancel()" />
     <p-button label="儲存" icon="pi pi-check" type="submit" [loading]="saving()" />
   </div>

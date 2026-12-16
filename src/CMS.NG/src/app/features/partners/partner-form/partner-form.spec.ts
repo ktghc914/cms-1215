@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { PartnerService } from '../partner.service';
 import { PARTNERS } from '../testing';
 import { PartnerForm } from './partner-form';
@@ -42,6 +43,7 @@ describe('PartnerForm', () => {
     await TestBed.configureTestingModule({
       imports: [PartnerForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -187,6 +189,21 @@ describe('PartnerForm', () => {
       component.cancel();
 
       expect(router.navigate).toHaveBeenCalledWith(['/partners', 131]);
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown in add mode', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited record in edit mode', () => {
+      create('131');
+      fixture.detectChanges();
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'Partner', pkid: 131 });
     });
   });
 });

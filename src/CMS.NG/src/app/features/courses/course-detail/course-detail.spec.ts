@@ -5,8 +5,9 @@ import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { toDataURL } from 'qrcode';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { QR_OPTIONS } from '../../../core/qr-code/qr-code';
 import { clickDownload, loadImage, waitFor } from '../../../core/qr-code/testing';
 import { courseShowUrl } from '../course.model';
@@ -34,6 +35,7 @@ describe('CourseDetail', () => {
     await TestBed.configureTestingModule({
       imports: [CourseDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -169,5 +171,21 @@ describe('CourseDetail', () => {
     create('99');
 
     expect(router.navigate).toHaveBeenCalledWith(['/courses']);
+  });
+
+  it('shows the 異動紀錄 badge for this record in the header', () => {
+    service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+
+    create(String(COURSE_DETAIL.pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'Course', pkid: COURSE_DETAIL.pkid });
+  });
+
+  it('shows no 異動紀錄 badge while the record is loading', () => {
+    service.getById.and.returnValue(NEVER);
+
+    create(String(COURSE_DETAIL.pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toBeNull();
   });
 });

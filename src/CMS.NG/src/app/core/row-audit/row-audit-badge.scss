@@ -1,0 +1,99 @@
+// Sits right after the page title; margin-right:auto keeps the header's actions on the far right.
+:host {
+  display: inline-flex;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.row-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.3rem 0.75rem;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: #334155;
+  cursor: pointer;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+
+  .pi {
+    color: var(--p-primary-color);
+  }
+
+  .label {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .latest {
+    overflow: hidden;
+    color: #64748b;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    strong {
+      font-weight: 600;
+      color: #334155;
+    }
+  }
+
+  &.empty .latest {
+    font-style: italic;
+  }
+}
+
+.dialog-subtitle {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.muted {
+  color: #64748b;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.desc {
+  word-break: break-word;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2rem 1rem;
+  color: #64748b;
+  text-align: center;
+
+  .pi {
+    font-size: 2rem;
+    color: #94a3b8;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-weight: 600;
+    color: #334155;
+  }
+}

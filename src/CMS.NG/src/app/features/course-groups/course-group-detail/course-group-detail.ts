@@ -4,12 +4,13 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 
 import { httpErrorMessage } from '../../../core/http-error';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { CourseGroup } from '../course-group.model';
 import { CourseGroupService } from '../course-group.service';
 
 @Component({
   selector: 'app-course-group-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RowAuditBadgeComponent, RouterLink, ButtonModule],
   templateUrl: './course-group-detail.html',
   styleUrl: './course-group-detail.scss',
 })

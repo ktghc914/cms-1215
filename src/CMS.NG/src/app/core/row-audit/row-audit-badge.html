@@ -1,0 +1,74 @@
+<button
+  type="button"
+  class="row-audit-badge"
+  [class.empty]="!loading() && !latest()"
+  (click)="open()"
+  aria-haspopup="dialog"
+  title="檢視異動紀錄 View history"
+  data-testid="rowAuditBadge"
+>
+  <i class="pi pi-history" aria-hidden="true"></i>
+  <span class="label">異動紀錄 History</span>
+  <span class="latest" data-testid="rowAuditLatest">
+    @if (loading()) {
+      載入中…
+    } @else if (failed()) {
+      無法載入 Unavailable
+    } @else if (latest(); as last) {
+      <strong>{{ last.actionType }}</strong> by {{ last.userName }} ·
+      {{ last.dateTime | date: 'yyyy-MM-dd HH:mm' }}
+    } @else {
+      尚無紀錄 No history
+    }
+  </span>
+</button>
+
+<p-dialog
+  header="異動紀錄 History"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [style]="{ width: '56rem' }"
+  [breakpoints]="{ '960px': '95vw' }"
+  appendTo="body"
+>
+  <p class="dialog-subtitle">{{ tableName() }} #{{ pkid() }}</p>
+
+  @if (loading()) {
+    <p class="muted">載入中…</p>
+  } @else if (failed()) {
+    <p class="muted" data-testid="rowAuditError">無法載入異動紀錄 Could not load history.</p>
+  } @else if (entries().length === 0) {
+    <div class="empty-state" data-testid="rowAuditEmpty">
+      <i class="pi pi-inbox" aria-hidden="true"></i>
+      <p>尚無異動紀錄 No history yet</p>
+      <small>這筆資料建立或修改後，紀錄會出現在這裡。</small>
+    </div>
+  } @else {
+    <p-table
+      [value]="entries()"
+      size="small"
+      [scrollable]="true"
+      scrollHeight="60vh"
+      data-testid="rowAuditTable"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 10.5rem">時間 DateTime</th>
+          <th style="width: 10rem">使用者 User</th>
+          <th style="width: 7rem">動作 Action</th>
+          <th>說明 Description</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr data-testid="rowAuditRow">
+          <td class="nowrap">{{ row.dateTime | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+          <td>{{ row.userName }}</td>
+          <td><p-tag [value]="row.actionType" [severity]="severity(row.actionType)" /></td>
+          <td class="desc">{{ row.actionDesc ?? '—' }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</p-dialog>

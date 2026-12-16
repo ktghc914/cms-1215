@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { CourseGroupService } from '../course-group.service';
 import { COURSE_GROUPS } from '../testing';
 import { CourseGroupForm } from './course-group-form';
@@ -37,6 +38,7 @@ describe('CourseGroupForm', () => {
     await TestBed.configureTestingModule({
       imports: [CourseGroupForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -154,6 +156,21 @@ describe('CourseGroupForm', () => {
       component.cancel();
 
       expect(router.navigate).toHaveBeenCalledWith(['/course-groups', 38]);
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown in add mode', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited record in edit mode', () => {
+      create('38');
+      fixture.detectChanges();
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'CourseGroup', pkid: 38 });
     });
   });
 });

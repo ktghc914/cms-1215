@@ -4,8 +4,9 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { CourseGroupService } from '../course-group.service';
 import { COURSE_GROUPS } from '../testing';
 import { CourseGroupDetail } from './course-group-detail';
@@ -30,6 +31,7 @@ describe('CourseGroupDetail', () => {
     await TestBed.configureTestingModule({
       imports: [CourseGroupDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideNoopAnimations(),
         providePrimeNG(),
@@ -89,5 +91,21 @@ describe('CourseGroupDetail', () => {
     create('99');
 
     expect(router.navigate).toHaveBeenCalledWith(['/course-groups']);
+  });
+
+  it('shows the 異動紀錄 badge for this record in the header', () => {
+    service.getById.and.returnValue(of(structuredClone(COURSE_GROUPS[2])));
+
+    create(String(COURSE_GROUPS[2].pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'CourseGroup', pkid: COURSE_GROUPS[2].pkid });
+  });
+
+  it('shows no 異動紀錄 badge while the record is loading', () => {
+    service.getById.and.returnValue(NEVER);
+
+    create(String(COURSE_GROUPS[2].pkid));
+
+    expect(rowAuditBadgeInputs(fixture)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { LookupService } from '../../../core/lookup.service';
 import { FeaturedPromoItem, FeaturedPromoItemCopy } from '../featured-promo-item.model';
 import { FeaturedPromoItemService } from '../featured-promo-item.service';
@@ -55,6 +56,7 @@ describe('FeaturedPromoItemForm', () => {
     await TestBed.configureTestingModule({
       imports: [FeaturedPromoItemForm],
       providers: [
+        provideRowAuditStub(),
         provideNoopAnimations(),
         providePrimeNG(),
         MessageService,
@@ -249,6 +251,20 @@ describe('FeaturedPromoItemForm', () => {
       component.save();
 
       expect(service.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown for a new item', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited item', () => {
+      create({ item: structuredClone(ITEMS[1]) });
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'FeaturedPromoItem', pkid: ITEMS[1].pkid });
     });
   });
 });

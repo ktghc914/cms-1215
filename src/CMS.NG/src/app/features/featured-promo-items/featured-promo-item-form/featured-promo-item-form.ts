@@ -14,6 +14,7 @@ import { Observable, catchError, map, of } from 'rxjs';
 
 import { httpErrorMessage } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import {
   FeaturedPromoItem,
   FeaturedPromoItemCopy,
@@ -45,7 +46,13 @@ function promotionResolved(control: AbstractControl<PromoValue>): ValidationErro
  */
 @Component({
   selector: 'app-featured-promo-item-form',
-  imports: [ReactiveFormsModule, AutoCompleteModule, ButtonModule, InputTextModule],
+  imports: [
+    RowAuditBadgeComponent,
+    ReactiveFormsModule,
+    AutoCompleteModule,
+    ButtonModule,
+    InputTextModule,
+  ],
   templateUrl: './featured-promo-item-form.html',
   styleUrl: './featured-promo-item-form.scss',
 })
@@ -68,6 +75,8 @@ export class FeaturedPromoItemForm implements OnInit {
   readonly cancelled = output<void>();
 
   readonly isEdit = computed(() => !!this.item());
+  /** pkid for the 異動紀錄 badge (the template's #item ref shadows item()); null for a new item. */
+  readonly auditPkid = computed(() => this.item()?.pkid ?? null);
   readonly saving = signal(false);
   readonly suggestions = signal<PromotionLookup[]>([]);
 

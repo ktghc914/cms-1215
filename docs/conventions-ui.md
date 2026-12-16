@@ -23,11 +23,14 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Nullable FK → `p-select` with `[showClear]="true"`.
 - n-n → `p-multiselect display="chip" [maxSelectedLabels]="9999"`, chips wrapped via `::ng-deep`.
 - Long text → textarea.
+- **異動紀錄 badge:** `<app-row-audit-badge tableName="{Table}" [pkid]="…" />` right after the `<h1>`, edit mode only (`auditPkid`).
+  pkid is the identity `pkid` the API audits — for string-PK tables take it from the loaded record.
 - **Dates (`date` columns):** exchange `'yyyy-MM-dd'` strings via `core/date.util.ts` (`toIsoDate` / `parseIsoDate`).
   Never `toISOString()` — it converts to UTC and shifts the day for UTC+8. `[timeOnly]="true"` for `time` columns.
 
 ## Detail page
 - Read-only `dl` in `.card` sections; n-n as `p-chip`s; child counts with 查看… buttons once the child feature exists; 返回 / 編輯 actions.
+- 異動紀錄 badge (`core/row-audit`) after the `<h1>`, inside `@if (record(); as r)`. Page specs add `provideRowAuditStub()`.
 
 ## Specs
 - Service spec with `HttpTestingController` (URL, verb, `encodeURIComponent` on string keys).

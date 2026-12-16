@@ -8,12 +8,13 @@ import { TagModule } from 'primeng/tag';
 
 import { httpErrorMessage } from '../../../core/http-error';
 import { appRoleLabel } from '../../../core/lookup.service';
+import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppUser } from '../app-user.model';
 import { AppUserService } from '../app-user.service';
 
 @Component({
   selector: 'app-app-user-detail',
-  imports: [DatePipe, RouterLink, ButtonModule, ChipModule, TagModule],
+  imports: [RowAuditBadgeComponent, DatePipe, RouterLink, ButtonModule, ChipModule, TagModule],
   templateUrl: './app-user-detail.html',
   styleUrl: './app-user-detail.scss',
 })

@@ -7,6 +7,7 @@ import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { provideRowAuditStub, rowAuditBadgeInputs } from '../../../core/row-audit/testing';
 import { signIn } from '../../../core/auth/testing';
 import { LookupService } from '../../../core/lookup.service';
 import { AppUserService } from '../app-user.service';
@@ -42,6 +43,7 @@ describe('AppUserForm', () => {
     await TestBed.configureTestingModule({
       imports: [AppUserForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -299,6 +301,21 @@ describe('AppUserForm', () => {
 
       expect(confirm).not.toHaveBeenCalled();
       expect(service.resetPassword).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('異動紀錄 badge', () => {
+    it('is not shown in add mode', () => {
+      create();
+
+      expect(rowAuditBadgeInputs(fixture)).toBeNull();
+    });
+
+    it('shows the edited record in edit mode', () => {
+      create('helen@example.com');
+      fixture.detectChanges();
+
+      expect(rowAuditBadgeInputs(fixture)).toEqual({ tableName: 'AppUser', pkid: USERS[0].pkid });
     });
   });
 });
