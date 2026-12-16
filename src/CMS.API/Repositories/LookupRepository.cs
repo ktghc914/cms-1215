@@ -83,4 +83,11 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
 
     private static string EscapeLike(string value) =>
         value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+
+    public async Task<IEnumerable<MenuGroupLookup>> GetMenuGroupsAsync()
+    {
+        using var conn = db.CreateConnection();
+        return await conn.QueryAsync<MenuGroupLookup>(
+            "SELECT MenuGroupId, LabelZh, LabelEn FROM dbo.MenuGroup ORDER BY SortOrder, MenuGroupId");
+    }
 }

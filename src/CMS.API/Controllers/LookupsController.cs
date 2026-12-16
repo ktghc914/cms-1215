@@ -70,4 +70,9 @@ public class LookupsController(ILookupRepository repository) : ControllerBase
         var promotion = await repository.GetPromotionByCodeAsync(code.Trim());
         return promotion is null ? NotFound() : Ok(promotion);
     }
+
+    /// <summary>Slim MenuGroup list for the MenuItem group filter / select, ordered by SortOrder.</summary>
+    [HttpGet("menuGroups")]
+    public async Task<ActionResult<IEnumerable<MenuGroupLookup>>> GetMenuGroups() =>
+        Ok(await repository.GetMenuGroupsAsync());
 }

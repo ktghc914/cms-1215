@@ -18,4 +18,7 @@ public interface ILookupRepository
 
     /// <summary>The promotion with exactly this PromoCode (unique), or null.</summary>
     Task<PromotionLookup?> GetPromotionByCodeAsync(string promoCode);
+
+    /// <summary>MenuGroups for the MenuItem group filter / select, ordered by SortOrder.</summary>
+    Task<IEnumerable<MenuGroupLookup>> GetMenuGroupsAsync();
 }
