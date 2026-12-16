@@ -23,6 +23,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
     public FakeRowAuditRepository RowAudits { get; } = new();
     public FakeMenuRepository Menus { get; } = new();
+    public FakeMenuGroupRepository MenuGroups { get; } = new();
 
     /// <summary>The user every <see cref="WebApplicationFactory{T}.CreateClient()"/> client is signed in as.</summary>
     public static readonly AuthUser TestUser = new()
@@ -89,6 +90,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IMenuRepository>();
             services.AddSingleton<IMenuRepository>(Menus);
+
+            services.RemoveAll<IMenuGroupRepository>();
+            services.AddSingleton<IMenuGroupRepository>(MenuGroups);
 
             services.RemoveAll<ILookupRepository>();
             services.AddSingleton<ILookupRepository>(
