@@ -54,6 +54,27 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         return rows > 0;
     }
 
+    public async Task<bool> ChangePasswordAsync(string userId, string currentPasswordHash, string newPasswordHash, DateTime updatedTime)
+    {
+        using var conn = db.CreateConnection();
+        // The current-hash test is part of the UPDATE: a wrong current password matches no row and changes nothing.
+        var rows = await conn.ExecuteAsync("""
+            UPDATE dbo.AppUser
+            SET PasswordHash = @NewPasswordHash,
+                PasswordUpdatedTime = @UpdatedTime
+            WHERE UserId = @UserId
+              AND UserId = @UserId COLLATE Latin1_General_BIN2
+              AND PasswordHash = @CurrentPasswordHash
+            """, new
+        {
+            UserId = userId,
+            CurrentPasswordHash = currentPasswordHash,
+            NewPasswordHash = newPasswordHash,
+            UpdatedTime = updatedTime,
+        });
+        return rows > 0;
+    }
+
     private static async Task<List<string>> GetRoleIdsAsync(IDbConnection conn, string userId) =>
         (await conn.QueryAsync<string>(
             "SELECT RoleId FROM dbo.AppUserRole WHERE UserId = @UserId ORDER BY RoleId",

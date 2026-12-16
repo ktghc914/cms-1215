@@ -82,6 +82,50 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         return user is null ? NotFound() : Ok(ToProfile(user));
     }
 
+    /// <summary>
+    /// Changes the signed-in user's password (the user is the token's <c>sub</c>). The new password must meet
+    /// <see cref="PasswordPolicy"/> and equal the confirmation; then the current password is verified and the
+    /// hash + PasswordUpdatedTime are set in one UPDATE. Every failure is a 400 (never 401, which would sign
+    /// the UI out) whose <c>title</c> is the bilingual reason, and nothing is changed. No hash is returned.
+    /// </summary>
+    [HttpPost("change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        if (CurrentUserId() is not { } userId) return Unauthorized();
+
+        if (!PasswordPolicy.IsComplexEnough(request.NewPassword))
+            return PasswordProblem(nameof(request.NewPassword), PasswordPolicy.ComplexityMessage);
+
+        if (!string.Equals(request.NewPassword, request.ConfirmNewPassword, StringComparison.Ordinal))
+            return PasswordProblem(nameof(request.ConfirmNewPassword), ConfirmMismatchMessage);
+
+        var changed = await repository.ChangePasswordAsync(
+            userId,
+            PasswordHasher.Sha256Hex(request.CurrentPassword),
+            PasswordHasher.Sha256Hex(request.NewPassword),
+            clock.GetLocalNow().DateTime);   // PasswordUpdatedTime is a local `datetime`, like the rest of the DB
+
+        return changed ? NoContent() : PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+    }
+
+    public const string ConfirmMismatchMessage = "新密碼與確認新密碼不一致 (New password and confirmation do not match.)";
+    public const string CurrentPasswordWrongMessage = "目前密碼不正確 (Current password is incorrect.)";
+
+    /// <summary>A 400 with the reason as both the title (for the UI toast) and the field error.</summary>
+    private ObjectResult PasswordProblem(string field, string message)
+    {
+        ModelState.AddModelError(field, message);
+        var problem = new ValidationProblemDetails(ModelState)
+        {
+            Title = message,
+            Status = StatusCodes.Status400BadRequest,
+        };
+        return BadRequest(problem);
+    }
+
     /// <summary>The authenticated UserId from the token's <c>sub</c> claim (claims are not remapped).</summary>
     private string? CurrentUserId()
     {

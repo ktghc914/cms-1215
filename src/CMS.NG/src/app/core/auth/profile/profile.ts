@@ -7,6 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { httpErrorMessage } from '../../http-error';
 import { AuthService, UserProfile } from '../auth.service';
+import { ChangePassword } from '../change-password/change-password';
 
 /** Not blank after trimming (Validators.required lets "   " through). */
 const notBlank = Validators.pattern(/\S/);
@@ -14,7 +15,7 @@ const notBlank = Validators.pattern(/\S/);
 /** My Profile: the signed-in user's UserId and roles (read-only) and UserName (editable). */
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, ButtonModule, ChipModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, ChipModule, InputTextModule, ChangePassword],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

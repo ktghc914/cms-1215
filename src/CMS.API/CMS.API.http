@@ -43,3 +43,17 @@ Content-Type: application/json
 {
   "userName": "New Name"
 }
+
+###
+# Change your own password (UserId comes from the token). 204 on success; 400 with a bilingual title when
+# the current password is wrong, the new one is too weak (8+ chars, 3 of upper/lower/digit/symbol) or the
+# confirmation differs. No hash is sent or returned.
+POST {{host}}/api/Auth/change-password
+Authorization: Bearer <paste accessToken here>
+Content-Type: application/json
+
+{
+  "currentPassword": "<current>",
+  "newPassword": "N3wPassw0rd!",
+  "confirmNewPassword": "N3wPassw0rd!"
+}

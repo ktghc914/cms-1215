@@ -47,3 +47,7 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - **My Profile** (`/profile`, `core/auth/profile/`): linked from the topbar UserName (`UserMenu`). UserId and roles are
   display-only (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` PUTs `{ userName }` and on success
   updates the `cms-auth-profile` session entry + `userName` signal (token kept).
+- **Change password** (`core/auth/change-password/`, embedded below the My Profile form as its own `<form>`):
+  current / new / confirm as `type="password"` inputs, untrimmed. Client rules in `core/auth/password-policy.ts`
+  mirror the API's `PasswordPolicy` (keep them in sync). A 400 with `errors.CurrentPassword` flags that field;
+  the toast shows the API `title`. Success clears the form; the session and token are kept.

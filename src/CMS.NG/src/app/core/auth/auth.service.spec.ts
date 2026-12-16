@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import {
   AUTH_PROFILE_KEY,
   AuthService,
+  CHANGE_PASSWORD_URL,
   LOGIN_URL,
   PROFILE_URL,
   isTokenExpired,
@@ -168,5 +169,20 @@ describe('AuthService', () => {
 
     expect(service.userName()).toBe('Admin User');
     expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
+  });
+
+  it('changePassword POSTs the three fields and keeps the session', () => {
+    const before = signIn();
+    const service = setup();
+    const body = { currentPassword: 'P@ssw0rd!', newPassword: 'N3wPassw0rd', confirmNewPassword: 'N3wPassw0rd' };
+
+    service.changePassword(body).subscribe();
+    const req = http.expectOne(CHANGE_PASSWORD_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
+    http.verify();
   });
 });

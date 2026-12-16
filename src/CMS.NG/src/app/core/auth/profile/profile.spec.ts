@@ -78,7 +78,8 @@ describe('Profile', () => {
 
     expect(el.querySelector('[data-testid="userId"]')?.textContent?.trim()).toBe('admin@example.com');
     expect(el.querySelector('#userId')).toBeNull();
-    expect(el.querySelectorAll('input').length).toBe(1); // only UserName is editable
+    // only UserName is editable in the profile form (the password inputs live in app-change-password)
+    expect(userNameInput().closest('form')!.querySelectorAll('input').length).toBe(1);
   });
 
   it('shows the UserName in an editable input', () => {
@@ -189,5 +190,22 @@ describe('Profile', () => {
 
     expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error', summary: '讀取失敗' }));
     expect(fixture.nativeElement.querySelector('#userName')).toBeNull();
+  });
+
+  it('shows the Change Password form (separate from the UserName form) once the profile loads', () => {
+    create();
+
+    expect(el.querySelector('app-change-password')).not.toBeNull();
+    expect(el.querySelectorAll('form').length).toBe(2);
+    expect(el.querySelector('#currentPassword')?.closest('form')).not.toBe(userNameInput().closest('form'));
+  });
+
+  it('hides the Change Password form when the profile fails to load', () => {
+    fixture = TestBed.createComponent(Profile);
+    fixture.detectChanges();
+    http.expectOne(PROFILE_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-change-password')).toBeNull();
   });
 });

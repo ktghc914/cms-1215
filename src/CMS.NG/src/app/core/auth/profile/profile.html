@@ -50,3 +50,8 @@
     </section>
   }
 </form>
+
+@if (profile()) {
+  <!-- Its own form (forms can't nest), so profile Save / Reset and password change stay independent. -->
+  <app-change-password />
+}

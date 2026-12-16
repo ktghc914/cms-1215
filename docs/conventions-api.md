@@ -63,3 +63,8 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
   `ProfileUpdateRequest { userName }` — no UserId / roles property, so those JSON fields are ignored; UserName is
   required (whitespace = empty), trimmed, max 200 after trimming. Returns `{ userId, userName, roleIds }` (200; 404 if the user is gone).
   The token is not reissued, so its `name` claim stays stale until the next login (the UI uses the stored profile).
+- **Change password:** `POST /api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }` for the
+  token's `sub`. Order: complexity (`Security/PasswordPolicy`: ≥ 8 chars and 3 of 4 classes upper / lower / digit /
+  ASCII-punctuation symbol) → new == confirm (ordinal) → one `UPDATE … WHERE PasswordHash = @CurrentHash` that sets the
+  new hash + `PasswordUpdatedTime` (local now via `TimeProvider`). 204 on success; every failure is a **400** (never 401,
+  which would sign the UI out) whose `title` and `errors[field]` carry the bilingual reason. Passwords are not trimmed.

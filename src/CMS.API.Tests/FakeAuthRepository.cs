@@ -14,7 +14,8 @@ public class FakeAuthRepository : IAuthRepository
         public string UserId { get; } = userId;
         public string UserName { get; set; } = userName;
         public bool IsActive { get; } = isActive;
-        public string PasswordHash { get; } = passwordHash;
+        public string PasswordHash { get; set; } = passwordHash;
+        public DateTime? PasswordUpdatedTime { get; set; }
         public string[] RoleIds { get; } = roleIds;
     }
 
@@ -42,6 +43,23 @@ public class FakeAuthRepository : IAuthRepository
         if (row is not null) row.UserName = userName;
         return Task.FromResult(row is not null);
     }
+
+    public Task<bool> ChangePasswordAsync(string userId, string currentPasswordHash, string newPasswordHash, DateTime updatedTime)
+    {
+        var row = Find(userId);
+        if (row is null || !string.Equals(row.PasswordHash, currentPasswordHash, StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(false);
+
+        row.PasswordHash = newPasswordHash;
+        row.PasswordUpdatedTime = updatedTime;
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Test helper: the stored PasswordHash, or null when the user doesn't exist.</summary>
+    public string? PasswordHashOf(string userId) => Find(userId)?.PasswordHash;
+
+    /// <summary>Test helper: the stored PasswordUpdatedTime (null until the first change).</summary>
+    public DateTime? PasswordUpdatedTimeOf(string userId) => Find(userId)?.PasswordUpdatedTime;
 
     /// <summary>Test helper: the stored UserName, or null when the user doesn't exist.</summary>
     public string? UserNameOf(string userId) => Find(userId)?.UserName;
