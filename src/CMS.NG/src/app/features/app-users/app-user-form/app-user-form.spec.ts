@@ -1,11 +1,13 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 
+import { signIn } from '../../../core/auth/testing';
 import { LookupService } from '../../../core/lookup.service';
 import { AppUserService } from '../app-user.service';
 import { ROLES, USERS } from '../testing';
@@ -17,6 +19,7 @@ describe('AppUserForm', () => {
   let service: jasmine.SpyObj<AppUserService>;
   let router: Router;
   let messages: MessageService;
+  let confirmation: ConfirmationService;
 
   function create(id?: string): void {
     fixture = TestBed.createComponent(AppUserForm);
@@ -30,18 +33,22 @@ describe('AppUserForm', () => {
   }
 
   beforeEach(async () => {
-    service = jasmine.createSpyObj<AppUserService>('AppUserService', ['getById', 'create', 'update']);
+    service = jasmine.createSpyObj<AppUserService>('AppUserService', ['getById', 'create', 'update', 'resetPassword']);
     service.getById.and.returnValue(of(USERS[0]));
     service.create.and.returnValue(of(USERS[0]));
     service.update.and.returnValue(of(undefined));
+    service.resetPassword.and.returnValue(of(undefined));
 
     await TestBed.configureTestingModule({
       imports: [AppUserForm],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideNoopAnimations(),
         providePrimeNG(),
         MessageService,
+        ConfirmationService,
         { provide: AppUserService, useValue: service },
         { provide: LookupService, useValue: { appRoles: () => of(ROLES) } },
       ],
@@ -49,8 +56,11 @@ describe('AppUserForm', () => {
 
     router = TestBed.inject(Router);
     messages = TestBed.inject(MessageService);
+    confirmation = TestBed.inject(ConfirmationService);
     spyOn(router, 'navigate').and.resolveTo(true);
   });
+
+  afterEach(() => sessionStorage.clear());
 
   it('has no password control or input', () => {
     create();
@@ -185,6 +195,110 @@ describe('AppUserForm', () => {
       component.cancel();
 
       expect(router.navigate).toHaveBeenCalledWith(['/app-users', 'helen@example.com']);
+    });
+  });
+
+  describe('reset password to default', () => {
+    // signIn() must run before create(), which instantiates AuthService.
+    function resetButton(): HTMLButtonElement | null {
+      return el().querySelector('[data-testid=resetPasswordButton] button');
+    }
+
+    function acceptConfirm(): { message: string } {
+      const captured = { message: '' };
+      spyOn(confirmation, 'confirm').and.callFake((c: Confirmation) => {
+        captured.message = c.message ?? '';
+        c.accept?.();
+        return confirmation;
+      });
+      return captured;
+    }
+
+    it('shows the button to an Admin in edit mode', () => {
+      signIn({ role: ['Admin', 'User'] });
+      create('helen@example.com');
+
+      expect(resetButton()).not.toBeNull();
+      expect(resetButton()?.textContent).toContain('Reset Password to Default');
+      expect(resetButton()?.type).toBe('button'); // never submits the form
+    });
+
+    it('hides the button from a non-Admin', () => {
+      signIn({ role: 'User' });
+      create('helen@example.com');
+
+      expect(component.isAdmin()).toBeFalse();
+      expect(resetButton()).toBeNull();
+    });
+
+    it('hides the button from a user with no roles', () => {
+      signIn();
+      create('helen@example.com');
+
+      expect(resetButton()).toBeNull();
+    });
+
+    it('hides the button in add mode, even for an Admin', () => {
+      signIn({ role: 'Admin' });
+      create();
+
+      expect(resetButton()).toBeNull();
+    });
+
+    it('confirms naming the user, then sends only the UserId and shows success', () => {
+      signIn({ role: 'Admin' });
+      create('helen@example.com');
+      const confirm = acceptConfirm();
+      const add = spyOn(messages, 'add');
+
+      resetButton()!.click();
+
+      expect(confirm.message).toContain('Helen（helen@example.com）');
+      expect(service.resetPassword).toHaveBeenCalledOnceWith('helen@example.com');
+      expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));
+      expect(service.update).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the confirmation is rejected', () => {
+      signIn({ role: 'Admin' });
+      create('helen@example.com');
+      spyOn(confirmation, 'confirm').and.callFake((c: Confirmation) => {
+        c.reject?.();
+        return confirmation;
+      });
+
+      component.confirmResetPassword();
+
+      expect(service.resetPassword).not.toHaveBeenCalled();
+    });
+
+    it('shows the API error (e.g. 403) when the reset fails', () => {
+      signIn({ role: 'Admin' });
+      create('helen@example.com');
+      acceptConfirm();
+      service.resetPassword.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 403, statusText: 'Forbidden' })),
+      );
+      const add = spyOn(messages, 'add');
+
+      component.confirmResetPassword();
+
+      expect(add).toHaveBeenCalledWith(
+        jasmine.objectContaining({ severity: 'error', summary: '重設密碼失敗', detail: '403 Forbidden' }),
+      );
+      expect(component.resetting()).toBeFalse();
+    });
+
+    it('does not open the confirmation for a non-Admin even if called directly', () => {
+      signIn({ role: 'User' });
+      create('helen@example.com');
+      const confirm = spyOn(confirmation, 'confirm');
+
+      component.confirmResetPassword();
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(service.resetPassword).not.toHaveBeenCalled();
     });
   });
 });

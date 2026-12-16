@@ -1,13 +1,14 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { httpErrorMessage } from '../../../core/http-error';
 import { LookupService, appRoleLabel } from '../../../core/lookup.service';
 import { AppRoleLookup, AppUser, AppUserRequest } from '../app-user.model';
@@ -28,6 +29,8 @@ export class AppUserForm implements OnInit {
   private readonly lookups = inject(LookupService);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
+  private readonly confirm = inject(ConfirmationService);
+  private readonly auth = inject(AuthService);
 
   /** Route param `:id` (UserId); undefined on /app-users/new. */
   readonly id = input<string>();
@@ -35,6 +38,9 @@ export class AppUserForm implements OnInit {
   readonly isEdit = computed(() => !!this.id());
   readonly roles = signal<AppRoleLookup[]>([]);
   readonly saving = signal(false);
+  readonly resetting = signal(false);
+  /** Hides the reset-password button for non-Admins; the API returns 403 to them regardless. */
+  readonly isAdmin = this.auth.isAdmin;
   private pkid = 0;
 
   // No password control: the server assigns the default password on create.
@@ -107,6 +113,36 @@ export class AppUserForm implements OnInit {
       error: (err) => {
         this.saving.set(false);
         this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+      },
+    });
+  }
+
+  /** Admin only (the API enforces it too): confirm, then reset the edited user's password to the default. */
+  confirmResetPassword(): void {
+    const userId = this.id();
+    if (!userId || !this.isAdmin()) return;
+    const userName = this.form.controls.userName.value.trim();
+
+    this.confirm.confirm({
+      header: '重設密碼',
+      message: `確定要將使用者「${userName ? `${userName}（${userId}）` : userId}」的密碼重設為系統預設密碼嗎？`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonProps: { label: '重設', severity: 'danger' },
+      rejectButtonProps: { label: '取消', severity: 'secondary', outlined: true },
+      accept: () => this.resetPassword(userId),
+    });
+  }
+
+  private resetPassword(userId: string): void {
+    this.resetting.set(true);
+    this.service.resetPassword(userId).subscribe({
+      next: () => {
+        this.resetting.set(false);
+        this.messages.add({ severity: 'success', summary: '已重設為預設密碼', detail: userId });
+      },
+      error: (err) => {
+        this.resetting.set(false);
+        this.messages.add({ severity: 'error', summary: '重設密碼失敗', detail: httpErrorMessage(err) });
       },
     });
   }

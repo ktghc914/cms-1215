@@ -23,4 +23,10 @@ public interface IAuthRepository
     /// nothing changes otherwise). False when the current password is wrong or the UserId doesn't exist.
     /// </summary>
     Task<bool> ChangePasswordAsync(string userId, string currentPasswordHash, string newPasswordHash, DateTime updatedTime);
+
+    /// <summary>
+    /// Admin reset: sets PasswordHash = <paramref name="newPasswordHash"/> and PasswordUpdatedTime =
+    /// <paramref name="updatedTime"/> without checking the current password. False when the UserId doesn't exist.
+    /// </summary>
+    Task<bool> ResetPasswordAsync(string userId, string newPasswordHash, DateTime updatedTime);
 }

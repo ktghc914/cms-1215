@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CMS.API.Controllers;
 
 /// <summary>
-/// Login (the only anonymous action in the API) and the signed-in user's own profile.
+/// Login (the only anonymous action in the API), the signed-in user's own profile, and the Admin-only password reset.
 /// Every other endpoint requires a Bearer token (see Program.cs).
 /// </summary>
 [ApiController]
@@ -110,6 +110,35 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
 
         return changed ? NoContent() : PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
     }
+
+    /// <summary>
+    /// Admin only: resets another user's password to SysConfig appConfig.defaultPassword (read per request).
+    /// Sets PasswordHash = SHA-256(default) and PasswordUpdatedTime = local now. 204 on success, 404 when the
+    /// UserId doesn't exist, 403 for a non-Admin caller. Neither the password nor the hash is returned.
+    /// </summary>
+    [HttpPost("reset-password")]
+    [Authorize(Roles = AdminRole)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
+        if (string.IsNullOrEmpty(defaultPassword))
+            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        var reset = await repository.ResetPasswordAsync(
+            request.UserId,
+            PasswordHasher.Sha256Hex(defaultPassword),
+            clock.GetLocalNow().DateTime);   // local `datetime`, same as change-password
+
+        return reset ? NoContent() : NotFound();
+    }
+
+    /// <summary>The role (JWT <c>role</c> claim) allowed to reset other users' passwords.</summary>
+    public const string AdminRole = "Admin";
 
     public const string ConfirmMismatchMessage = "新密碼與確認新密碼不一致 (New password and confirmation do not match.)";
     public const string CurrentPasswordWrongMessage = "目前密碼不正確 (Current password is incorrect.)";

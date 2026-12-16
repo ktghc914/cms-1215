@@ -57,3 +57,13 @@ Content-Type: application/json
   "newPassword": "N3wPassw0rd!",
   "confirmNewPassword": "N3wPassw0rd!"
 }
+
+### Reset a user's password to the SysConfig default (Admin role only; 403 otherwise)
+# 204 on success, 404 when the UserId doesn't exist. No password or hash is sent or returned.
+POST {{host}}/api/Auth/reset-password
+Authorization: Bearer <paste an Admin accessToken here>
+Content-Type: application/json
+
+{
+  "userId": "user@example.com"
+}

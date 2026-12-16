@@ -51,3 +51,6 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
   current / new / confirm as `type="password"` inputs, untrimmed. Client rules in `core/auth/password-policy.ts`
   mirror the API's `PasswordPolicy` (keep them in sync). A 400 with `errors.CurrentPassword` flags that field;
   the toast shows the API `title`. Success clears the form; the session and token are kept.
+- **Reset password to default** (AppUser edit form, Admin only): button shown when `isEdit() && auth.isAdmin()`;
+  `ConfirmationService` first, then `AppUserService.resetPassword(userId)` POSTs `{ userId }` only. Hiding the button
+  is cosmetic — the API enforces the Admin role (403).

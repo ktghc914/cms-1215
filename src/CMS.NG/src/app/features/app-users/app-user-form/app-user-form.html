@@ -43,6 +43,21 @@
         <i class="pi pi-info-circle"></i> 新使用者將使用系統預設密碼。
       </p>
     }
+
+    @if (isEdit() && isAdmin()) {
+      <div class="reset-password">
+        <p-button
+          label="重設為預設密碼 Reset Password to Default"
+          icon="pi pi-key"
+          severity="danger"
+          [outlined]="true"
+          type="button"
+          [loading]="resetting()"
+          (onClick)="confirmResetPassword()"
+          data-testid="resetPasswordButton"
+        />
+      </div>
+    }
   </section>
 
   <section class="card">

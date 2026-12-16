@@ -75,6 +75,20 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         return rows > 0;
     }
 
+    public async Task<bool> ResetPasswordAsync(string userId, string newPasswordHash, DateTime updatedTime)
+    {
+        using var conn = db.CreateConnection();
+        // Exact UserId match (BIN2), like every other AppUser write here: never touches a near-duplicate key.
+        var rows = await conn.ExecuteAsync("""
+            UPDATE dbo.AppUser
+            SET PasswordHash = @NewPasswordHash,
+                PasswordUpdatedTime = @UpdatedTime
+            WHERE UserId = @UserId
+              AND UserId = @UserId COLLATE Latin1_General_BIN2
+            """, new { UserId = userId, NewPasswordHash = newPasswordHash, UpdatedTime = updatedTime });
+        return rows > 0;
+    }
+
     private static async Task<List<string>> GetRoleIdsAsync(IDbConnection conn, string userId) =>
         (await conn.QueryAsync<string>(
             "SELECT RoleId FROM dbo.AppUserRole WHERE UserId = @UserId ORDER BY RoleId",

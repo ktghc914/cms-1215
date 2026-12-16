@@ -68,3 +68,6 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
   ASCII-punctuation symbol) → new == confirm (ordinal) → one `UPDATE … WHERE PasswordHash = @CurrentHash` that sets the
   new hash + `PasswordUpdatedTime` (local now via `TimeProvider`). 204 on success; every failure is a **400** (never 401,
   which would sign the UI out) whose `title` and `errors[field]` carry the bilingual reason. Passwords are not trimmed.
+- **Reset password (Admin):** `POST /api/Auth/reset-password` `{ userId }`, `[Authorize(Roles = "Admin")]` on the action
+  (non-Admin → **403**, no token → 401). Reads `defaultPassword` from SysConfig per request (missing → 500), one
+  `UPDATE` sets `SHA256(default)` + `PasswordUpdatedTime` (local now) for the exact UserId (BIN2). 204 / 404; no body.

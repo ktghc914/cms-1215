@@ -83,6 +83,15 @@ describe('AppUserService', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('resetPassword() POSTs only the UserId to /Auth/reset-password', () => {
+    service.resetPassword('x/y@example.com').subscribe();
+
+    const req = http.expectOne(`${environment.apiBaseUrl}/Auth/reset-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ userId: 'x/y@example.com' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('LookupService.appRoles() GETs /lookups/appRoles', () => {
     TestBed.inject(LookupService)
       .appRoles()

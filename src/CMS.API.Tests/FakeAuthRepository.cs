@@ -55,6 +55,16 @@ public class FakeAuthRepository : IAuthRepository
         return Task.FromResult(true);
     }
 
+    public Task<bool> ResetPasswordAsync(string userId, string newPasswordHash, DateTime updatedTime)
+    {
+        var row = Find(userId);
+        if (row is null) return Task.FromResult(false);
+
+        row.PasswordHash = newPasswordHash;
+        row.PasswordUpdatedTime = updatedTime;
+        return Task.FromResult(true);
+    }
+
     /// <summary>Test helper: the stored PasswordHash, or null when the user doesn't exist.</summary>
     public string? PasswordHashOf(string userId) => Find(userId)?.PasswordHash;
 
