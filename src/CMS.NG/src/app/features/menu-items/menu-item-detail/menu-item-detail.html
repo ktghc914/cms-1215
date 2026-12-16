@@ -1,0 +1,77 @@
+<div class="page-header">
+  <h1 class="title">檢視選單項目</h1>
+  @if (item(); as record) {
+    <app-row-audit-badge tableName="MenuItem" [pkid]="record.pkid" />
+  }
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/menu-items" />
+    @if (item(); as i) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/menu-items', i.menuItemId, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (item(); as i) {
+  <section class="card">
+    <h2>選單項目資料</h2>
+    <dl>
+      <div class="view-field">
+        <dt>項目代碼</dt>
+        <dd data-testid="menuItemId">{{ i.menuItemId }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>群組</dt>
+        <dd data-testid="group">{{ i.menuGroupLabelZh }} {{ i.menuGroupLabelEn }}（{{ i.menuGroupId }}）</dd>
+      </div>
+      <div class="view-field">
+        <dt>中文名稱</dt>
+        <dd>{{ i.labelZh }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>英文名稱</dt>
+        <dd>{{ i.labelEn }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>路徑</dt>
+        <dd data-testid="route"><code>{{ i.route }}</code></dd>
+      </div>
+      <div class="view-field">
+        <dt>圖示</dt>
+        <dd data-testid="icon">
+          @if (i.icon) {
+            <i [class]="i.icon"></i> {{ i.icon }}
+          } @else {
+            —
+          }
+        </dd>
+      </div>
+      <div class="view-field">
+        <dt>排序</dt>
+        <dd>{{ i.sortOrder }}</dd>
+      </div>
+      <div class="view-field">
+        <dt>狀態</dt>
+        <dd data-testid="isActive">
+          <p-tag [value]="i.isActive ? '啟用' : '停用'" [severity]="i.isActive ? 'success' : 'secondary'" />
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>授權角色（{{ i.roles.length }}）</h2>
+    @if (i.roles.length) {
+      <div class="chips">
+        @for (r of i.roles; track r.roleId) {
+          <a class="chip-link" [routerLink]="['/app-roles', r.roleId]" [attr.data-testid]="'role-' + r.roleId">
+            <p-chip [label]="roleLabel(r)" icon="pi pi-id-card" />
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="muted">尚未授權任何角色（Admin 可看到所有項目）</p>
+    }
+  </section>
+} @else if (loading()) {
+  <section class="card"><p class="muted">載入中…</p></section>
+}

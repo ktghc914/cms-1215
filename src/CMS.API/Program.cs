@@ -25,6 +25,7 @@ builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<IFeaturedPromoItemRepository, FeaturedPromoItemRepository>();
 builder.Services.AddScoped<ILookupRepository, LookupRepository>();
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
+builder.Services.AddScoped<IMenuItemRepository, MenuItemRepository>();
 builder.Services.AddScoped<IMenuAuthorizationRepository, MenuAuthorizationRepository>();
 
 // Row audit: repositories call IRowAuditWriter after Insert / Update / Delete; UserName comes from the request's JWT.

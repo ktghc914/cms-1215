@@ -23,6 +23,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
     public FakeRowAuditRepository RowAudits { get; } = new();
     public FakeMenuRepository Menus { get; } = new();
+    public FakeMenuItemRepository MenuItems { get; }
     public FakeMenuAuthorizationRepository MenuAuthorization { get; }
 
     public CmsApiFactory()
@@ -30,6 +31,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
         // AppRole and menu authorization share the menu fake's grants (MenuItemCount, delete, /api/menu/mine).
         AppRoles = new FakeAppRoleRepository(Menus);
         MenuAuthorization = new FakeMenuAuthorizationRepository(AppRoles, Menus);
+        MenuItems = new FakeMenuItemRepository(Menus);
     }
 
     /// <summary>The user every <see cref="WebApplicationFactory{T}.CreateClient()"/> client is signed in as.</summary>
@@ -98,6 +100,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IMenuRepository>();
             services.AddSingleton<IMenuRepository>(Menus);
 
+            services.RemoveAll<IMenuItemRepository>();
+            services.AddSingleton<IMenuItemRepository>(MenuItems);
+
             services.RemoveAll<IMenuAuthorizationRepository>();
             services.AddSingleton<IMenuAuthorizationRepository>(MenuAuthorization);
 
@@ -144,5 +149,8 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
         public Task<PromotionLookup?> GetPromotionByCodeAsync(string promoCode) =>
             Task.FromResult(FakeFeaturedPromoItemRepository.PromotionByCode(promoCode));
+
+        public Task<IEnumerable<MenuGroupLookup>> GetMenuGroupsAsync() =>
+            Task.FromResult<IEnumerable<MenuGroupLookup>>(FakeMenuItemRepository.Groups);
     }
 }

@@ -11,6 +11,7 @@ import {
   PromotionLookup,
   TrainingCenterLookup,
 } from '../features/featured-promo-items/featured-promo-item.model';
+import { MenuGroupLookup } from '../features/menu-items/menu-item.model';
 import { PartnerLookup } from '../features/partners/partner.model';
 import { PublishStatusLookup } from '../features/publish-statuses/publish-status.model';
 
@@ -74,6 +75,11 @@ export class LookupService {
     return this.http.get<PromotionLookup>(`${this.baseUrl}/promotions/byCode`, {
       params: new HttpParams().set('code', code),
     });
+  }
+
+  /** For the MenuItem group filter / select; ordered by SortOrder. */
+  menuGroups(): Observable<MenuGroupLookup[]> {
+    return this.http.get<MenuGroupLookup[]>(`${this.baseUrl}/menuGroups`);
   }
 }
 

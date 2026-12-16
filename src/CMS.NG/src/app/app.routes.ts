@@ -186,6 +186,34 @@ const appRoutes: Routes = [
         (m) => m.FeaturedPromoItemList,
       ),
   },
+  // #5 選單項目 MenuItem (Admin-only API)
+  {
+    path: 'menu-items',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-list/menu-item-list').then((m) => m.MenuItemList),
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-form/menu-item-form').then((m) => m.MenuItemForm),
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-detail/menu-item-detail').then(
+            (m) => m.MenuItemDetail,
+          ),
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-form/menu-item-form').then((m) => m.MenuItemForm),
+      },
+    ],
+  },
   {
     // 選單權限 (#6): one page, the role is picked on the page itself.
     path: 'menu-authorization',

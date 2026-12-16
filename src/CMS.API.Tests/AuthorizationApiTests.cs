@@ -46,6 +46,7 @@ public class AuthorizationApiTests : IDisposable
         "POST /api/featuredPromoItems/query",
         "/api/lookups/appRoles",
         "/api/menu/mine",
+        "/api/menuItems",
         "/api/menuAuthorization/User",
     ];
 
