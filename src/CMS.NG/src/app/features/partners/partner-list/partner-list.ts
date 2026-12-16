@@ -8,7 +8,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TableModule, TablePageEvent } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { Partner, PartnerQuery } from '../partner.model';
 import { PartnerService } from '../partner.service';
 
@@ -83,7 +83,7 @@ export class PartnerList implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '查詢失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '查詢失敗', err);
       },
     });
   }
@@ -130,7 +130,7 @@ export class PartnerList implements OnInit {
         this.search(false);
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '刪除失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '刪除失敗', err),
     });
   }
 }

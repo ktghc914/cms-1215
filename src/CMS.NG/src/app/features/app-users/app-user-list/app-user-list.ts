@@ -13,7 +13,7 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { parseIsoDate, toIsoDate } from '../../../core/date.util';
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService, appRoleLabel } from '../../../core/lookup.service';
 import { AppRoleLookup, AppUser, AppUserQuery } from '../app-user.model';
 import { AppUserService } from '../app-user.service';
@@ -136,7 +136,7 @@ export class AppUserList implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '查詢失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '查詢失敗', err);
       },
     });
   }
@@ -181,7 +181,7 @@ export class AppUserList implements OnInit {
         this.search(false);
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '刪除失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '刪除失敗', err),
     });
   }
 

@@ -5,7 +5,7 @@ import { TabsModule } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { addDays, parseIsoDate, startOfWeek, toIsoDate, today } from '../../../core/date.util';
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
 import { FeaturedPromoItemForm } from '../featured-promo-item-form/featured-promo-item-form';
 import {
@@ -129,7 +129,7 @@ export class FeaturedPromoItemList implements OnInit {
         this.search();
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '讀取上課地點失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '讀取上課地點失敗', err),
     });
   }
 
@@ -150,7 +150,7 @@ export class FeaturedPromoItemList implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '查詢失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '查詢失敗', err);
       },
     });
   }
@@ -224,7 +224,7 @@ export class FeaturedPromoItemList implements OnInit {
       },
       error: (err) => {
         this.moving.set(false);
-        this.messages.add({ severity: 'error', summary: '移動失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '移動失敗', err);
         this.search();
       },
     });
@@ -259,7 +259,7 @@ export class FeaturedPromoItemList implements OnInit {
         this.search();
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '刪除失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '刪除失敗', err),
     });
   }
 

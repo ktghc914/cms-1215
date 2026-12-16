@@ -8,7 +8,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService, appUserLabel } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppRole, AppRoleRequest, AppUserLookup } from '../app-role.model';
@@ -72,7 +72,7 @@ export class AppRoleForm implements OnInit {
         if (role) this.patch(role);
       },
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         if (id) this.router.navigate(['/app-roles']);
       },
     });
@@ -111,7 +111,7 @@ export class AppRoleForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

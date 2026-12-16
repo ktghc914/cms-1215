@@ -5,7 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 import { InputTextModule } from 'primeng/inputtext';
 
-import { httpErrorMessage } from '../../http-error';
+import { toastHttpError } from '../../http-error';
 import { AuthService, UserProfile } from '../auth.service';
 import { ChangePassword } from '../change-password/change-password';
 
@@ -35,7 +35,7 @@ export class Profile implements OnInit {
     this.auth.getProfile().subscribe({
       next: (p) => this.load(p),
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '讀取失敗', err),
     });
   }
 
@@ -62,7 +62,7 @@ export class Profile implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

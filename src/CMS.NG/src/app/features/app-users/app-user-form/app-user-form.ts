@@ -9,7 +9,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService, appRoleLabel } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppRoleLookup, AppUser, AppUserRequest } from '../app-user.model';
@@ -81,7 +81,7 @@ export class AppUserForm implements OnInit {
         if (user) this.patch(user);
       },
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         if (id) this.router.navigate(['/app-users']);
       },
     });
@@ -122,7 +122,7 @@ export class AppUserForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }
@@ -152,7 +152,7 @@ export class AppUserForm implements OnInit {
       },
       error: (err) => {
         this.resetting.set(false);
-        this.messages.add({ severity: 'error', summary: '重設密碼失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '重設密碼失敗', err);
       },
     });
   }

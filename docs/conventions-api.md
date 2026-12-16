@@ -32,6 +32,9 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - `/api/{camelPlural}` (e.g. `/api/appRoles`), `POST .../query` for filtered search, `PUT` with the key in the body.
 - Every FK / n-n target gets `GET /api/lookups/{camelPlural}` returning a slim `{ pkid, label }[]` (only the lookup is needed, not full CRUD).
 - 201 + Location on create, 409 on duplicate key or delete-while-referenced, 204 on update/delete, 404 when missing, 400 from `[ApiController]` validation.
+- **Unhandled exceptions:** `Errors/UnhandledExceptionHandler` (`app.UseExceptionHandler`, outermost) logs the full exception and returns one
+  500 ProblemDetails `{ status, title: GenericTitle, traceId }` — never the message, stack trace or SQL. Don't catch-and-wrap in
+  controllers; deliberate errors stay explicit (`Problem(...)`, 400 / 404 / 409). Tests: `ExceptionHandlingApiTests`.
 - CORS allows any loopback origin. Connection string `ConnectionStrings:CMS` in `appsettings.json`.
 - `public partial class Program;` at the bottom of `Program.cs` is needed by the tests.
 

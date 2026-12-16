@@ -6,7 +6,9 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Standalone components, `inject()`, signals for async state; routes bound with `withComponentInputBinding()` (`id = input<string>()`).
 - No dev-server proxy: services build URLs from `environment.apiBaseUrl` (`@env/environment`). String keys go through `encodeURIComponent`.
 - Feature folder `features/{table-plural}/`: `{table}.model.ts`, `{table}.service.ts`, `testing.ts` (fixtures), `{table}-list|detail|form/`.
-- Lookups and label helpers in `core/lookup.service.ts`; API errors formatted with `httpErrorMessage()`; feedback via the global `p-toast`.
+- Lookups and label helpers in `core/lookup.service.ts`; feedback via the global `p-toast`.
+- **API errors:** page handlers call `toastHttpError(this.messages, '儲存失敗', err)` (`core/http-error.ts`). It skips 5xx, which
+  `authInterceptor` toasts once (系統錯誤 + the API's safe `title`); 0 / 4xx toast on the page (401 also signs out).
 - Shared styles (`.page-header`, `.card`, `.field`, `.view-field`, `.required`, `.count-link`) live in `src/styles.scss` — reuse them.
 - Lazy routes: `/{table-plural}`, `/new`, `/:id`, `/:id/edit` (`/new` before `/:id`). Sidebar: `navGroups` in `app.ts`.
 

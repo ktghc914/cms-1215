@@ -6,7 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { CourseGroup, CourseGroupRequest } from '../course-group.model';
 import { CourseGroupService } from '../course-group.service';
@@ -49,7 +49,7 @@ export class CourseGroupForm implements OnInit {
     this.service.getById(Number(id)).subscribe({
       next: (group) => this.form.patchValue({ description: group.description }),
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/course-groups']);
       },
     });
@@ -83,7 +83,7 @@ export class CourseGroupForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

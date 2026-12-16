@@ -3,9 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 
 import { environment } from '@env/environment';
-import { authInterceptor } from './auth.interceptor';
+import { SERVER_ERROR_FALLBACK } from '../http-error';
+import { SERVER_ERROR_SUMMARY, authInterceptor } from './auth.interceptor';
 import { AUTH_PROFILE_KEY, AuthService, LOGIN_URL } from './auth.service';
 import { signIn } from './testing';
 
@@ -17,6 +19,7 @@ describe('authInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let router: Router;
+  let toast: jasmine.Spy;
 
   beforeEach(() => sessionStorage.clear());
   afterEach(() => {
@@ -29,6 +32,7 @@ describe('authInterceptor', () => {
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        MessageService,
         provideRouter([
           { path: 'login', component: Blank },
           { path: 'courses/:id', component: Blank },
@@ -38,6 +42,7 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
+    toast = spyOn(TestBed.inject(MessageService), 'add');
   }
 
   it('attaches Authorization: Bearer <token> from session storage', () => {
@@ -123,5 +128,88 @@ describe('authInterceptor', () => {
     }
 
     expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(profile);
+  });
+
+  // ---- 5xx: one friendly toast with the API's safe message ----
+
+  const genericTitle = '發生未預期的錯誤 An unexpected error occurred.';
+
+  it('on 500 shows an error toast with the safe title from the response body and rethrows', () => {
+    signIn();
+    setup();
+
+    let failed: unknown;
+    http.get(api).subscribe({ error: (e) => (failed = e) });
+    backend.expectOne(api).flush(
+      { status: 500, title: genericTitle, traceId: '00-abc' },
+      { status: 500, statusText: 'Internal Server Error' },
+    );
+
+    expect(toast).toHaveBeenCalledOnceWith({
+      severity: 'error',
+      summary: SERVER_ERROR_SUMMARY,
+      detail: genericTitle,
+    });
+    expect((failed as { status: number }).status).toBe(500);
+    expect(sessionStorage.getItem(AUTH_PROFILE_KEY)).not.toBeNull();
+  });
+
+  it('a 5xx without a ProblemDetails body falls back to the generic message', () => {
+    signIn();
+    setup();
+
+    http.get(api).subscribe({ error: () => {} });
+    backend.expectOne(api).flush('<html>Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' });
+
+    expect(toast).toHaveBeenCalledOnceWith(jasmine.objectContaining({ detail: SERVER_ERROR_FALLBACK }));
+  });
+
+  it('a 500 from the login call also toasts (e.g. signing key not configured)', () => {
+    setup();
+
+    http.post(LOGIN_URL, {}).subscribe({ error: () => {} });
+    backend
+      .expectOne(LOGIN_URL)
+      .flush({ title: 'Token signing key is not configured.' }, { status: 500, statusText: 'x' });
+
+    expect(toast).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ detail: 'Token signing key is not configured.' }),
+    );
+  });
+
+  it('on 401 still redirects to /login and shows no toast', async () => {
+    signIn();
+    setup();
+    await router.navigateByUrl('/courses/7');
+
+    http.get(api).subscribe({ error: () => {} });
+    backend.expectOne(api).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await new Promise((r) => setTimeout(r));
+
+    expect(router.url).toBe('/login?returnUrl=%2Fcourses%2F7');
+    expect(sessionStorage.length).toBe(0);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('leaves 0 / 400 / 403 / 404 / 409 to the page (no toast, error passed through unchanged)', () => {
+    signIn();
+    setup();
+    const validation = {
+      status: 400,
+      title: 'One or more validation errors occurred.',
+      errors: { Description: ['required'] },
+    };
+
+    for (const status of [0, 400, 403, 404, 409]) {
+      let failed: { status: number; error: unknown } | undefined;
+      http.get(api).subscribe({ error: (e) => (failed = e) });
+      const body = status === 400 ? validation : null;
+      backend.expectOne(api).flush(body, { status, statusText: 'x' });
+
+      expect(failed!.status).toBe(status);
+      if (status === 400) expect(failed!.error).toEqual(validation);
+    }
+
+    expect(toast).not.toHaveBeenCalled();
   });
 });

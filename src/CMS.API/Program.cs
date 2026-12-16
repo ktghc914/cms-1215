@@ -1,5 +1,6 @@
 using CMS.API.Auditing;
 using CMS.API.Data;
+using CMS.API.Errors;
 using CMS.API.Repositories;
 using CMS.API.Security;
 using Dapper;
@@ -33,6 +34,9 @@ builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 builder.Services.AddCmsJwtBearer();
 builder.Services.AddAuthorization();
 
+// Unhandled exceptions -> logged + one generic 500 ProblemDetails (see UnhandledExceptionHandler).
+builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -58,6 +62,10 @@ builder.Services.AddCors(options => options.AddPolicy(LocalhostCors, policy => p
     .AllowAnyMethod()));
 
 var app = builder.Build();
+
+// Outermost, so it catches whatever any later middleware, controller or repository throws.
+// The empty fallback pipeline only satisfies UseExceptionHandler; UnhandledExceptionHandler always handles.
+app.UseExceptionHandler(_ => { });
 
 app.UseSwagger();
 app.UseSwaggerUI();   // served at /swagger

@@ -7,7 +7,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Partner, PartnerRequest } from '../partner.model';
 import { PartnerService } from '../partner.service';
@@ -65,7 +65,7 @@ export class PartnerForm implements OnInit {
     this.service.getById(Number(id)).subscribe({
       next: (partner) => this.patch(partner),
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/partners']);
       },
     });
@@ -106,7 +106,7 @@ export class PartnerForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

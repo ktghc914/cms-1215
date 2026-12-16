@@ -12,7 +12,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable, catchError, map, of } from 'rxjs';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import {
@@ -218,7 +218,7 @@ export class FeaturedPromoItemForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

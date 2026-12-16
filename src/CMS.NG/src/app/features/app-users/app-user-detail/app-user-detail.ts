@@ -6,7 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 import { TagModule } from 'primeng/tag';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { appRoleLabel } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { AppUser } from '../app-user.model';
@@ -38,7 +38,7 @@ export class AppUserDetail implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/app-users']);
       },
     });

@@ -185,10 +185,20 @@ describe('Profile', () => {
   it('reports a load error', () => {
     fixture = TestBed.createComponent(Profile);
     fixture.detectChanges();
-    http.expectOne(PROFILE_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(PROFILE_URL).flush(null, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
     expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error', summary: '讀取失敗' }));
+    expect(fixture.nativeElement.querySelector('#userName')).toBeNull();
+  });
+
+  it('leaves a 500 load error to the global toast (authInterceptor), not its own', () => {
+    fixture = TestBed.createComponent(Profile);
+    fixture.detectChanges();
+    http.expectOne(PROFILE_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(messages.add).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('#userName')).toBeNull();
   });
 

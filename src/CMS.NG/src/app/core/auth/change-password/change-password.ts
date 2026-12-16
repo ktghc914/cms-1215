@@ -5,7 +5,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
-import { httpErrorMessage } from '../../http-error';
+import { toastHttpError } from '../../http-error';
 import { AuthService } from '../auth.service';
 import {
   PASSWORD_COMPLEXITY_MESSAGE,
@@ -72,7 +72,7 @@ export class ChangePassword {
         if (err instanceof HttpErrorResponse && err.status === 400 && err.error?.errors?.CurrentPassword) {
           this.form.controls.currentPassword.setErrors({ incorrect: true });
         }
-        this.messages.add({ severity: 'error', summary: '變更密碼失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '變更密碼失敗', err);
       },
     });
   }

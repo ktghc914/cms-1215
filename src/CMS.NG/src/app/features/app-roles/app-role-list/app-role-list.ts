@@ -11,7 +11,7 @@ import { TableModule, TablePageEvent } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { SortEvent } from 'primeng/api';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService, appUserLabel } from '../../../core/lookup.service';
 import { AppRole, AppRoleQuery, AppUserLookup } from '../app-role.model';
 import { AppRoleService } from '../app-role.service';
@@ -113,7 +113,7 @@ export class AppRoleList implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '查詢失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '查詢失敗', err);
       },
     });
   }
@@ -157,7 +157,7 @@ export class AppRoleList implements OnInit {
         this.search(false);
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '刪除失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '刪除失敗', err),
     });
   }
 }

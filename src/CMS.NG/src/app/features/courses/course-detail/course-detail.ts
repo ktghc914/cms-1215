@@ -5,7 +5,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { QrCode } from '../../../core/qr-code/qr-code';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Course, LONG_TEXT_FIELDS, courseShowUrl } from '../course.model';
@@ -38,7 +38,7 @@ export class CourseDetail implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/courses']);
       },
     });

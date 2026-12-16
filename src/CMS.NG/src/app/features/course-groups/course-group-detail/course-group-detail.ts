@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { CourseGroup } from '../course-group.model';
 import { CourseGroupService } from '../course-group.service';
@@ -33,7 +33,7 @@ export class CourseGroupDetail implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/course-groups']);
       },
     });

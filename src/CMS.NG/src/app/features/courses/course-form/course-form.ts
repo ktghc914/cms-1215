@@ -20,7 +20,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { Observable, forkJoin, of } from 'rxjs';
 
 import { addYears, parseIsoDate, toIsoDate, today } from '../../../core/date.util';
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { Course, CourseRequest, LONG_TEXT_FIELDS, LongTextField } from '../course.model';
@@ -157,7 +157,7 @@ export class CourseForm implements OnInit {
         if (r.course) this.patch(r.course);
       },
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         if (id) this.router.navigate(['/courses']);
       },
     });
@@ -222,7 +222,7 @@ export class CourseForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

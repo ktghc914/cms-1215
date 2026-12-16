@@ -8,7 +8,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { PublishStatus, PublishStatusRequest } from '../publish-status.model';
 import { PublishStatusService } from '../publish-status.service';
@@ -61,7 +61,7 @@ export class PublishStatusForm implements OnInit {
     this.service.getById(Number(id)).subscribe({
       next: (status) => this.patch(status),
       error: (err) => {
-        this.messages.add({ severity: 'error', summary: '讀取失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '讀取失敗', err);
         this.router.navigate(['/publish-statuses']);
       },
     });
@@ -99,7 +99,7 @@ export class PublishStatusForm implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
       },
     });
   }

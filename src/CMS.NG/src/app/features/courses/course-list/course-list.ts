@@ -24,7 +24,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { EMPTY, Observable, Subject, catchError, concatMap, forkJoin, of, switchMap, tap } from 'rxjs';
 
 import { parseIsoDate, toIsoDate } from '../../../core/date.util';
-import { httpErrorMessage } from '../../../core/http-error';
+import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
 import { Course, CourseQuery } from '../course.model';
 import { CourseService } from '../course.service';
@@ -221,7 +221,7 @@ export class CourseList implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.messages.add({ severity: 'error', summary: '查詢失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '查詢失敗', err);
       },
     });
   }
@@ -269,7 +269,7 @@ export class CourseList implements OnInit {
         this.search(false);
       },
       error: (err) =>
-        this.messages.add({ severity: 'error', summary: '刪除失敗', detail: httpErrorMessage(err) }),
+        toastHttpError(this.messages, '刪除失敗', err),
     });
   }
 
@@ -378,7 +378,7 @@ export class CourseList implements OnInit {
       ),
       catchError((err) => {
         this.patchRow(s.pkid, s.previous);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: httpErrorMessage(err) });
+        toastHttpError(this.messages, '儲存失敗', err);
         return EMPTY;
       }),
     );
