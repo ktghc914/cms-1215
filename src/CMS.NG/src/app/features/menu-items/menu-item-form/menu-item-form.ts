@@ -14,6 +14,7 @@ import { LookupService } from '../../../core/lookup.service';
 import { MenuService } from '../../../core/menu/menu.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { IconPicker } from '../../../shared/icon-picker/icon-picker';
+import { notBlank } from '../../../shared/validators';
 import { MenuGroupLookup, MenuItem, MenuItemRequest, menuGroupLabel } from '../menu-item.model';
 import { MenuItemService } from '../menu-item.service';
 import { availableRoutes } from '../menu-routes';
@@ -66,10 +67,10 @@ export class MenuItemForm implements OnInit {
   );
 
   readonly form = this.fb.group({
-    menuItemId: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(50)]),
+    menuItemId: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(50)]),
     menuGroupId: this.fb.nonNullable.control('', [Validators.required]),
-    labelZh: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(100)]),
-    labelEn: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(100)]),
+    labelZh: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(100)]),
+    labelEn: this.fb.nonNullable.control('', [notBlank, Validators.maxLength(100)]),
     route: this.fb.nonNullable.control('', [
       Validators.required,
       Validators.maxLength(200),
