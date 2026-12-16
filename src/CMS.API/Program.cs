@@ -1,3 +1,4 @@
+using CMS.API.Auditing;
 using CMS.API.Data;
 using CMS.API.Repositories;
 using CMS.API.Security;
@@ -22,6 +23,11 @@ builder.Services.AddScoped<ICourseGroupRepository, CourseGroupRepository>();
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<IFeaturedPromoItemRepository, FeaturedPromoItemRepository>();
 builder.Services.AddScoped<ILookupRepository, LookupRepository>();
+
+// Row audit: repositories call IRowAuditWriter after Insert / Update / Delete; UserName comes from the request's JWT.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IRowAuditRepository, RowAuditRepository>();
+builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 
 // JWT bearer auth: every controller requires a signed-in user except AuthController ([AllowAnonymous]).
 builder.Services.AddCmsJwtBearer();
