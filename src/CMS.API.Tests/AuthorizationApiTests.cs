@@ -46,6 +46,7 @@ public class AuthorizationApiTests : IDisposable
         "POST /api/featuredPromoItems/query",
         "/api/lookups/appRoles",
         "/api/menu/mine",
+        "/api/menuAuthorization/User",
     ];
 
     // ---- 401 without a valid token ----

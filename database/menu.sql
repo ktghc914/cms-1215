@@ -106,3 +106,9 @@ FROM (VALUES
 WHERE EXISTS (SELECT 1 FROM dbo.AppRole r WHERE r.RoleId = v.RoleId)
   AND NOT EXISTS (SELECT 1 FROM dbo.MenuItemRole x WHERE x.RoleId = v.RoleId AND x.MenuItemId = v.MenuItemId);
 GO
+
+/****** Seed: 選單權限 MenuAuthorization (#6). Admin only: not granted to User. ******/
+INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, Route, Icon, SortOrder, IsActive)
+SELECT N'MenuAuthorization', N'Admin', N'選單權限', N'MenuAuthorization', N'/menu-authorization', N'pi pi-lock', 60, 1
+WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'MenuAuthorization');
+GO
