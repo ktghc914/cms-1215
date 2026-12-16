@@ -31,7 +31,7 @@ public class MenuItemsController(IMenuItemRepository repository, IMenuGroupRepos
     [HttpPost]
     public async Task<ActionResult<MenuItem>> Create([FromBody] MenuItemRequest request)
     {
-        Normalize(request);
+        request.Normalize();
         if (await repository.ExistsAsync(request.MenuItemId)) return DuplicateId(request.MenuItemId);
         if (await ValidateAsync(request, null) is { } problem) return problem;
 
@@ -45,7 +45,7 @@ public class MenuItemsController(IMenuItemRepository repository, IMenuGroupRepos
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] MenuItemRequest request)
     {
-        Normalize(request);
+        request.Normalize();
         if (await ValidateAsync(request, request.MenuItemId) is { } problem) return problem;
 
         var status = await repository.UpdateAsync(request);
@@ -104,15 +104,4 @@ public class MenuItemsController(IMenuItemRepository repository, IMenuGroupRepos
             Title = $"選單項目 {item.MenuItemId} 仍有 {item.GrantCount} 筆角色授權，請先移除授權再刪除。",
             Extensions = { ["grantCount"] = item.GrantCount },
         });
-
-    /// <summary>Strings are stored trimmed; an empty icon is stored as null.</summary>
-    private static void Normalize(MenuItemRequest request)
-    {
-        request.MenuItemId = request.MenuItemId.Trim();
-        request.MenuGroupId = request.MenuGroupId.Trim();
-        request.LabelZh = request.LabelZh.Trim();
-        request.LabelEn = request.LabelEn.Trim();
-        request.Route = request.Route.Trim();
-        request.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
-    }
 }

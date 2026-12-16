@@ -30,11 +30,7 @@ public class MenuAuthorizationController(IMenuAuthorizationRepository repository
         var auth = await repository.GetAsync(roleId);
         if (auth is null) return NotFound();
 
-        // Map to the stored ids (SQL Server compares case-insensitively) and reject unknown ones.
-        var known = auth.Groups.SelectMany(g => g.Items).Select(i => i.MenuItemId)
-            .ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
-        var requested = request.MenuItemIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).ToList();
-        var unknown = requested.Where(id => !known.ContainsKey(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var itemIds = auth.ResolveItemIds(request.MenuItemIds, out var unknown);
         if (unknown.Count > 0)
         {
             ModelState.AddModelError(nameof(MenuAuthorizationRequest.MenuItemIds),
@@ -42,7 +38,6 @@ public class MenuAuthorizationController(IMenuAuthorizationRepository repository
             return ValidationProblem();
         }
 
-        var itemIds = requested.Select(id => known[id]).Distinct(StringComparer.Ordinal).ToList();
         return await repository.ReplaceAsync(auth.RoleId, itemIds) ? NoContent() : NotFound();
     }
 

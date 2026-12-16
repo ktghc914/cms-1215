@@ -17,7 +17,7 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
     ];
 
     /// <summary>(MenuGroupId, item) pairs. Tests may add to it, e.g. an inactive item.</summary>
-    public List<(string GroupId, MenuGroupItem Item)> Items { get; } =
+    public List<(string GroupId, MenuItemSummary Item)> Items { get; } =
     [
         ("Home", Item("FeaturedPromoItem", "上稿作業", "/featured-promo-items", "pi pi-megaphone", 10)),
         ("Admin", Item("AppUser", "使用者", "/app-users", "pi pi-users", 10)),
@@ -30,7 +30,7 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
 
     private readonly object _lock = new();
 
-    public static MenuGroupItem Item(string id, string labelZh, string route, string icon, int sortOrder, bool isActive = true) =>
+    public static MenuItemSummary Item(string id, string labelZh, string route, string icon, int sortOrder, bool isActive = true) =>
         new() { MenuItemId = id, LabelZh = labelZh, LabelEn = id, Route = route, Icon = icon, SortOrder = sortOrder, IsActive = isActive };
 
     public Task<IEnumerable<MenuGroup>> GetAllAsync()

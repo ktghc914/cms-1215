@@ -73,7 +73,7 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
             """, request, tx);
 
         var created = (await GetByIdAsync(conn, tx, request.MenuGroupId))!;
-        await audit.LogInsertAsync(TableName, created, tx);
+        await audit.LogInsertAsync(TableName, (await SnapshotAsync(conn, tx, request.MenuGroupId))!, tx);
 
         tx.Commit();
         return created;
@@ -147,7 +147,7 @@ public class MenuGroupRepository(IDbConnectionFactory db, IRowAuditWriter audit)
         if (group is null) return null;
 
         // child list: separate query on the same connection
-        group.Items = (await conn.QueryAsync<MenuGroupItem>("""
+        group.Items = (await conn.QueryAsync<MenuItemSummary>("""
             SELECT i.MenuItemId, i.LabelZh, i.LabelEn, i.Route, i.Icon, i.SortOrder, i.IsActive
             FROM dbo.MenuItem i
             WHERE i.MenuGroupId = @menuGroupId
