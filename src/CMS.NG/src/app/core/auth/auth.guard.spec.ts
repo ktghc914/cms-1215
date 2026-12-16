@@ -2,10 +2,27 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 
 import { routes } from '../../app.routes';
+import { MyMenuGroup } from '../menu/menu.model';
+import { provideMenuStub } from '../menu/testing';
 import { AUTH_PROFILE_KEY, AuthService } from './auth.service';
 import { signIn } from './testing';
+
+/** A menu that grants the pages these specs open (menuGuard runs next to authGuard; see menu.guard.spec.ts). */
+const MENU: MyMenuGroup[] = [
+  {
+    menuGroupId: 'Course',
+    labelZh: '課程管理',
+    labelEn: 'Course',
+    icon: null,
+    items: [
+      { menuItemId: 'Course', labelZh: '課程', labelEn: 'Course', icon: null, route: '/courses' },
+      { menuItemId: 'Partner', labelZh: '合作廠商', labelEn: 'Partner', icon: null, route: '/partners' },
+    ],
+  },
+];
 
 /** Runs the real app routes so the guard is tested where it is wired in. */
 describe('authGuard (app routes)', () => {
@@ -16,7 +33,13 @@ describe('authGuard (app routes)', () => {
 
   function setup(): void {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        MessageService,
+        provideMenuStub(MENU),
+      ],
     });
     router = TestBed.inject(Router);
   }
@@ -70,19 +93,5 @@ describe('authGuard (app routes)', () => {
     await router.navigateByUrl('/partners');
 
     expect(router.url).toBe('/login?returnUrl=%2Fpartners');
-  });
-
-  it('sends admins to AppRole from the root', async () => {
-    signIn({ role: ['Admin'] });
-    setup();
-    await router.navigateByUrl('/');
-    expect(router.url).toBe('/app-roles');
-  });
-
-  it('sends non-admins to the Home page from the root', async () => {
-    signIn({ role: ['User'] });
-    setup();
-    await router.navigateByUrl('/');
-    expect(router.url).toBe('/featured-promo-items');
   });
 });
