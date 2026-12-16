@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Router, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, RouterLink, provideRouter } from '@angular/router';
 import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
@@ -82,6 +83,16 @@ describe('MenuGroupList', () => {
     expect(rows()[0].querySelector('[data-testid=itemCount]')?.textContent?.trim()).toBe('1');
     expect(rows()[0].textContent).toContain('啟用');
     expect(rows()[1].textContent).toContain('停用');
+  });
+
+  it('links the item count to the MenuItem list filtered by the group', () => {
+    create();
+
+    const link = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .find((de) => de.nativeElement.getAttribute('data-testid') === 'itemCount');
+    expect(link?.nativeElement.textContent.trim()).toBe('1');
+    expect(link?.injector.get(RouterLink).urlTree?.toString()).toBe('/menu-items?menuGroupId=Home');
   });
 
   it('renders the page report and default 20 rows per page', () => {

@@ -64,7 +64,17 @@
             [severity]="g.isActive ? 'success' : 'secondary'"
           />
         </td>
-        <td class="text-center" data-testid="itemCount">{{ g.itemCount }}</td>
+        <td class="text-center">
+          <a
+            class="count-link"
+            routerLink="/menu-items"
+            [queryParams]="{ menuGroupId: g.menuGroupId }"
+            pTooltip="查看選單項目"
+            tooltipPosition="top"
+            data-testid="itemCount"
+            >{{ g.itemCount }}</a
+          >
+        </td>
         <td class="text-center row-actions">
           <p-button
             icon="pi pi-eye"

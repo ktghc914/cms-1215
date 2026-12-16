@@ -21,9 +21,10 @@ describe('MenuItemList', () => {
   let messages: MessageService;
   let menu: MenuServiceStub;
 
-  function create(): HTMLElement {
+  function create(params: Record<string, string> = {}): HTMLElement {
     fixture = TestBed.createComponent(MenuItemList);
     component = fixture.componentInstance;
+    for (const [k, v] of Object.entries(params)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -67,6 +68,19 @@ describe('MenuItemList', () => {
   });
 
   afterEach(() => sessionStorage.clear());
+
+  it('presets the group filter from the menuGroupId query param, replacing saved filters', () => {
+    sessionStorage.setItem(FILTERS_KEY, JSON.stringify({ keyword: 'old', isActive: true }));
+
+    create({ menuGroupId: 'Admin' });
+
+    expect(service.query.calls.mostRecent().args[0]).toEqual({
+      keyword: null,
+      menuGroupId: 'Admin',
+      isActive: null,
+    });
+    expect(JSON.parse(sessionStorage.getItem(FILTERS_KEY)!).menuGroupId).toBe('Admin');
+  });
 
   it('loads items and renders group, route, icon and status per row', () => {
     create();

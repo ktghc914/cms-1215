@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService, SortEvent } from 'primeng/api';
@@ -65,6 +65,9 @@ export class MenuItemList implements OnInit {
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
 
+  /** `?menuGroupId=` (from the MenuGroup list / detail): replaces the saved filters with just that group. */
+  readonly menuGroupId = input<string>();
+
   readonly items = signal<MenuItem[]>([]);
   readonly loading = signal(false);
   readonly groups = signal<MenuGroupLookup[]>([]);
@@ -92,6 +95,11 @@ export class MenuItemList implements OnInit {
   }
 
   ngOnInit(): void {
+    const groupId = this.menuGroupId()?.trim();
+    if (groupId) {
+      this.filters = { ...emptyFilters(), menuGroupId: groupId };
+      this.page = { ...this.page, first: 0 };
+    }
     this.lookups.menuGroups().subscribe({
       next: (groups) => this.groups.set(groups),
       error: () => this.groups.set([]),
