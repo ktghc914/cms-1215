@@ -23,7 +23,7 @@ src\
   CMS.API.Tests\          xUnit endpoint tests (WebApplicationFactory + in-memory fake repos, no DB needed)
   CMS.NG\                 Angular 20 app (standalone components, Karma + Jasmine)
     src\app\
-      app.ts / app.html   Shell layout + sidebar nav (navGroups in app.ts)
+      app.ts / app.html   Shell layout; sidebar + breadcrumb from core/menu/MenuService
       app.routes.ts       Lazy routes
       core\               LookupService, httpErrorMessage, date.util; auth\ (login, guard, interceptor, profile)
       features\{table-plural}\
@@ -48,5 +48,5 @@ Run / test commands are in `CLAUDE.md`. Also: `dotnet build CMS.API`, `cd CMS.NG
    PK type, nullable FKs, `date` / `nchar` / long-text columns, and which link tables are pure junctions vs child entities — put anything non-obvious as rule lines under the command.
 2. Review the spec in `spec\{sub-system}\{Table}.md`, then build.
 3. Backend: Models → Repository + interface → Controller → register in `Program.cs` → lookup if it is an FK / n-n target.
-4. Frontend: model + service → list / detail / form → routes → sidebar entry.
+4. Frontend: model + service → list / detail / form → routes → sidebar entry (MenuItem row in `database\menu.sql`, run with `-f 65001`).
 5. Run `dotnet test` and `ng test`, restart the API, verify CRUD in the browser against the real DB, then commit.

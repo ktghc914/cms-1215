@@ -27,7 +27,7 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 - Password hashes never leave the API.
 - JWT is global: only `AuthController.Login` is `[AllowAnonymous]`; UI routes go behind `authGuard`.
 - Every feature gets backend tests (fake repo + `CmsApiFactory`) and frontend specs.
-- Sidebar entries go in `navGroups` in `app.ts`, labelled `中文 English`.
+- Sidebar entries are `MenuItem` rows appended to the idempotent seed in `database\menu.sql` (LabelZh + LabelEn, rendered `中文 English`), never hard-coded in `app.ts`; Admin sees every item, other roles need `MenuItemRole` grants.
 
 ## Cross-Cutting Conventions (every new feature)
 **Row audit (`dbo.RowAudit`)**

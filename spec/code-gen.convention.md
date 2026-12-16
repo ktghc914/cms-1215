@@ -38,7 +38,7 @@
   - `p-multiselect` for n-n: `[maxSelectedLabels]="9999"`; wrap chips via `::ng-deep`
 
   ### Sidebar nav
-  - Add entry under the appropriate nav group in `app.html` / `app.ts`
+  - Append a `MenuItem` row (insert-if-missing) under the right `MenuGroup` in `database\menu.sql`; add `MenuItemRole` grants for non-Admin roles that should see it
   
  
   ## Special Types

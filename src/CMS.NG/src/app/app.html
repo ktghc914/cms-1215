@@ -25,23 +25,23 @@
 
     <aside class="layout-sidebar" aria-label="主選單">
       <nav class="layout-menu">
-        @for (group of visibleNavGroups(); track group.label) {
+        @for (group of menu(); track group.menuGroupId) {
           <section class="menu-section">
             <div class="menu-section-title">
-              {{ splitLabel(group.label).zh }}
-              <span class="en">{{ splitLabel(group.label).en }}</span>
+              {{ group.labelZh }}
+              <span class="en">{{ group.labelEn }}</span>
             </div>
             <ul>
-              @for (item of group.items; track item.route) {
+              @for (item of group.items; track item.menuItemId) {
                 <li>
                   <a
                     [routerLink]="item.route"
                     routerLinkActive="active-route"
                     class="menu-item"
-                    [title]="item.label"
+                    [title]="menuLabel(item)"
                   >
-                    <i class="menu-item-icon" [class]="item.icon"></i>
-                    <span class="menu-item-text">{{ item.label }}</span>
+                    <i class="menu-item-icon" [class]="item.icon ?? ''"></i>
+                    <span class="menu-item-text">{{ menuLabel(item) }}</span>
                   </a>
                 </li>
               }
