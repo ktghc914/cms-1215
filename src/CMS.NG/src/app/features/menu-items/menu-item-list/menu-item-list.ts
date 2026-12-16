@@ -12,8 +12,9 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { toastHttpError } from '../../../core/http-error';
 import { LookupService } from '../../../core/lookup.service';
+import { zhEnLabel } from '../../../core/menu/menu.model';
 import { MenuService } from '../../../core/menu/menu.service';
-import { MenuGroupLookup, MenuItem, MenuItemQuery, menuGroupLabel } from '../menu-item.model';
+import { MenuGroupLookup, MenuItem, MenuItemQuery } from '../menu-item.model';
 import { MenuItemService } from '../menu-item.service';
 
 export const FILTERS_KEY = 'menu-item-list-filters';
@@ -64,6 +65,7 @@ export class MenuItemList implements OnInit {
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
+  protected readonly zhEnLabel = zhEnLabel;
 
   /** `?menuGroupId=` (from the MenuGroup list / detail): replaces the saved filters with just that group. */
   readonly menuGroupId = input<string>();
@@ -86,7 +88,7 @@ export class MenuItemList implements OnInit {
 
   /** `{ value, label }[]` options for the group filter, labelled `中文 English`. */
   get groupOptions(): { value: string; label: string }[] {
-    return this.groups().map((g) => ({ value: g.menuGroupId, label: menuGroupLabel(g) }));
+    return this.groups().map((g) => ({ value: g.menuGroupId, label: zhEnLabel(g) }));
   }
 
   get activeFilterCount(): number {
@@ -149,7 +151,7 @@ export class MenuItemList implements OnInit {
   confirmDelete(item: MenuItem): void {
     this.confirm.confirm({
       header: '刪除選單項目',
-      message: `確定要刪除選單項目「${item.labelZh} ${item.labelEn}（${item.menuItemId}）」嗎？${
+      message: `確定要刪除選單項目「${zhEnLabel(item)}（${item.menuItemId}）」嗎？${
         item.grantCount > 0 ? `此項目仍有 ${item.grantCount} 筆角色授權，需先移除授權才能刪除。` : ''
       }`,
       icon: 'pi pi-exclamation-triangle',

@@ -1,23 +1,10 @@
-/** A menu item in the authorization tree (inactive ones included, flagged). */
-export interface MenuAuthorizationItem {
-  menuItemId: string;
-  labelZh: string;
-  labelEn: string;
-  route: string;
-  icon: string | null;
-  sortOrder: number;
-  isActive: boolean;
-}
+import { MenuGroup } from '../menu-groups/menu-group.model';
+import { MenuItemSummary } from '../menu-items/menu-item.model';
 
-/** A menu group in the authorization tree. */
-export interface MenuAuthorizationGroup {
-  menuGroupId: string;
-  labelZh: string;
-  labelEn: string;
-  icon: string | null;
-  sortOrder: number;
-  isActive: boolean;
-  items: MenuAuthorizationItem[];
+/** A menu group in the authorization tree (inactive groups / items included, flagged). */
+export interface MenuAuthorizationGroup
+  extends Pick<MenuGroup, 'menuGroupId' | 'labelZh' | 'labelEn' | 'icon' | 'sortOrder' | 'isActive'> {
+  items: MenuItemSummary[];
 }
 
 /** Response of GET /api/menuAuthorization/{roleId}: the full menu plus the role's granted item ids. */

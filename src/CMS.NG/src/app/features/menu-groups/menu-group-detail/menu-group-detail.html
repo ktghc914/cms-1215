@@ -89,7 +89,7 @@
                 @if (item.icon) {
                   <i [class]="item.icon"></i>
                 }
-                {{ item.labelZh }} {{ item.labelEn }}
+                {{ zhEnLabel(item) }}
               </span>
             </td>
             <td>{{ item.route }}</td>

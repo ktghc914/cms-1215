@@ -6,6 +6,7 @@ import { ChipModule } from 'primeng/chip';
 import { TagModule } from 'primeng/tag';
 
 import { toastHttpError } from '../../../core/http-error';
+import { zhEnLabel } from '../../../core/menu/menu.model';
 import { appRoleLabel } from '../../../core/lookup.service';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { MenuItem } from '../menu-item.model';
@@ -21,6 +22,7 @@ export class MenuItemDetail implements OnInit {
   private readonly service = inject(MenuItemService);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
+  protected readonly zhEnLabel = zhEnLabel;
 
   /** Route param `:id` (MenuItemId), bound via withComponentInputBinding. */
   readonly id = input.required<string>();

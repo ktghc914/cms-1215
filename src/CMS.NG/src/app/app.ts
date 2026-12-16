@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs';
 
 import { AuthService } from './core/auth/auth.service';
 import { PROFILE_LABEL, PROFILE_ROUTE, UserMenu } from './core/auth/user-menu/user-menu';
-import { menuLabel } from './core/menu/menu.model';
+import { zhEnLabel } from './core/menu/menu.model';
 import { MenuService } from './core/menu/menu.service';
 
 /** Below this width the sidebar becomes an overlay (Ultima "mobile" mode). */
@@ -28,7 +28,7 @@ export class App {
    * by role). Each group renders as an Ultima-style section (uppercase header + items).
    */
   protected readonly menu = inject(MenuService).tree;
-  protected readonly menuLabel = menuLabel;
+  protected readonly zhEnLabel = zhEnLabel;
 
   /** Desktop: sidebar hidden ("static inactive"). */
   protected readonly menuInactive = signal(false);
@@ -57,8 +57,8 @@ export class App {
       if (!item) continue;
 
       const crumbs: { label: string; route?: string }[] = [
-        { label: menuLabel(group) },
-        { label: menuLabel(item), route: item.route },
+        { label: zhEnLabel(group) },
+        { label: zhEnLabel(item), route: item.route },
       ];
       const rest = url.slice(item.route.length).split('/').filter(Boolean);
       if (rest[0] === 'new') {

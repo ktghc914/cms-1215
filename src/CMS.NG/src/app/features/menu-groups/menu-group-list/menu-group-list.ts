@@ -12,7 +12,8 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { toastHttpError } from '../../../core/http-error';
 import { MenuService } from '../../../core/menu/menu.service';
-import { MenuGroup, MenuGroupQuery, menuGroupLabel } from '../menu-group.model';
+import { zhEnLabel } from '../../../core/menu/menu.model';
+import { MenuGroup, MenuGroupQuery } from '../menu-group.model';
 import { MenuGroupService } from '../menu-group.service';
 
 export const FILTERS_KEY = 'menu-group-list-filters';
@@ -128,7 +129,7 @@ export class MenuGroupList implements OnInit {
   confirmDelete(group: MenuGroup): void {
     this.confirm.confirm({
       header: '刪除選單群組',
-      message: `確定要刪除選單群組「${menuGroupLabel(group)}（${group.menuGroupId}）」嗎？${
+      message: `確定要刪除選單群組「${zhEnLabel(group)}（${group.menuGroupId}）」嗎？${
         group.itemCount > 0
           ? `此群組仍有 ${group.itemCount} 個選單項目，需先移除項目才能刪除；可改為停用。`
           : ''

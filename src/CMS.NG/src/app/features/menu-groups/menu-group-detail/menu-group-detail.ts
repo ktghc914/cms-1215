@@ -6,6 +6,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 
 import { toastHttpError } from '../../../core/http-error';
+import { zhEnLabel } from '../../../core/menu/menu.model';
 import { RowAuditBadgeComponent } from '../../../core/row-audit/row-audit-badge';
 import { MenuGroup } from '../menu-group.model';
 import { MenuGroupService } from '../menu-group.service';
@@ -20,6 +21,7 @@ export class MenuGroupDetail implements OnInit {
   private readonly service = inject(MenuGroupService);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
+  protected readonly zhEnLabel = zhEnLabel;
 
   /** Route param `:id` (MenuGroupId), bound via withComponentInputBinding. */
   readonly id = input.required<string>();

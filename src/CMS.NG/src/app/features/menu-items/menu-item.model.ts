@@ -1,25 +1,29 @@
 import { AppRoleLookup } from '../app-users/app-user.model';
 
-/** Slim MenuGroup from GET /api/lookups/menuGroups (group filter / select). */
+/** Slim MenuGroup from GET /api/lookups/menuGroups (group filter / select, MenuItem's group nav object). */
 export interface MenuGroupLookup {
   menuGroupId: string;
   labelZh: string;
   labelEn: string;
 }
 
-/** Response model from GET /api/menuItems. MenuItemId is the (string) PK; pkid feeds the 異動紀錄 badge. */
-export interface MenuItem {
-  pkid: number;
+/** A MenuItem's own display columns: MenuGroup detail and the authorization tree list these. */
+export interface MenuItemSummary {
   menuItemId: string;
-  menuGroupId: string;
   labelZh: string;
   labelEn: string;
   route: string;
   icon: string | null;
   sortOrder: number;
   isActive: boolean;
-  menuGroupLabelZh: string | null;
-  menuGroupLabelEn: string | null;
+}
+
+/** Response model from GET /api/menuItems. MenuItemId is the (string) PK; pkid feeds the 異動紀錄 badge. */
+export interface MenuItem extends MenuItemSummary {
+  pkid: number;
+  menuGroupId: string;
+  /** FK nav object. */
+  menuGroup: MenuGroupLookup;
   grantCount: number;
   /** Granted roles (filled on GET /api/menuItems/{id}). */
   roles: AppRoleLookup[];
@@ -43,9 +47,4 @@ export interface MenuItemQuery {
   keyword?: string | null;
   menuGroupId?: string | null;
   isActive?: boolean | null;
-}
-
-/** `中文 English`, as the sidebar renders labels. */
-export function menuGroupLabel(group: MenuGroupLookup): string {
-  return `${group.labelZh} ${group.labelEn}`;
 }

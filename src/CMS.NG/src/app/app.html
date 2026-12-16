@@ -38,10 +38,10 @@
                     [routerLink]="item.route"
                     routerLinkActive="active-route"
                     class="menu-item"
-                    [title]="menuLabel(item)"
+                    [title]="zhEnLabel(item)"
                   >
                     <i class="menu-item-icon" [class]="item.icon ?? ''"></i>
-                    <span class="menu-item-text">{{ menuLabel(item) }}</span>
+                    <span class="menu-item-text">{{ zhEnLabel(item) }}</span>
                   </a>
                 </li>
               }
