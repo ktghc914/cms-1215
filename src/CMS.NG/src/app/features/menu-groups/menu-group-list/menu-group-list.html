@@ -1,0 +1,150 @@
+<div class="page-header">
+  <h1 class="title">選單群組 MenuGroup <span class="subtitle">側邊選單的群組</span></h1>
+  <div class="actions">
+    <p-button
+      [label]="activeFilterCount ? '搜尋條件 (' + activeFilterCount + ')' : '搜尋條件'"
+      icon="pi pi-filter"
+      severity="secondary"
+      (onClick)="drawerVisible = true"
+    />
+    <p-button label="新增" icon="pi pi-plus" (onClick)="add()" />
+  </div>
+</div>
+
+<div class="table-card">
+  <p-table
+    [value]="groups()"
+    [loading]="loading()"
+    dataKey="menuGroupId"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.field"
+    [sortOrder]="sort.order"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    [tableStyle]="{ 'min-width': '60rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="menuGroupId">群組代碼 <p-sortIcon field="menuGroupId" /></th>
+        <th pSortableColumn="labelZh">中文名稱 <p-sortIcon field="labelZh" /></th>
+        <th pSortableColumn="labelEn">英文名稱 <p-sortIcon field="labelEn" /></th>
+        <th pSortableColumn="icon">圖示 <p-sortIcon field="icon" /></th>
+        <th pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
+          排序 <p-sortIcon field="sortOrder" />
+        </th>
+        <th pSortableColumn="isActive" class="text-center" style="width: 7rem">
+          啟用 <p-sortIcon field="isActive" />
+        </th>
+        <th pSortableColumn="itemCount" class="text-center" style="width: 8rem">
+          項目數 <p-sortIcon field="itemCount" />
+        </th>
+        <th class="text-center" style="width: 10rem">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-g>
+      <tr>
+        <td>{{ g.menuGroupId }}</td>
+        <td>{{ g.labelZh }}</td>
+        <td>{{ g.labelEn }}</td>
+        <td>
+          @if (g.icon) {
+            <span class="icon-cell"><i [class]="g.icon"></i> {{ g.icon }}</span>
+          }
+        </td>
+        <td class="text-center">{{ g.sortOrder }}</td>
+        <td class="text-center">
+          <p-tag
+            [value]="g.isActive ? '啟用' : '停用'"
+            [severity]="g.isActive ? 'success' : 'secondary'"
+          />
+        </td>
+        <td class="text-center" data-testid="itemCount">{{ g.itemCount }}</td>
+        <td class="text-center row-actions">
+          <p-button
+            icon="pi pi-eye"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            pTooltip="檢視"
+            tooltipPosition="top"
+            [routerLink]="['/menu-groups', g.menuGroupId]"
+            [attr.aria-label]="'檢視 ' + g.menuGroupId"
+          />
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [rounded]="true"
+            severity="info"
+            pTooltip="編輯"
+            tooltipPosition="top"
+            [routerLink]="['/menu-groups', g.menuGroupId, 'edit']"
+            [attr.aria-label]="'編輯 ' + g.menuGroupId"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            [rounded]="true"
+            severity="danger"
+            pTooltip="刪除"
+            tooltipPosition="top"
+            (onClick)="confirmDelete(g)"
+            [attr.aria-label]="'刪除 ' + g.menuGroupId"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" class="text-center empty">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [(visible)]="drawerVisible" position="right" header="搜尋條件" styleClass="filter-drawer">
+  <form (ngSubmit)="search()" class="filter-form">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input
+        pInputText
+        id="keyword"
+        name="keyword"
+        [(ngModel)]="filters.keyword"
+        placeholder="群組代碼 / 中文 / 英文名稱"
+      />
+    </div>
+
+    <div class="field">
+      <label for="isActive">啟用</label>
+      <p-select
+        inputId="isActive"
+        name="isActive"
+        [(ngModel)]="filters.isActive"
+        [options]="isActiveOptions"
+        optionLabel="label"
+        optionValue="pkid"
+        [showClear]="true"
+        placeholder="全部"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="drawer-actions">
+      <p-button
+        label="清除"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="clearFilters()"
+      />
+      <p-button label="查詢" icon="pi pi-search" type="submit" />
+    </div>
+  </form>
+</p-drawer>

@@ -23,6 +23,7 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeFeaturedPromoItemRepository FeaturedPromoItems { get; } = new();
     public FakeRowAuditRepository RowAudits { get; } = new();
     public FakeMenuRepository Menus { get; } = new();
+    public FakeMenuGroupRepository MenuGroups { get; } = new();
     public FakeMenuItemRepository MenuItems { get; }
     public FakeMenuAuthorizationRepository MenuAuthorization { get; }
 
@@ -99,6 +100,9 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IMenuRepository>();
             services.AddSingleton<IMenuRepository>(Menus);
+
+            services.RemoveAll<IMenuGroupRepository>();
+            services.AddSingleton<IMenuGroupRepository>(MenuGroups);
 
             services.RemoveAll<IMenuItemRepository>();
             services.AddSingleton<IMenuItemRepository>(MenuItems);

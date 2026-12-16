@@ -1,0 +1,63 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1 class="title">{{ isEdit() ? '編輯選單群組' : '新增選單群組' }}</h1>
+    @if (auditPkid(); as pk) {
+      <app-row-audit-badge tableName="MenuGroup" [pkid]="pk" />
+    }
+    <div class="actions">
+      <p-button label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
+      <p-button label="儲存" icon="pi pi-check" type="submit" [loading]="saving()" />
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>群組資料</h2>
+
+    <div class="field">
+      <label for="menuGroupId" class="required">群組代碼</label>
+      <input pInputText id="menuGroupId" formControlName="menuGroupId" placeholder="例如 Report" />
+      @if (showError('menuGroupId')) {
+        <small class="error">請輸入群組代碼（最多 50 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="labelZh" class="required">中文名稱</label>
+      <input pInputText id="labelZh" formControlName="labelZh" />
+      @if (showError('labelZh')) {
+        <small class="error">請輸入中文名稱（最多 100 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="labelEn" class="required">英文名稱</label>
+      <input pInputText id="labelEn" formControlName="labelEn" />
+      @if (showError('labelEn')) {
+        <small class="error">請輸入英文名稱（最多 100 字）</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="icon">圖示</label>
+      <app-icon-picker formControlName="icon" inputId="icon" />
+    </div>
+
+    <div class="field">
+      <label for="sortOrder" class="required">排序</label>
+      <p-inputnumber
+        inputId="sortOrder"
+        formControlName="sortOrder"
+        [useGrouping]="false"
+        styleClass="w-full"
+      />
+      @if (showError('sortOrder')) {
+        <small class="error">請輸入排序</small>
+      }
+    </div>
+
+    <div class="field checkbox-field">
+      <p-checkbox inputId="isActive" formControlName="isActive" [binary]="true" />
+      <label for="isActive">啟用</label>
+    </div>
+  </section>
+</form>

@@ -215,6 +215,40 @@ const appRoutes: Routes = [
     ],
   },
   {
+    // 選單群組 MenuGroup (#4)
+    path: 'menu-groups',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-list/menu-group-list').then(
+            (m) => m.MenuGroupList,
+          ),
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-form/menu-group-form').then(
+            (m) => m.MenuGroupForm,
+          ),
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-detail/menu-group-detail').then(
+            (m) => m.MenuGroupDetail,
+          ),
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/menu-groups/menu-group-form/menu-group-form').then(
+            (m) => m.MenuGroupForm,
+          ),
+      },
+    ],
+  },
+  {
     // 選單權限 (#6): one page, the role is picked on the page itself.
     path: 'menu-authorization',
     loadComponent: () =>

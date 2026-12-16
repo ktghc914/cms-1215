@@ -107,6 +107,12 @@ WHERE EXISTS (SELECT 1 FROM dbo.AppRole r WHERE r.RoleId = v.RoleId)
   AND NOT EXISTS (SELECT 1 FROM dbo.MenuItemRole x WHERE x.RoleId = v.RoleId AND x.MenuItemId = v.MenuItemId);
 GO
 
+/****** Seed: 選單群組 MenuGroup (#4). Admin group, Admin-only (no User grant). ******/
+INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, Route, Icon, SortOrder, IsActive)
+SELECT N'MenuGroup', N'Admin', N'選單群組', N'MenuGroup', N'/menu-groups', N'pi pi-folder', 40, 1
+WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'MenuGroup');
+GO
+
 /****** Seed: 選單項目 MenuItem (#5). Admin only: no User grant. ******/
 INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, [Route], Icon, SortOrder, IsActive)
 SELECT N'MenuItem', N'Admin', N'選單項目', N'MenuItem', N'/menu-items', N'pi pi-list', 50, 1
