@@ -156,6 +156,74 @@ public class TokenReportApiTests : IDisposable
         Assert.Equal(0, _factory.TokenUsage.SaveCalls);
     }
 
+    [Theory]
+    [InlineData("Foo", "foo")]
+    [InlineData("Foo", "Foo ")]
+    public async Task Submit_ModelsDifferingOnlyByCaseOrTrailingSpace_Returns400(string a, string b)
+    {
+        using var client = KeyClient();
+        var body = Valid("models", new object[]
+        {
+            new { model = a, inputTokens = 1, cacheWriteTokens = 0, cacheReadTokens = 0, outputTokens = 0 },
+            new { model = b, inputTokens = 2, cacheWriteTokens = 0, cacheReadTokens = 0, outputTokens = 0 },
+        });
+
+        var response = await client.PostAsJsonAsync(Url, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, _factory.TokenUsage.SaveCalls);
+    }
+
+    [Fact]
+    public async Task Submit_ModelName_IsStoredTrimmed()
+    {
+        using var client = KeyClient();
+        var body = Valid("models", new object[] { new { model = "  claude-opus-5-5 ", inputTokens = 1, cacheWriteTokens = 0, cacheReadTokens = 0, outputTokens = 0 } });
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(Url, body)).StatusCode);
+
+        Assert.Equal("claude-opus-5-5", Assert.Single(Assert.Single(_factory.TokenUsage.Sessions).Models).Model);
+    }
+
+    [Theory]
+    [InlineData("9999-12-31T23:59:59Z")]
+    [InlineData("0001-01-01T00:00:00Z")]
+    [InlineData("2000-01-01T00:00:00+08:00")]
+    public async Task Submit_EndedAtFarOutsideWindow_Returns400(string endedAt)
+    {
+        using var client = KeyClient();
+
+        var response = await client.PostAsJsonAsync(Url, Valid("endedAt", endedAt));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, _factory.TokenUsage.SaveCalls);
+    }
+
+    [Fact]
+    public async Task Submit_EndedAtMoreThanADayAhead_Returns400_ButHoursAheadIsAccepted()
+    {
+        using var client = KeyClient();
+
+        var tooFar = DateTimeOffset.UtcNow.AddDays(2).ToString("o");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Url, Valid("endedAt", tooFar))).StatusCode);
+
+        var slightlyAhead = DateTimeOffset.UtcNow.AddHours(3).ToString("o");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(Url, Valid("endedAt", slightlyAhead))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Submit_BodyOverOneMegabyte_IsRejected()
+    {
+        using var client = KeyClient();
+        var body = Valid("project", new string("p"[0], 2 * 1024 * 1024));
+
+        var response = await client.PostAsJsonAsync(Url, body);
+
+        Assert.True(response.StatusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.BadRequest,
+            $"expected 413/400, got {(int)response.StatusCode}");
+        Assert.Equal(0, _factory.TokenUsage.SaveCalls);
+    }
+
     [Fact]
     public async Task Submit_ZeroCountsAreAllowed()
     {

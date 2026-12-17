@@ -53,6 +53,16 @@ public class TokenReportQueryApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
     }
 
+    [Fact]
+    public async Task Daily_FromAfterTo_Returns400()
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"{Daily}?from=2026-12-10&to=2026-12-01");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Theory]
     [InlineData(Daily)]
     [InlineData(Filters)]

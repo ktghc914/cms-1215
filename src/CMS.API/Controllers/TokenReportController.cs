@@ -16,6 +16,7 @@ namespace CMS.API.Controllers;
 [Route("api/TokenReport")]
 public partial class TokenReportController(ITokenUsageRepository repository) : ControllerBase
 {
+    private const long MaxBodyBytes = 1024 * 1024;
     private static readonly TimeZoneInfo Taipei = FindTaipei();
 
     // ISO 8601 date-time that ends in Z or a ±hh:mm / ±hhmm / ±hh offset.
@@ -29,6 +30,7 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
     [HttpPost]
     [AllowAnonymous]
     [ApiKey]
+    [RequestSizeLimit(MaxBodyBytes)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -53,16 +55,31 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
             || !DateTimeOffset.TryParse(rawEndedAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
             ModelState.AddModelError(nameof(request.EndedAt), "EndedAt must be ISO 8601 with a UTC offset, e.g. 2026-12-16T23:41:05+08:00.");
         else
-            endedAt = parsed;
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (parsed < now.AddYears(-5) || parsed > now.AddDays(1))
+                ModelState.AddModelError(nameof(request.EndedAt), "EndedAt must be within the last 5 years and no more than 1 day ahead.");
+            else
+                endedAt = parsed;
+        }
 
-        if (request.Models.GroupBy(m => m.Model, StringComparer.Ordinal).Any(g => g.Count() > 1))
-            ModelState.AddModelError(nameof(request.Models), "Each model may appear only once.");
+        // SQL collation ignores case and trailing spaces, so dedupe the same way and store the trimmed name.
+        var models = request.Models.Select(m => new TokenModelUsageRequest
+        {
+            Model = m.Model.Trim(),
+            InputTokens = m.InputTokens,
+            CacheWriteTokens = m.CacheWriteTokens,
+            CacheReadTokens = m.CacheReadTokens,
+            OutputTokens = m.OutputTokens,
+        }).ToList();
+        if (models.GroupBy(m => m.Model, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
+            ModelState.AddModelError(nameof(request.Models), "Each model may appear only once (names are compared ignoring case and surrounding spaces).");
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var reportDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(endedAt!.Value, Taipei).DateTime);
         var stored = await repository.SaveSessionAsync(new TokenUsageSubmission(
-            request.SessionId, userId, request.Project, endedAt.Value, reportDate, request.Models));
+            request.SessionId, userId, request.Project, endedAt.Value, reportDate, models));
 
         return stored ? NoContent() : Ok();
     }
@@ -72,6 +89,12 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<TokenUsageReport>> Daily([FromQuery] TokenUsageQuery query)
     {
+        if (query.From > query.To)
+        {
+            ModelState.AddModelError(nameof(query.From), "From must not be after To.");
+            return ValidationProblem(ModelState);
+        }
+
         query.UserId = NullIfBlank(query.UserId);
         query.Project = NullIfBlank(query.Project);
         query.Model = NullIfBlank(query.Model);
