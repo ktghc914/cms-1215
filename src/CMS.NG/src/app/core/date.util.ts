@@ -7,7 +7,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Date → 'yyyy-MM-dd' from its local components; null for null / invalid. */
 export function toIsoDate(d: Date | null | undefined): string | null {
-  if (!(d instanceof Date) || isNaN(d.getTime())) return null;
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return null;
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
