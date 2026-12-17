@@ -31,21 +31,21 @@
   >
     <ng-template #header>
       <tr>
-        <th pSortableColumn="menuGroupId">群組 <p-sortIcon field="menuGroupId" /></th>
-        <th pSortableColumn="menuItemId">項目代碼 <p-sortIcon field="menuItemId" /></th>
-        <th pSortableColumn="labelZh">名稱 <p-sortIcon field="labelZh" /></th>
-        <th pSortableColumn="route">路徑 <p-sortIcon field="route" /></th>
-        <th class="text-center" style="width: 5rem">圖示</th>
-        <th pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="menuGroupId">群組 <p-sortIcon field="menuGroupId" /></th>
+        <th scope="col" pSortableColumn="menuItemId">項目代碼 <p-sortIcon field="menuItemId" /></th>
+        <th scope="col" pSortableColumn="labelZh">名稱 <p-sortIcon field="labelZh" /></th>
+        <th scope="col" pSortableColumn="route">路徑 <p-sortIcon field="route" /></th>
+        <th scope="col" class="text-center" style="width: 5rem">圖示</th>
+        <th scope="col" pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
           排序 <p-sortIcon field="sortOrder" />
         </th>
-        <th pSortableColumn="isActive" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="isActive" class="text-center" style="width: 7rem">
           狀態 <p-sortIcon field="isActive" />
         </th>
-        <th pSortableColumn="grantCount" class="text-center" style="width: 8rem">
+        <th scope="col" pSortableColumn="grantCount" class="text-center" style="width: 8rem">
           授權數 <p-sortIcon field="grantCount" />
         </th>
-        <th class="text-center" style="width: 10rem">操作</th>
+        <th scope="col" class="text-center" style="width: 10rem">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>

@@ -31,24 +31,24 @@
   >
     <ng-template #header>
       <tr>
-        <th pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
-        <th pSortableColumn="description">狀態名稱 <p-sortIcon field="description" /></th>
-        <th pSortableColumn="isDraft" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
+        <th scope="col" pSortableColumn="description">狀態名稱 <p-sortIcon field="description" /></th>
+        <th scope="col" pSortableColumn="isDraft" class="text-center" style="width: 7rem">
           草稿 <p-sortIcon field="isDraft" />
         </th>
-        <th pSortableColumn="isPublished" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="isPublished" class="text-center" style="width: 7rem">
           已上架 <p-sortIcon field="isPublished" />
         </th>
-        <th pSortableColumn="isDiscontinued" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="isDiscontinued" class="text-center" style="width: 7rem">
           已下架 <p-sortIcon field="isDiscontinued" />
         </th>
-        <th pSortableColumn="courseCount" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="courseCount" class="text-center" style="width: 7rem">
           課程數 <p-sortIcon field="courseCount" />
         </th>
-        <th pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
+        <th scope="col" pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
           促銷活動數 <p-sortIcon field="promotion2Count" />
         </th>
-        <th class="text-center" style="width: 10rem">操作</th>
+        <th scope="col" class="text-center" style="width: 10rem">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-s>

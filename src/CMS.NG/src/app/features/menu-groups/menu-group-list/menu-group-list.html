@@ -31,20 +31,20 @@
   >
     <ng-template #header>
       <tr>
-        <th pSortableColumn="menuGroupId">群組代碼 <p-sortIcon field="menuGroupId" /></th>
-        <th pSortableColumn="labelZh">中文名稱 <p-sortIcon field="labelZh" /></th>
-        <th pSortableColumn="labelEn">英文名稱 <p-sortIcon field="labelEn" /></th>
-        <th pSortableColumn="icon">圖示 <p-sortIcon field="icon" /></th>
-        <th pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="menuGroupId">群組代碼 <p-sortIcon field="menuGroupId" /></th>
+        <th scope="col" pSortableColumn="labelZh">中文名稱 <p-sortIcon field="labelZh" /></th>
+        <th scope="col" pSortableColumn="labelEn">英文名稱 <p-sortIcon field="labelEn" /></th>
+        <th scope="col" pSortableColumn="icon">圖示 <p-sortIcon field="icon" /></th>
+        <th scope="col" pSortableColumn="sortOrder" class="text-center" style="width: 7rem">
           排序 <p-sortIcon field="sortOrder" />
         </th>
-        <th pSortableColumn="isActive" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="isActive" class="text-center" style="width: 7rem">
           啟用 <p-sortIcon field="isActive" />
         </th>
-        <th pSortableColumn="itemCount" class="text-center" style="width: 8rem">
+        <th scope="col" pSortableColumn="itemCount" class="text-center" style="width: 8rem">
           項目數 <p-sortIcon field="itemCount" />
         </th>
-        <th class="text-center" style="width: 10rem">操作</th>
+        <th scope="col" class="text-center" style="width: 10rem">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-g>
