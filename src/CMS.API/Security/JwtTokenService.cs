@@ -15,7 +15,7 @@ public static class JwtTokenService
     public static readonly TimeSpan RestrictedLifetime = TimeSpan.FromMinutes(15);
 
     /// <summary>Marks a restricted token; the authorization policy lets it reach change-password only.</summary>
-    public const string PasswordChangeClaim = "pwd_change";
+    public const string RestrictedTokenClaim = "pwd_change";
 
     /// <summary>Claim names used in the token (short JWT names, not the long ClaimTypes URIs).</summary>
     public const string UserIdClaim = JwtRegisteredClaimNames.Sub;
@@ -44,7 +44,7 @@ public static class JwtTokenService
             new(UserNameClaim, user.UserName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
         };
-        if (restricted) claims.Add(new Claim(PasswordChangeClaim, "true"));
+        if (restricted) claims.Add(new Claim(RestrictedTokenClaim, "true"));
         else claims.AddRange(user.RoleIds.Select(r => new Claim(RoleClaim, r)));
 
         var descriptor = new SecurityTokenDescriptor
