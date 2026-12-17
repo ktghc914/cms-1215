@@ -90,7 +90,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers().RequireAuthorization();   // global; AuthController opts out with [AllowAnonymous]
 
-app.Run();
+await app.RunAsync();
 
 // Exposed for WebApplicationFactory in CMS.API.Tests
 public partial class Program;
