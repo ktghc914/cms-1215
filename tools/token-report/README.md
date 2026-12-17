@@ -39,7 +39,8 @@ Add to `~/.claude/settings.json` (user level, so every repository reports):
 - `userId` = `git config user.email` (empty: writes to stderr and skips, nothing spooled).
   `project` = origin remote as `owner/repo`, else the `cwd` folder name. `endedAt` = now, ISO 8601 with offset.
 - Writes the payload to `~\.claude\token-report-spool\<sessionId>.json` (a newer payload overwrites), then sends the
-  spool oldest first: 2xx deletes the file, 4xx moves it to `rejected\`, network error / 5xx keeps it (and stops the
+  spool oldest first: 2xx deletes the file, a permanent rejection (400, 409, 422) moves it to `rejected\`, anything else (401, 403, 404, 408, 429, network error,
+  5xx) keeps it (and stops the
   flush, so a down API costs one 5 s timeout, not one per file). Without the two env vars the report just stays spooled.
 
 ## Dry run (the check; no Pester)

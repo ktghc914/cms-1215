@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { toIsoDate } from '../../../core/date.util';
+import { TokenUsageReport } from '../token-report.model';
 import { TOKEN_FILTERS, TOKEN_REPORT } from '../testing';
 import { TokenReportService } from '../token-report.service';
 import { TokenReportList } from './token-report-list';
@@ -70,5 +71,24 @@ describe('TokenReportList', () => {
     component.search();
     expect(service.daily).toHaveBeenCalledTimes(2);
     expect(service.daily.calls.mostRecent().args[0].model).toBe('opus');
+  });
+
+  it('ignores a slow earlier response that arrives after a newer search', () => {
+    const slow = new Subject<TokenUsageReport>();
+    const fast = new Subject<TokenUsageReport>();
+    service.daily.and.returnValues(slow, fast);
+
+    component.search();
+    component.search();
+    const newer = structuredClone(TOKEN_REPORT);
+    newer.totals.noPriceRows = 7;
+    fast.next(newer);
+    fast.complete();
+    slow.next(structuredClone(TOKEN_REPORT));
+    slow.complete();
+
+    expect(slow.observed).toBeFalse();
+    expect(component.report()?.totals.noPriceRows).toBe(7);
+    expect(component.loading()).toBeFalse();
   });
 });

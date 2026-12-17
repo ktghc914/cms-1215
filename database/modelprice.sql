@@ -6,6 +6,8 @@ GO
   and re-run this script. Model must equal the model string Claude Code reports, exactly.
   Idempotent: a row is inserted only when (Model, EffectiveFrom) is missing; existing rows are never overwritten.
   Ends by back-filling TokenUsageDaily.Cost where it is NULL (rows reported before their model had a price).
+  Matching is on the exact string: a dated ID such as claude-sonnet-4-5-20250929 does NOT match claude-sonnet-4-5,
+  so each dated ID Claude Code reports needs its own row here (otherwise its cost stays NULL / "no price").
   Rates below are the published list prices at the time of writing: verify before relying on cost figures.
     sqlcmd -S ".\SQLEXPRESS" -E -C -b -f 65001 -i database\modelprice.sql
 */

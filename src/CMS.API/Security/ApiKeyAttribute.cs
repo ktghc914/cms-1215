@@ -35,10 +35,16 @@ public sealed class ApiKeyAttribute : Attribute, IAuthorizationFilter
             SHA256.HashData(Encoding.UTF8.GetBytes(provided)),
             SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
         if (!ok)
+        {
+            // Never log the key values, only that an attempt failed and from where.
+            context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger<ApiKeyAttribute>()
+                .LogWarning("Token report API key rejected ({Reason}) from {RemoteIp}",
+                    provided.Length == 0 ? "missing" : "wrong", context.HttpContext.Connection.RemoteIpAddress);
             context.Result = new ObjectResult(new ProblemDetails
             {
                 Title = "Invalid API key.",
                 Status = StatusCodes.Status401Unauthorized,
             }) { StatusCode = StatusCodes.Status401Unauthorized };
+        }
     }
 }

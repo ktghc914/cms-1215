@@ -69,7 +69,9 @@ function Send-Spool([string]$Dir, [string]$Url, [string]$Key) {
         } catch {
             $resp = $_.Exception.Response
             $code = if ($resp) { [int]$resp.StatusCode } else { 0 }
-            if ($code -ge 400 -and $code -lt 500) {
+            # Only permanent rejections are set aside. 401/403/404/408/429 (rotated key, wrong URL, throttling) keep
+            # the file and stop the flush like a 5xx, so a fixable problem does not discard the backlog.
+            if ($code -in 400, 409, 422) {
                 $rej = Join-Path $Dir 'rejected'
                 New-Item -ItemType Directory -Force -Path $rej | Out-Null
                 Move-Item -LiteralPath $file.FullName -Destination (Join-Path $rej $file.Name) -Force

@@ -24,6 +24,19 @@ public class TokenUsageRepository(IDbConnectionFactory db) : ITokenUsageReposito
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        // Concurrent sessions of the same (UserId, ReportDate, Project) would otherwise race in the daily
+        // delete + insert (deadlock / duplicate PK). Take transaction-owned app locks, in a fixed order so two
+        // sessions that touch both combinations cannot deadlock on the locks themselves.
+        var previous = await conn.QueryFirstOrDefaultAsync<StoredSession>("""
+            SELECT TOP (1) EndedAt, UserId, ReportDate, Project
+            FROM dbo.TokenUsageSession
+            WHERE SessionId = @SessionId
+            """, new { s.SessionId }, tx);
+        var lockKeys = new List<string> { DailyLockKey(s.UserId, s.ReportDate, s.Project) };
+        if (previous is not null) lockKeys.Add(DailyLockKey(previous.UserId, previous.ReportDate, previous.Project));
+        foreach (var key in lockKeys.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            await AcquireLockAsync(conn, tx, key);
+
         // Serialise writers of the same session so the stale check and the replace are atomic.
         var stored = await conn.QueryFirstOrDefaultAsync<StoredSession>("""
             SELECT TOP (1) EndedAt, UserId, ReportDate, Project
@@ -60,6 +73,21 @@ public class TokenUsageRepository(IDbConnectionFactory db) : ITokenUsageReposito
 
         tx.Commit();
         return true;
+    }
+
+    private static string DailyLockKey(string userId, DateOnly reportDate, string project) =>
+        $"TokenUsageDaily|{userId}|{reportDate:yyyy-MM-dd}|{project}".ToLowerInvariant();
+
+    private static async Task AcquireLockAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, string key)
+    {
+        // @Resource is limited to 255 chars; hash the key so long project names fit.
+        var resource = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)));
+        var result = await conn.ExecuteScalarAsync<int>("""
+            DECLARE @r int;
+            EXEC @r = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000;
+            SELECT @r;
+            """, new { resource }, tx);
+        if (result < 0) throw new InvalidOperationException($"Could not take the token usage lock (sp_getapplock returned {result}).");
     }
 
     /// <summary>

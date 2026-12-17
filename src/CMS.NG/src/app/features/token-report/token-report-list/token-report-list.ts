@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
@@ -47,6 +48,9 @@ export class TokenReportList implements OnInit {
   readonly filterOptions = signal<TokenUsageFilters>({ userIds: [], projects: [], models: [] });
   readonly loading = signal(false);
 
+  /** The latest query; a new search cancels it so a slow, stale response can never overwrite a newer one. */
+  private inFlight?: Subscription;
+
   filters: ReportFilters = { ...currentMonth(), userId: null, project: null, model: null };
 
   ngOnInit(): void {
@@ -59,8 +63,9 @@ export class TokenReportList implements OnInit {
 
   /** Runs the query for the current filters. */
   search(): void {
+    this.inFlight?.unsubscribe();
     this.loading.set(true);
-    this.service
+    this.inFlight = this.service
       .daily({
         from: toIsoDate(this.filters.from),
         to: toIsoDate(this.filters.to),
