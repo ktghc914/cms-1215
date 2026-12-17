@@ -20,8 +20,8 @@ not only the UI, has to enforce this, and a future endpoint must not be able to 
 
 ## Alternatives considered
 
-- **Make change-password the only authenticated-by-restricted-token endpoint via an anonymous endpoint** (e.g. login-time
-  `[AllowAnonymous]` change-password taking userId + current password). Rejected: it adds a second unauthenticated,
+- **An anonymous change-password endpoint** (
+  taking userId + current password, with login issuing a normal token). Rejected: it adds a second unauthenticated,
   password-guessing surface and breaks the rule that only Login and the API-key endpoint are anonymous (ADR 0001).
 - **Block in the UI only** (guard + hidden menu). Rejected: the API would still accept the default-password session on every
   endpoint, so anyone calling the API directly (or editing the SPA) bypasses the control.
