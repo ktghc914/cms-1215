@@ -54,3 +54,9 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - Tests: `CmsApiFactory.CreateClient()` carries a valid Admin token; `CreateAnonymousClient()` for 401 cases.
 - Login, JWT, profile and password details: [auth.md](auth.md).
 - Restricted (default-password) tokens are refused on every action except those marked `[AllowRestrictedToken]` (today only `change-password`); a new endpoint needs no rule. See the "Forced password change" section of [auth.md](auth.md) and [ADR 0002](adr/0002-restricted-token-global-authorization-policy.md).
+
+## Code quality (SonarQube — S6964, S2068, CS8602/8604)
+- Request DTO value-type properties (`int`, `short`, `bool`…) are nullable (`int?`, coalesced with `?? 0` / `?? false` before use or before Dapper binds the DTO) or `[Required] T?`; a plain `int Pkid { get; set; }` lets an omitted field silently become 0.
+- Don't put `password` / `secret` / `token` in an identifier or string constant that isn't a credential (S2068 fires on the name); pick a neutral one, e.g. `RestrictedTokenClaim`.
+- Tests assert `Assert.NotNull(x)` before dereferencing a deserialized result instead of `x!` inside a lambda argument.
+- `Program.cs` ends with `await app.RunAsync()`, not `app.Run()`.
