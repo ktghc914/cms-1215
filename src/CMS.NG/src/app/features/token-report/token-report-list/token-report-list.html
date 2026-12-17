@@ -1,0 +1,146 @@
+<div class="page-header">
+  <h1 class="title">
+    代理 Token 用量 Agent Token Usage
+    <span class="subtitle">Claude Code 每日 Token 用量與費用（唯讀）</span>
+  </h1>
+</div>
+
+<form class="filter-bar" (submit)="$event.preventDefault()">
+  <div class="field">
+    <label for="from">日期 Date</label>
+    <div class="range">
+      <p-datepicker
+        inputId="from"
+        name="from"
+        [(ngModel)]="filters.from"
+        (ngModelChange)="search()"
+        dateFormat="yy-mm-dd"
+        [showClear]="true"
+        placeholder="起"
+        appendTo="body"
+      />
+      <span>~</span>
+      <p-datepicker
+        inputId="to"
+        name="to"
+        [(ngModel)]="filters.to"
+        (ngModelChange)="search()"
+        dateFormat="yy-mm-dd"
+        [showClear]="true"
+        placeholder="迄"
+        appendTo="body"
+      />
+    </div>
+  </div>
+  <div class="field">
+    <label for="userId">使用者 User</label>
+    <p-select
+      inputId="userId"
+      name="userId"
+      [options]="filterOptions().userIds"
+      [(ngModel)]="filters.userId"
+      (ngModelChange)="search()"
+      [showClear]="true"
+      [filter]="filterOptions().userIds.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+  <div class="field">
+    <label for="project">專案 Project</label>
+    <p-select
+      inputId="project"
+      name="project"
+      [options]="filterOptions().projects"
+      [(ngModel)]="filters.project"
+      (ngModelChange)="search()"
+      [showClear]="true"
+      [filter]="filterOptions().projects.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+  <div class="field">
+    <label for="model">模型 Model</label>
+    <p-select
+      inputId="model"
+      name="model"
+      [options]="filterOptions().models"
+      [(ngModel)]="filters.model"
+      (ngModelChange)="search()"
+      [showClear]="true"
+      [filter]="filterOptions().models.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+</form>
+
+<div class="table-card">
+  <p-table
+    [value]="report()?.rows ?? []"
+    [loading]="loading()"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="50"
+    [rowsPerPageOptions]="[20, 50, 100]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [tableStyle]="{ 'min-width': '72rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th>日期 Date</th>
+        <th>使用者 User</th>
+        <th>專案 Project</th>
+        <th>模型 Model</th>
+        <th class="num">輸入 In</th>
+        <th class="num">快取寫入 Cache write</th>
+        <th class="num">快取讀取 Cache read</th>
+        <th class="num">輸出 Out</th>
+        <th class="num">費用 Cost</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-r>
+      <tr>
+        <td>{{ r.reportDate }}</td>
+        <td>{{ r.userId }}</td>
+        <td>{{ r.project }}</td>
+        <td data-field="model">{{ r.model }}</td>
+        <td class="num">{{ r.inputTokens | number }}</td>
+        <td class="num">{{ r.cacheWriteTokens | number }}</td>
+        <td class="num">{{ r.cacheReadTokens | number }}</td>
+        <td class="num">{{ r.outputTokens | number }}</td>
+        <td class="num">
+          @if (r.cost === null) {
+            <p-tag data-testid="no-price" severity="warn" value="no price" />
+          } @else {
+            {{ r.cost | number: '1.2-4' }}
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="9" class="text-center empty">查無資料</td>
+      </tr>
+    </ng-template>
+    <ng-template #footer>
+      @if (report(); as rep) {
+        <tr data-testid="totals" class="totals">
+          <td colspan="4">合計 Total</td>
+          <td class="num">{{ rep.totals.inputTokens | number }}</td>
+          <td class="num">{{ rep.totals.cacheWriteTokens | number }}</td>
+          <td class="num">{{ rep.totals.cacheReadTokens | number }}</td>
+          <td class="num">{{ rep.totals.outputTokens | number }}</td>
+          <td class="num">
+            {{ rep.totals.cost | number: '1.2-4' }}
+            @if (rep.totals.noPriceRows > 0) {
+              <div class="note">{{ rep.totals.noPriceRows }} 筆未計價 (excluded from cost)</div>
+            }
+          </td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+</div>

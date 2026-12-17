@@ -35,6 +35,7 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - `/api/{camelPlural}` (e.g. `/api/appRoles`), `POST .../query` for filtered search, `PUT` with the key in the body.
   Non-CRUD exceptions: `GET /api/menu/mine` (the caller's menu; `MenuController`, tests in `MenuApiTests`) and
   `GET` / `PUT /api/menuAuthorization/{roleId}` (one role's grant set, PUT replaces it; Admin only, `MenuAuthorizationApiTests`).
+  `GET /api/TokenReport/daily` and `/filters` (Admin-only token usage report; `TokenReportQueryApiTests`).
 - Every FK / n-n target gets `GET /api/lookups/{camelPlural}` returning a slim `{ pkid, label }[]` (only the lookup is needed, not full CRUD).
 - 201 + Location on create, 409 on duplicate key or delete-while-referenced, 204 on update/delete, 404 when missing, 400 from `[ApiController]` validation.
 - **Unhandled exceptions:** `Errors/UnhandledExceptionHandler` (`app.UseExceptionHandler`, outermost) logs the full exception and returns one
@@ -48,7 +49,7 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - Cover list/filter, get (found + 404), create (incl. duplicate + validation), update, delete (incl. 409 while referenced), lookups.
 
 ## Auth
-- Every controller needs a Bearer token (`MapControllers().RequireAuthorization()`); only `AuthController.Login` is `[AllowAnonymous]`.
+- Every controller needs a Bearer token (`MapControllers().RequireAuthorization()`); only `AuthController.Login` and `TokenReportController.Submit` (API key, [ADR 0001](adr/0001-token-report-anonymous-endpoint-and-audit-exemption.md)) are `[AllowAnonymous]`.
 - Role-restricted actions: `[Authorize(Roles = "Admin")]` on the action (403 for other roles).
 - Tests: `CmsApiFactory.CreateClient()` carries a valid Admin token; `CreateAnonymousClient()` for 401 cases.
 - Login, JWT, profile and password details: [auth.md](auth.md).
