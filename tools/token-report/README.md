@@ -22,7 +22,7 @@ Add to `~/.claude/settings.json` (user level, so every repository reports):
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\path\\to\\cms\\tools\\token-report\\Send-TokenReport.ps1"
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:/path/to/cms/tools/token-report/Send-TokenReport.ps1"
           }
         ]
       }
