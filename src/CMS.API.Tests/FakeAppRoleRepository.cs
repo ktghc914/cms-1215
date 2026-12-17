@@ -115,7 +115,7 @@ public class FakeAppRoleRepository(FakeMenuRepository? menus = null) : IAppRoleR
 
     private AppRole ToModel(AppRoleRequest r) => new()
     {
-        Pkid = r.Pkid, RoleId = r.RoleId, RoleName = r.RoleName,
+        Pkid = r.Pkid ?? 0, RoleId = r.RoleId, RoleName = r.RoleName,
         PermissionLevel = r.PermissionLevel, Description = r.Description,
         UserCount = r.UserIds.Count,
         MenuItemCount = MenuItemCount(r.RoleId),

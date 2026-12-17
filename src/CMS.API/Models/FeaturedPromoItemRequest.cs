@@ -8,7 +8,7 @@ namespace CMS.API.Models;
 /// </summary>
 public class FeaturedPromoItemRequest
 {
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required]
     public DateOnly? ScheduleOn { get; set; }

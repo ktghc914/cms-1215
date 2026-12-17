@@ -79,7 +79,7 @@ public class PartnerRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        var before = await SnapshotAsync(conn, tx, request.Pkid);
+        var before = await SnapshotAsync(conn, tx, request.Pkid ?? 0);
         if (before is null) return false;
 
         await conn.ExecuteAsync("""
@@ -89,7 +89,7 @@ public class PartnerRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
                 ImageFilename = @ImageFilename
             WHERE pkid = @Pkid
             """, request, tx);
-        var after = (await SnapshotAsync(conn, tx, request.Pkid))!;
+        var after = (await SnapshotAsync(conn, tx, request.Pkid ?? 0))!;
         await audit.LogUpdateAsync(TableName, before, after, tx);
 
         tx.Commit();

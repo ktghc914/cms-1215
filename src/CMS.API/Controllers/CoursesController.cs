@@ -58,6 +58,8 @@ public class CoursesController(ICourseRepository repository) : ControllerBase
     /// <summary>Required text is stored trimmed; blank optional text becomes null.</summary>
     private static CourseRequest Normalize(CourseRequest r)
     {
+        r.DisplayOrder ??= 0;   // omitted = 0 / false, as before they were nullable (S6964)
+        r.CanRepeat ??= false;
         r.Title = r.Title.Trim();
         r.CourseId = r.CourseId.Trim();
         r.ProdCourseId = r.ProdCourseId.Trim();
