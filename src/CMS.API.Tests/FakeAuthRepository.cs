@@ -8,6 +8,7 @@ namespace CMS.API.Tests;
 public class FakeAuthRepository : IAuthRepository
 {
     public const string Password = "P@ssw0rd!";
+    public const string DefaultUserId = "default@example.com";   // stored hash = the fake system default password
 
     private sealed class Row(string userId, string userName, bool isActive, string passwordHash, string[] roleIds)
     {
@@ -23,6 +24,7 @@ public class FakeAuthRepository : IAuthRepository
     [
         new("admin@example.com", "Admin User", true, PasswordHasher.Sha256Hex(Password), ["Admin", "User"]),
         new("noroles@example.com", "No Roles", true, PasswordHasher.Sha256Hex(Password), []),
+        new(DefaultUserId, "Default User", true, PasswordHasher.Sha256Hex(FakeSysConfigRepository.TestDefaultPassword), ["Admin", "User"]),
         new("inactive@example.com", "Inactive User", false, PasswordHasher.Sha256Hex(Password), ["User"]),
     ];
 

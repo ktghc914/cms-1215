@@ -53,3 +53,11 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - `AuthorizationApiTests` asserts the anonymous actions are exactly `AuthController.Login` and `TokenReportController.Submit`.
   Reasoning and the row-audit exemption: [ADR 0001](adr/0001-token-report-anonymous-endpoint-and-audit-exemption.md).
 - Set the key per environment (user-secrets / env var `TokenReport__ApiKey`); it is not in `appsettings.json`.
+
+## Forced password change (API; spec #13, [ADR 0002](adr/0002-restricted-token-global-authorization-policy.md))
+- Login response gains `mustChangePassword`. When the password used equals `appConfig.defaultPassword` (read per request;
+  missing -> 500) the token is **restricted**: 15 min (`JwtTokenService.RestrictedLifetime`), no `role` claims, a `pwd_change` claim.
+- Default + fallback authorization policy (`Security/PasswordChangePolicy`): a `pwd_change` token gets 403 on every action
+  except those marked `[AllowRestrictedToken]` (only `change-password`). `ForcedPasswordChangeApiTests` enumerates all actions.
+- A full token issued before an Admin reset stays valid until it expires (up to 24 h); the reset bites at the next login.
+- Tests: `FakeAuthRepository.DefaultUserId` is a user stored with the fake default password.

@@ -34,11 +34,21 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (!JwtTokenService.IsUsableKey(key))
             return Problem(title: "Token signing key is not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
+        // Fail closed: without the default password we cannot tell who must change it.
+        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
+        if (string.IsNullOrEmpty(defaultPassword))
+            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        // The credentials matched the stored hash, so an equal hash here means the stored password is the default.
+        var mustChange = string.Equals(PasswordHasher.Sha256Hex(request.Password), PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase);
+        var now = clock.GetUtcNow().UtcDateTime;
+
         return Ok(new LoginResponse
         {
             UserId = user.UserId,
             UserName = user.UserName,
-            AccessToken = JwtTokenService.CreateToken(user, key!, clock.GetUtcNow().UtcDateTime),
+            MustChangePassword = mustChange,
+            AccessToken = mustChange ? JwtTokenService.CreateRestrictedToken(user, key!, now) : JwtTokenService.CreateToken(user, key!, now),
         });
     }
 
@@ -89,6 +99,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     /// the UI out) whose <c>title</c> is the bilingual reason, and nothing is changed. No hash is returned.
     /// </summary>
     [HttpPost("change-password")]
+    [AllowRestrictedToken]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
