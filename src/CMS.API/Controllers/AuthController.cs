@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CMS.API.Controllers;
 
 /// <summary>
-/// Login (the only anonymous action in the API), the signed-in user's own profile, and the Admin-only password reset.
+/// Login (anonymous, like the API-key gated TokenReport POST), the signed-in user's own profile, and the Admin-only password reset.
 /// Every other endpoint requires a Bearer token (see Program.cs).
 /// </summary>
 [ApiController]

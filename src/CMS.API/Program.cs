@@ -28,6 +28,7 @@ builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<IMenuGroupRepository, MenuGroupRepository>();
 builder.Services.AddScoped<IMenuItemRepository, MenuItemRepository>();
 builder.Services.AddScoped<IMenuAuthorizationRepository, MenuAuthorizationRepository>();
+builder.Services.AddScoped<ITokenUsageRepository, TokenUsageRepository>();
 
 // Row audit: repositories call IRowAuditWriter after Insert / Update / Delete; UserName comes from the request's JWT.
 builder.Services.AddHttpContextAccessor();

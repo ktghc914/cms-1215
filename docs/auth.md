@@ -16,7 +16,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - Every failure is the same generic 401 `Invalid credentials.`; a missing / < 32-byte signing key is a 500.
 - HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (never return or log it).
 - Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`).
-- Validation (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()`; only `AuthController.Login` is
+- Validation (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()`; only `AuthController.Login` (plus the API-key endpoint below) is
   `[AllowAnonymous]` (on the action; tests assert nothing else is). HS256 only, lifetime checked, no iss/aud;
   `MapInboundClaims = false`, `RoleClaimType = "role"`, `NameClaimType = "name"`. Key read per request (only with a
   Bearer header), so rotating it invalidates old tokens; missing / short key → 401. `UseCors` stays before `UseAuthentication`.
@@ -44,3 +44,12 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   that field; toast shows the API `title`. Success clears the form; session kept.
 - **Reset to default** (AppUser edit, Admin only): shown when `isEdit() && auth.isAdmin()`; confirm first, then
   `AppUserService.resetPassword(userId)`. Hiding is cosmetic — the API enforces Admin (403).
+
+## Anonymous API-key endpoint (the one exception besides Login)
+- `POST /api/TokenReport` (`TokenReportController.Submit`) is `[AllowAnonymous]` + `[ApiKey]` (`Security/ApiKeyAttribute`), because
+  the Claude Code `SessionEnd` hook has no JWT. Header `X-Api-Key` must equal config `TokenReport:ApiKey` (constant-time compare);
+  missing / wrong → 401, empty / missing server key → 500 (never accepts everything). Runs as an authorization filter, so the key
+  is checked before the body is bound. Never log or return the key.
+- `AuthorizationApiTests` asserts the anonymous actions are exactly `AuthController.Login` and `TokenReportController.Submit`.
+  Reasoning and the row-audit exemption: [ADR 0001](adr/0001-token-report-anonymous-endpoint-and-audit-exemption.md).
+- Set the key per environment (user-secrets / env var `TokenReport__ApiKey`); it is not in `appsettings.json`.

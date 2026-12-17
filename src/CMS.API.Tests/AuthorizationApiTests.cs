@@ -201,15 +201,23 @@ public class AuthorizationApiTests : IDisposable
     }
 
     [Fact]
-    public void OnlyAuthController_AllowsAnonymous()
+    public void AnonymousActions_AreExactlyLoginAndTokenReportSubmit()
     {
-        var anonymous = typeof(Program).Assembly.GetTypes()
+        // ADR 0001: the token report POST (API-key gated) is the one sanctioned exception besides Login.
+        var controllers = typeof(Program).Assembly.GetTypes()
             .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)
-            .Where(t => t.GetCustomAttribute<AllowAnonymousAttribute>() is not null
-                        || t.GetMethods().Any(m => m.GetCustomAttribute<AllowAnonymousAttribute>() is not null))
+            .ToList();
+        Assert.DoesNotContain(controllers, t => t.GetCustomAttribute<AllowAnonymousAttribute>() is not null);   // a class-level opt-out would open every action
+
+        var anonymous = controllers
+            .SelectMany(t => t.GetMethods()
+                .Where(m => m.GetCustomAttribute<AllowAnonymousAttribute>() is not null)
+                .Select(m => $"{t.Name}.{m.Name}"))
+            .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal([typeof(AuthController)], anonymous);
+        Assert.Equal([$"{nameof(AuthController)}.{nameof(AuthController.Login)}",
+                      $"{nameof(TokenReportController)}.{nameof(TokenReportController.Submit)}"], anonymous);
     }
 
     [Fact]
