@@ -30,17 +30,14 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (user is null)
             return Unauthorized(new ProblemDetails { Title = "Invalid credentials.", Status = StatusCodes.Status401Unauthorized });
 
-        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
-        if (!JwtTokenService.IsUsableKey(key))
-            return Problem(title: "Token signing key is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+        var key = await UsableSigningKeyAsync();
+        if (key is null) return SigningKeyMissing();
 
-        // Fail closed: without the default password we cannot tell who must change it.
-        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
-        if (string.IsNullOrEmpty(defaultPassword))
-            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+        var defaultPassword = await ConfiguredDefaultPasswordAsync();
+        if (defaultPassword is null) return DefaultPasswordMissing();
 
         // The credentials matched the stored hash, so an equal hash here means the stored password is the default.
-        var mustChange = string.Equals(PasswordHasher.Sha256Hex(request.Password), PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase);
+        var mustChange = IsDefaultPassword(request.Password, defaultPassword);
         var now = clock.GetUtcNow().UtcDateTime;
 
         return Ok(new LoginResponse
@@ -48,7 +45,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
             UserId = user.UserId,
             UserName = user.UserName,
             MustChangePassword = mustChange,
-            AccessToken = mustChange ? JwtTokenService.CreateRestrictedToken(user, key!, now) : JwtTokenService.CreateToken(user, key!, now),
+            AccessToken = mustChange ? JwtTokenService.CreateRestrictedToken(user, key, now) : JwtTokenService.CreateToken(user, key, now),
         });
     }
 
@@ -111,36 +108,36 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
             return PasswordProblem(nameof(request.NewPassword), PasswordPolicy.ComplexityMessage);
 
         // Fail closed, like login: without the default password we can't tell whether the new one is the default.
-        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
-        if (string.IsNullOrEmpty(defaultPassword))
-            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+        var defaultPassword = await ConfiguredDefaultPasswordAsync();
+        if (defaultPassword is null) return DefaultPasswordMissing();
 
-        var newHash = PasswordHasher.Sha256Hex(request.NewPassword);
-        if (string.Equals(newHash, PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase))
+        if (IsDefaultPassword(request.NewPassword, defaultPassword))
             return PasswordProblem(nameof(request.NewPassword), NewPasswordIsDefaultMessage);
 
         if (!string.Equals(request.NewPassword, request.ConfirmNewPassword, StringComparison.Ordinal))
             return PasswordProblem(nameof(request.ConfirmNewPassword), ConfirmMismatchMessage);
 
+        // Everything the 200 needs is checked before the UPDATE, so no 500 can follow a successful change.
+        var key = await UsableSigningKeyAsync();
+        if (key is null) return SigningKeyMissing();
+        var user = await repository.GetProfileAsync(userId);
+        if (user is null)
+            return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);   // same outcome as ChangePasswordAsync for a missing user
+
         var changed = await repository.ChangePasswordAsync(
             userId,
             PasswordHasher.Sha256Hex(request.CurrentPassword),
-            newHash,
+            PasswordHasher.Sha256Hex(request.NewPassword),
             clock.GetLocalNow().DateTime);   // PasswordUpdatedTime is a local `datetime`, like the rest of the DB
 
         if (!changed) return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
 
         // Full token with the user's current roles; this also replaces a restricted token.
-        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
-        var user = await repository.GetProfileAsync(userId);
-        if (user is null || !JwtTokenService.IsUsableKey(key))
-            return Problem(title: "Token signing key is not configured.", statusCode: StatusCodes.Status500InternalServerError);
-
         return Ok(new ChangePasswordResponse
         {
             UserId = user.UserId,
             UserName = user.UserName,
-            AccessToken = JwtTokenService.CreateToken(user, key!, clock.GetUtcNow().UtcDateTime),
+            AccessToken = JwtTokenService.CreateToken(user, key, clock.GetUtcNow().UtcDateTime),
         });
     }
 
@@ -158,9 +155,8 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
     {
-        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
-        if (string.IsNullOrEmpty(defaultPassword))
-            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+        var defaultPassword = await ConfiguredDefaultPasswordAsync();
+        if (defaultPassword is null) return DefaultPasswordMissing();
 
         var reset = await repository.ResetPasswordAsync(
             request.UserId,
@@ -188,6 +184,29 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         };
         return BadRequest(problem);
     }
+
+    /// <summary>The SysConfig default password, or null when missing (callers fail closed with a 500).</summary>
+    private async Task<string?> ConfiguredDefaultPasswordAsync()
+    {
+        var value = await sysConfig.GetDefaultPasswordAsync();
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
+    private static bool IsDefaultPassword(string password, string defaultPassword) =>
+        string.Equals(PasswordHasher.Sha256Hex(password), PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The SysConfig signing key, or null when missing / too short for HS256.</summary>
+    private async Task<string?> UsableSigningKeyAsync()
+    {
+        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
+        return JwtTokenService.IsUsableKey(key) ? key : null;
+    }
+
+    private ObjectResult DefaultPasswordMissing() =>
+        Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+    private ObjectResult SigningKeyMissing() =>
+        Problem(title: "Token signing key is not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
     /// <summary>The authenticated UserId from the token's <c>sub</c> claim (claims are not remapped).</summary>
     private string? CurrentUserId()

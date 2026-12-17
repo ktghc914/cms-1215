@@ -40,7 +40,7 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - **`p-table` sorts its `[value]` in place** — give it `structuredClone(FIXTURE)` or shared fixtures get reordered across tests.
 
 ## Auth
-- `/login` is the only public route; everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`.
+- `/login` is the only public route, with one exception: top-level `change-password-required` (guarded by `forcedChangeGuard`, outside the authGuard parent so a restricted session can reach it). Everything else sits under one `''` parent with `canActivate` + `canActivateChild: [authGuard]`.
   New feature routes go inside `appRoutes`, never beside `login`. Components don't handle 401 (`authInterceptor` does).
 - Sidebar + breadcrumb come from `core/menu/MenuService` (`GET /api/menu/mine`, filtered by role on the server, in memory only,
   refetched on start / login, cleared on logout). Features that write the menu call `reload()` after a save / delete.
