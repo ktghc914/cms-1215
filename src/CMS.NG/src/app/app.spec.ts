@@ -287,4 +287,12 @@ describe('App', () => {
 
     expect(el.querySelector('.layout-topbar')).toBeNull();
   });
+
+  it('renders no sidebar or topbar menu for a restricted (default-password) session', async () => {
+    signIn({ role: 'User', 'pwd_change': '1' });
+    const { el } = await createAt('/featured-promo-items');
+
+    expect(el.querySelector('.layout-topbar')).toBeNull();
+    expect(el.querySelector('.layout-sidebar')).toBeNull();
+  });
 });

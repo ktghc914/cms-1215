@@ -45,7 +45,10 @@ export class App {
 
   /** The app shell (topbar, sidebar, breadcrumb) only for a signed-in user; the login page is full-screen. */
   protected readonly showShell = computed(
-    () => !!this.auth.profile() && !(this.url() ?? '').startsWith('/login'),
+    () =>
+      !!this.auth.profile() &&
+      !this.auth.mustChangePassword() && // restricted session: no sidebar / topbar menu
+      !(this.url() ?? '').startsWith('/login'),
   );
 
   /** Breadcrumb derived from the menu tree + the sub-page (new / view / edit). */

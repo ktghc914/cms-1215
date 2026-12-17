@@ -94,4 +94,50 @@ describe('authGuard (app routes)', () => {
 
     expect(router.url).toBe('/login?returnUrl=%2Fpartners');
   });
+
+  describe('restricted (default-password) session', () => {
+    const restricted = { 'pwd_change': '1' };
+
+    it('sends any other route to the forced page', async () => {
+      signIn(restricted);
+      setup();
+
+      await router.navigateByUrl('/courses');
+      expect(router.url).toBe('/change-password-required');
+
+      await router.navigateByUrl('/');
+      expect(router.url).toBe('/change-password-required');
+
+      await router.navigateByUrl('/profile');
+      expect(router.url).toBe('/change-password-required');
+    });
+
+    it('keeps a reload (session restored from storage) on the forced page', async () => {
+      signIn(restricted);
+      setup();
+      await router.navigateByUrl('/change-password-required');
+      expect(router.url).toBe('/change-password-required');
+    });
+
+    it('an expired restricted token goes to /login', async () => {
+      signIn({ ...restricted, exp: Math.floor(Date.now() / 1000) - 60 });
+      setup();
+      await router.navigateByUrl('/change-password-required');
+      expect(router.url).toBe('/login');
+      expect(sessionStorage.getItem(AUTH_PROFILE_KEY)).toBeNull();
+    });
+
+    it('signed out goes to /login from the forced page', async () => {
+      setup();
+      await router.navigateByUrl('/change-password-required');
+      expect(router.url).toBe('/login');
+    });
+
+    it('a normal session cannot open the forced page', async () => {
+      signIn({ role: 'Admin' });
+      setup();
+      await router.navigateByUrl('/change-password-required');
+      expect(router.url).not.toBe('/change-password-required');
+    });
+  });
 });

@@ -41,7 +41,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` updates the session entry + `userName` signal.
 - **Change password** (`core/auth/change-password/`, own `<form>` below My Profile): `type="password"`, untrimmed.
   `core/auth/password-policy.ts` mirrors the API `PasswordPolicy` — keep in sync. 400 with `errors.CurrentPassword` flags
-  that field; toast shows the API `title`. Success clears the form; session kept.
+  that field; toast shows the API `title`. Success clears the form and swaps the session to the returned token.
 - **Reset to default** (AppUser edit, Admin only): shown when `isEdit() && auth.isAdmin()`; confirm first, then
   `AppUserService.resetPassword(userId)`. Hiding is cosmetic — the API enforces Admin (403).
 

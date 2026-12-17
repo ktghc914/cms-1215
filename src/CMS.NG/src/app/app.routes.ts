@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, forcedChangeGuard } from './core/auth/auth.guard';
 import { landingGuard, menuGuard } from './core/menu/menu.guard';
 
 /** Signed-in pages (all behind authGuard). */
@@ -277,6 +277,13 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./core/auth/login/login').then((m) => m.Login),
+  },
+  // Default-password sessions land here and nowhere else (authGuard redirects every other route to it).
+  {
+    path: 'change-password-required',
+    canActivate: [forcedChangeGuard],
+    loadComponent: () =>
+      import('./core/auth/forced-change-password/forced-change-password').then((m) => m.ForcedChangePassword),
   },
   // canActivateChild re-checks on every in-app navigation, so an expired token is caught too.
   { path: '', canActivate: [authGuard], canActivateChild: [authGuard, menuGuard], children: appRoutes },
