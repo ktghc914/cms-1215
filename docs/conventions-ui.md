@@ -53,6 +53,7 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 
   `console.error` logs `{code, stage, courseId, fontUrl, status, cause}` and never the course payload. Nothing downloads unless every stage passed.
 - Font is Noto Sans TC Regular (static OTF, ~5.7 MB, pdfmake subsets it when embedding); changing it means a new `-vN` file name and a smoke check that `/fonts/<file>` returns font bytes on the deployed site.
+- Design and decision log: [designs/course-pdf.md](designs/course-pdf.md). Deferred follow-ups are in `TODOS.md`.
 
 ## Specs
 - Service spec with `HttpTestingController` (URL, verb, `encodeURIComponent` on string keys).
