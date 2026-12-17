@@ -7,6 +7,7 @@ import { FLYER_FONT } from './course-flyer';
 import {
   CoursePdfService,
   FLYER_QR_WIDTH,
+  MAX_FILE_BASE_CHARS,
   PdfMakeApi,
   flyerFileName,
 } from './course-pdf.service';
@@ -214,5 +215,26 @@ describe('flyerFileName', () => {
   it('falls back to course-{pkid} when the id is empty or blank', () => {
     expect(name('', 42)).toBe('course-42.pdf');
     expect(name('   ', 7)).toBe('course-7.pdf');
+  });
+
+  it('prefixes Windows device names, with or without an extension', () => {
+    expect(name('NUL')).toBe('_NUL.pdf');
+    expect(name('con')).toBe('_con.pdf');
+    expect(name('COM1')).toBe('_COM1.pdf');
+    expect(name('lpt9.v2')).toBe('_lpt9.v2.pdf');
+    expect(name('CONSOLE')).toBe('CONSOLE.pdf');
+    expect(name('COM10')).toBe('COM10.pdf');
+  });
+
+  it('drops trailing dots and spaces, which Windows silently removes', () => {
+    expect(name('AZ-900..')).toBe('AZ-900.pdf');
+    expect(name('AZ-900. . ')).toBe('AZ-900.pdf');
+    expect(name('...', 3)).toBe('course-3.pdf');
+  });
+
+  it('caps the base name so the file name stays well under the OS limit', () => {
+    const result = name('字'.repeat(300));
+
+    expect(result).toBe(`${'字'.repeat(MAX_FILE_BASE_CHARS)}.pdf`);
   });
 });

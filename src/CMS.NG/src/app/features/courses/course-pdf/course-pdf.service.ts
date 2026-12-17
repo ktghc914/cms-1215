@@ -18,15 +18,25 @@ export interface PdfMakeApi {
 }
 
 const ILLEGAL_FILE_CHARS = new Set('\\/:*?"<>|');
+/** Device names Windows refuses as a file name, with or without an extension. */
+const RESERVED_FILE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+/** Longest base name kept (the OS limit is 255; leave room for `.pdf` and browser suffixes). */
+export const MAX_FILE_BASE_CHARS = 100;
 
-/** `courseId` as a safe download name: trimmed, `\ / : * ? " < > |` and control chars → `_`. */
+/**
+ * `courseId` as a safe download name: trimmed, `\ / : * ? " < > |` and control chars → `_`,
+ * trailing dots / spaces dropped, a Windows device name prefixed with `_`, capped in length.
+ */
 export function flyerFileName(course: Pick<Course, 'pkid' | 'courseId'>): string {
-  const safe = [...course.courseId.trim()]
+  const cleaned = [...course.courseId.trim()]
     .map((ch) => {
       const code = ch.charCodeAt(0);
       return ILLEGAL_FILE_CHARS.has(ch) || code < 0x20 || code === 0x7f ? '_' : ch;
     })
-    .join('');
+    .slice(0, MAX_FILE_BASE_CHARS)
+    .join('')
+    .replace(/[. ]+$/, '');
+  const safe = RESERVED_FILE_NAME.test(cleaned) ? `_${cleaned}` : cleaned;
   return `${safe || `course-${course.pkid}`}.pdf`;
 }
 

@@ -42,6 +42,22 @@ describe('CoursePdfService (real pdfmake + font)', () => {
   );
 
   it(
+    'exports twice in a row from the same cached font bytes (pdfmake must not detach them)',
+    async () => {
+      const first = await exportPdf();
+      const second = await exportPdf();
+
+      for (const { bytes, text } of [first, second]) {
+        expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+        expect(text).toContain('FontFile');
+      }
+      const font = await loadFlyerFont();
+      expect(font.byteLength).toBeGreaterThan(1_000_000);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'spans several pages (with the page footer) when a long text is oversized',
     async () => {
       const outline = Array.from({ length: 400 }, (_, i) => `第 ${i + 1} 章 課程大綱內容`).join('\n');

@@ -136,11 +136,29 @@ describe('buildCourseFlyer', () => {
   });
 
   it('wraps a long URL only after a slash', () => {
-    const long: Course = { ...FULL, courseId: 'A-VERY-LONG-COURSE-ID-0123456789' };
+    const long: Course = { ...FULL, courseId: 'A-LONG-COURSE-ID-0123' };
     const lines = urlLines(build(long));
 
+    expect(lines.length).toBeGreaterThan(1);
     expect(lines.join('')).toBe(courseShowUrl(long));
     for (const l of lines.slice(0, -1)) expect(l.endsWith('/')).toBeTrue();
+  });
+
+  it('cuts a single segment longer than a line (long CJK id) so no line overflows the QR column', () => {
+    const cjk: Course = { ...FULL, courseId: '雲端基礎與資安入門實務班'.repeat(3) };
+    const lines = urlLines(build(cjk));
+
+    expect(lines.join('')).toBe(courseShowUrl(cjk));
+    for (const l of lines) expect(l.length).toBeLessThanOrEqual(FLYER_LAYOUT.URL_LINE_CHARS);
+    // never cut inside a %XX escape
+    for (const l of lines) expect(l).not.toMatch(/%[0-9A-F]?$/i);
+  });
+
+  it('normalises the title like every other text (trimmed, CRLF folded)', () => {
+    const doc = build({ ...FULL, title: '  Azure 基礎\r\n  ' });
+
+    expect(texts(doc.content)).toContain('Azure 基礎');
+    expect(doc.info?.title).toBe('Azure 基礎');
   });
 
   it('formats prices with grouping and credits with exactly one decimal', () => {

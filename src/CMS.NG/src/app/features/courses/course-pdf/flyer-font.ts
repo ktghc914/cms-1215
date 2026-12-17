@@ -18,6 +18,24 @@ export function isFontFile(bytes: Uint8Array): boolean {
   return SIGNATURES.some((sig) => sig.every((b, i) => bytes[i] === b));
 }
 
+/**
+ * True when every table the sfnt directory announces lies inside `bytes`, i.e. the download was
+ * not cut short. A truncated file has a valid signature but would fail deep inside pdfmake.
+ */
+export function isCompleteFont(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tables = view.getUint16(4);
+  const directoryEnd = 12 + 16 * tables;
+  if (bytes.length < directoryEnd) return false;
+  let end = directoryEnd;
+  for (let i = 0; i < tables; i++) {
+    const record = 12 + 16 * i;
+    end = Math.max(end, view.getUint32(record + 8) + view.getUint32(record + 12));
+  }
+  return bytes.length >= end;
+}
+
 async function fetchFont(): Promise<Uint8Array> {
   let response: Response;
   try {
@@ -34,6 +52,9 @@ async function fetchFont(): Promise<Uint8Array> {
   // PDF_FONT instead of letting pdfmake fail deep inside the render.
   if (!isFontFile(bytes)) {
     throw new PdfExportError('font', new Error('response is not a TTF/OTF font file'), details);
+  }
+  if (!isCompleteFont(bytes)) {
+    throw new PdfExportError('font', new Error('font file is truncated'), details);
   }
   return bytes;
 }

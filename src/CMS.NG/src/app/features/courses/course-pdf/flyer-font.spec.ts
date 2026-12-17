@@ -1,7 +1,25 @@
 import { PdfExportError } from './pdf-export-error';
-import { FLYER_FONT_URL, isFontFile, loadFlyerFont, resetFlyerFontCache } from './flyer-font';
+import {
+  FLYER_FONT_URL,
+  isCompleteFont,
+  isFontFile,
+  loadFlyerFont,
+  resetFlyerFontCache,
+} from './flyer-font';
 
-const OTF = new Uint8Array([0x4f, 0x54, 0x54, 0x4f, 1, 2, 3]);
+/** An OpenType header with no tables: the smallest file that is complete. */
+const OTF = new Uint8Array([0x4f, 0x54, 0x54, 0x4f, 0, 0, 0, 0, 0, 0, 0, 0]);
+
+/** An OpenType file with one table of `tableLength` bytes, of which only `present` are in the file. */
+function sfnt(tableLength: number, present: number): Uint8Array {
+  const bytes = new Uint8Array(28 + present);
+  const view = new DataView(bytes.buffer);
+  bytes.set([0x4f, 0x54, 0x54, 0x4f]); // OTTO
+  view.setUint16(4, 1); // one table
+  view.setUint32(12 + 8, 28); // table offset
+  view.setUint32(12 + 12, tableLength); // table length
+  return bytes;
+}
 const html = () => new TextEncoder().encode('<!doctype html><html></html>');
 
 const reply = (body: Uint8Array, init: ResponseInit = { status: 200 }) =>
@@ -52,6 +70,26 @@ describe('flyer font loader', () => {
     expect(isFontFile(OTF)).toBeTrue();
     expect(isFontFile(html())).toBeFalse();
     expect(isFontFile(new Uint8Array())).toBeFalse();
+  });
+
+  it('recognises a complete font and rejects a cut-off download', () => {
+    expect(isCompleteFont(OTF)).toBeTrue();
+    expect(isCompleteFont(sfnt(10, 10))).toBeTrue();
+    expect(isCompleteFont(sfnt(10, 9))).toBeFalse(); // last table cut short
+    expect(isCompleteFont(sfnt(10, 0))).toBeFalse(); // directory present, table data missing
+    expect(isCompleteFont(new Uint8Array([0x4f, 0x54, 0x54, 0x4f, 0, 5]))).toBeFalse(); // header cut short
+    expect(isCompleteFont(new Uint8Array())).toBeFalse();
+  });
+
+  it('maps a truncated font (valid signature, missing tables) to PDF_FONT, not PDF_RENDER', async () => {
+    fetchSpy.and.callFake(() => reply(sfnt(1000, 10)));
+
+    const err = await failure();
+
+    expect(err.code).toBe('PDF_FONT');
+    expect(err.stage).toBe('font');
+    expect(err.cause.message).toContain('truncated');
+    expect(err.details).toEqual({ fontUrl: FLYER_FONT_URL, status: 200 });
   });
 
   it('maps an HTML 200 (SPA fallback for a missing font) to PDF_FONT', async () => {

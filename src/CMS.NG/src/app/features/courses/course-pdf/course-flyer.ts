@@ -46,11 +46,31 @@ const margin = L.MARGIN_MM * MM;
 const qrSize = L.QR_MM * MM;
 const contentWidth = 595.28 - 2 * margin;
 
-/** Splits `url` into lines that break only right after a `/` (the font has no zero-width space). */
+/** Hard-splits a segment longer than one line, never inside a `%XX` escape. */
+function splitLong(part: string, max: number): string[] {
+  const pieces: string[] = [];
+  let rest = part;
+  while (rest.length > max) {
+    let cut = max;
+    if (rest[cut - 1] === '%') cut -= 1;
+    else if (rest[cut - 2] === '%') cut -= 2;
+    pieces.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) pieces.push(rest);
+  return pieces;
+}
+
+/**
+ * Splits `url` into lines that break right after a `/` (the font has no zero-width space). Only a
+ * single segment longer than a whole line (a long percent-encoded CJK id) is cut mid-segment, so
+ * it cannot overflow the 35 mm QR column.
+ */
 function wrapUrl(url: string): string[] {
   const lines: string[] = [];
   let current = '';
-  for (const part of url.match(/[^/]*\/|[^/]+$/g) ?? []) {
+  const parts = (url.match(/[^/]*\/|[^/]+$/g) ?? []).flatMap((p) => splitLong(p, L.URL_LINE_CHARS));
+  for (const part of parts) {
     if (current && current.length + part.length > L.URL_LINE_CHARS) {
       lines.push(current);
       current = '';
@@ -65,7 +85,7 @@ const plain = (value: string | null | undefined): string =>
   (value ?? '').replace(/\r\n?/g, '\n').trim();
 
 function header(c: Course, qrDataUrl: string): Content {
-  const left: Content[] = [{ text: c.title, fontSize: L.TITLE_PT, color: L.ACCENT }];
+  const left: Content[] = [{ text: plain(c.title), fontSize: L.TITLE_PT, color: L.ACCENT }];
   const official = plain(c.officialTitle);
   if (official) {
     left.push({ text: official, fontSize: L.OFFICIAL_TITLE_PT, color: L.MUTED, margin: [0, 4, 0, 0] });
@@ -180,7 +200,7 @@ export function buildCourseFlyer(
   return {
     pageSize: 'A4',
     pageMargins: [margin, margin, margin, margin],
-    info: { title: course.title },
+    info: { title: plain(course.title) },
     defaultStyle: { font: FLYER_FONT, fontSize: L.BODY_PT, lineHeight: L.LINE_HEIGHT },
     styles: { url: { lineHeight: 1.2 } },
     content: [header(course, qrDataUrl), ...(factsStrip ? [factsStrip] : []), ...sections(course)],
