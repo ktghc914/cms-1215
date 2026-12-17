@@ -3,6 +3,7 @@ using CMS.API.Models;
 using CMS.API.Repositories;
 using CMS.API.Security;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,6 +27,10 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     public FakeMenuGroupRepository MenuGroups { get; } = new();
     public FakeMenuItemRepository MenuItems { get; }
     public FakeMenuAuthorizationRepository MenuAuthorization { get; }
+    public FakeTokenUsageRepository TokenUsage { get; } = new();
+
+    /// <summary>The shared key the factory configures as <c>TokenReport:ApiKey</c>.</summary>
+    public const string TokenReportApiKey = "test-token-report-key";
 
     public CmsApiFactory()
     {
@@ -66,8 +71,13 @@ public class CmsApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+            new Dictionary<string, string?> { ["TokenReport:ApiKey"] = TokenReportApiKey }));
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<ITokenUsageRepository>();
+            services.AddSingleton<ITokenUsageRepository>(TokenUsage);
+
             services.RemoveAll<IAppRoleRepository>();
             services.AddSingleton<IAppRoleRepository>(AppRoles);
 

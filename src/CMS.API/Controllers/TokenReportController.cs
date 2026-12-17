@@ -1,0 +1,79 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using CMS.API.Models;
+using CMS.API.Repositories;
+using CMS.API.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CMS.API.Controllers;
+
+/// <summary>
+/// Agent token usage report. The POST is the second anonymous action in the API (ADR 0001): it is gated by the
+/// shared <c>X-Api-Key</c> instead of a JWT, because it is called from a Claude Code hook on developer machines.
+/// </summary>
+[ApiController]
+[Route("api/TokenReport")]
+public partial class TokenReportController(ITokenUsageRepository repository) : ControllerBase
+{
+    private static readonly TimeZoneInfo Taipei = FindTaipei();
+
+    // ISO 8601 date-time that ends in Z or a ±hh:mm / ±hhmm / ±hh offset.
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)$", RegexOptions.IgnoreCase)]
+    private static partial Regex OffsetDateTime();
+
+    /// <summary>
+    /// Records one session's usage. 204 when stored (replacing any earlier report of the session), 200 with no
+    /// change when the report is older than the stored one, 400 on invalid input, 401 / 500 from the key check.
+    /// </summary>
+    [HttpPost]
+    [AllowAnonymous]
+    [ApiKey]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Submit([FromBody] TokenReportRequest request)
+    {
+        if (request.Models.Any(m => m is null))
+        {
+            ModelState.AddModelError(nameof(request.Models), "Models must not contain null entries.");
+            return ValidationProblem(ModelState);
+        }
+
+        var userId = request.UserId.Trim().ToLowerInvariant();
+        if (!userId.Contains('@'))
+            ModelState.AddModelError(nameof(request.UserId), "UserId must be an e-mail address (contain '@').");
+        else if (userId.Length > TokenReportRequest.UserIdMaxLength)
+            ModelState.AddModelError(nameof(request.UserId), $"UserId must be at most {TokenReportRequest.UserIdMaxLength} characters.");
+
+        DateTimeOffset? endedAt = null;
+        var rawEndedAt = request.EndedAt.Trim();
+        if (!OffsetDateTime().IsMatch(rawEndedAt)
+            || !DateTimeOffset.TryParse(rawEndedAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            ModelState.AddModelError(nameof(request.EndedAt), "EndedAt must be ISO 8601 with a UTC offset, e.g. 2026-12-16T23:41:05+08:00.");
+        else
+            endedAt = parsed;
+
+        if (request.Models.GroupBy(m => m.Model, StringComparer.Ordinal).Any(g => g.Count() > 1))
+            ModelState.AddModelError(nameof(request.Models), "Each model may appear only once.");
+
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var reportDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(endedAt!.Value, Taipei).DateTime);
+        var stored = await repository.SaveSessionAsync(new TokenUsageSubmission(
+            request.SessionId, userId, request.Project, endedAt.Value, reportDate, request.Models));
+
+        return stored ? NoContent() : Ok();
+    }
+
+    private static TimeZoneInfo FindTaipei()
+    {
+        foreach (var id in new[] { "Asia/Taipei", "Taipei Standard Time" })
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+            catch (TimeZoneNotFoundException) { }
+        }
+        return TimeZoneInfo.CreateCustomTimeZone("Asia/Taipei", TimeSpan.FromHours(8), "Asia/Taipei", "Asia/Taipei");
+    }
+}
