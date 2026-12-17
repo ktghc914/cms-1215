@@ -39,7 +39,7 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
   (versioned file name + OFL license beside it) fetched on click, so neither touches the `initial` budget. Never import pdfmake statically.
 - **Pure builder:** `buildCourseFlyer(course, qrDataUrl, today)` returns the pdfmake document; layout numbers live in `FLYER_LAYOUT`.
   Regular font only (never `bold`); internal fields (pkid, courseId, prodCourseId, friendlyUrl, 備註, 其他資訊, counts, status, dates) never reach it.
-- **`loadFlyerFont()` cache-on-success:** one in-flight promise is shared; it checks `response.ok` and the TTF/OTF magic bytes (an SPA fallback
+- **`loadFlyerFont()` cache-on-success:** one in-flight promise is shared; it checks `response.ok`, the TTF/OTF magic bytes and that the sfnt tables fit the download (an SPA fallback
   returning index.html for a missing `/fonts/...` is `PDF_FONT`, not a render failure); a failure clears the cache only if it is still that
   attempt's promise, so a late rejection never wipes a newer success and the next click retries.
 - **Errors:** `CoursePdfService.download()` throws `PdfExportError` with a stable `code`; the page toasts it and resets its busy signal.
