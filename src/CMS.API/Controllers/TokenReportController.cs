@@ -67,6 +67,38 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
         return stored ? NoContent() : Ok();
     }
 
+    /// <summary>Admin only: daily rows for the filters plus totals (cost sums priced rows; NoPriceRows counts the rest).</summary>
+    [HttpGet("daily")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<TokenUsageReport>> Daily([FromQuery] TokenUsageQuery query)
+    {
+        query.UserId = NullIfBlank(query.UserId);
+        query.Project = NullIfBlank(query.Project);
+        query.Model = NullIfBlank(query.Model);
+
+        var rows = await repository.QueryDailyAsync(query);
+        return new TokenUsageReport
+        {
+            Rows = rows,
+            Totals = new TokenUsageTotals
+            {
+                InputTokens = rows.Sum(r => r.InputTokens),
+                CacheWriteTokens = rows.Sum(r => r.CacheWriteTokens),
+                CacheReadTokens = rows.Sum(r => r.CacheReadTokens),
+                OutputTokens = rows.Sum(r => r.OutputTokens),
+                Cost = rows.Sum(r => r.Cost ?? 0m),
+                NoPriceRows = rows.Count(r => r.Cost is null),
+            },
+        };
+    }
+
+    /// <summary>Admin only: the distinct users, projects and models that have data, for the filter dropdowns.</summary>
+    [HttpGet("filters")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<TokenUsageFilters>> Filters() => await repository.GetFiltersAsync();
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static TimeZoneInfo FindTaipei()
     {
         foreach (var id in new[] { "Asia/Taipei", "Taipei Standard Time" })

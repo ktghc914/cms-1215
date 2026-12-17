@@ -35,6 +35,7 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - `/api/{camelPlural}` (e.g. `/api/appRoles`), `POST .../query` for filtered search, `PUT` with the key in the body.
   Non-CRUD exceptions: `GET /api/menu/mine` (the caller's menu; `MenuController`, tests in `MenuApiTests`) and
   `GET` / `PUT /api/menuAuthorization/{roleId}` (one role's grant set, PUT replaces it; Admin only, `MenuAuthorizationApiTests`).
+  `GET /api/TokenReport/daily` and `/filters` (Admin-only token usage report; `TokenReportQueryApiTests`).
 - Every FK / n-n target gets `GET /api/lookups/{camelPlural}` returning a slim `{ pkid, label }[]` (only the lookup is needed, not full CRUD).
 - 201 + Location on create, 409 on duplicate key or delete-while-referenced, 204 on update/delete, 404 when missing, 400 from `[ApiController]` validation.
 - **Unhandled exceptions:** `Errors/UnhandledExceptionHandler` (`app.UseExceptionHandler`, outermost) logs the full exception and returns one
