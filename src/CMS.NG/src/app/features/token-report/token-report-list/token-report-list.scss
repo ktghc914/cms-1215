@@ -1,0 +1,59 @@
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 12rem;
+  }
+
+  .range {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.table-card {
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+:host ::ng-deep th {
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totals {
+  font-weight: 600;
+  background: #f8fafc;
+
+  .note {
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+}
+
+.text-center {
+  text-align: center;
+}
+
+.empty {
+  padding: 1.5rem;
+  color: #64748b;
+}

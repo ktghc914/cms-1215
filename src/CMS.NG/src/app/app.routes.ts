@@ -257,6 +257,14 @@ const appRoutes: Routes = [
       ),
   },
   {
+    // Agent Token Usage: read-only Admin report (the API refuses non-Admin).
+    path: 'token-report',
+    loadComponent: () =>
+      import('./features/token-report/token-report-list/token-report-list').then(
+        (m) => m.TokenReportList,
+      ),
+  },
+  {
     // The signed-in user's own profile (any role); linked from the topbar user menu.
     path: 'profile',
     loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),
