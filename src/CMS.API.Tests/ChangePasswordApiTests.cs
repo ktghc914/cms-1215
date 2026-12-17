@@ -293,4 +293,27 @@ public class ChangePasswordApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task DefaultPasswordMissing_Returns500AndChangesNothing()
+    {
+        _factory.SysConfig.DefaultPassword = null;
+
+        var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        AssertUnchanged();
+    }
+
+    [Fact]
+    public async Task SigningKeyUnusable_DoesNotChangeThePassword()
+    {
+        _factory.SysConfig.SymmetricSecurityKey = null;
+
+        var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
+
+        // Rejected before the UPDATE (401 from the JWT check, or 500 from the controller); never a change followed by an error.
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        AssertUnchanged();
+    }
 }

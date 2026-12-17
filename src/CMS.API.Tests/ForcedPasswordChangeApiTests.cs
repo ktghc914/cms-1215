@@ -142,4 +142,17 @@ public class ForcedPasswordChangeApiTests : IDisposable
         }
         Assert.True(checkedCount > 20);
     }
+
+    [Fact]
+    public async Task ChangingTheConfiguredDefault_FlipsWhichUserIsRestrictedAtNextLogin()
+    {
+        // default@example.com is stored with the old default; admin@example.com with FakeAuthRepository.Password.
+        Assert.True((await LoginAs(FakeAuthRepository.DefaultUserId, FakeSysConfigRepository.TestDefaultPassword)).MustChangePassword);
+        Assert.False((await LoginAs("admin@example.com", FakeAuthRepository.Password)).MustChangePassword);
+
+        _factory.SysConfig.DefaultPassword = FakeAuthRepository.Password;
+
+        Assert.False((await LoginAs(FakeAuthRepository.DefaultUserId, FakeSysConfigRepository.TestDefaultPassword)).MustChangePassword);
+        Assert.True((await LoginAs("admin@example.com", FakeAuthRepository.Password)).MustChangePassword);
+    }
 }

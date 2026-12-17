@@ -94,4 +94,4 @@ the new password may not equal the default (400 on `newPassword`, bilingual).
 stays valid until it expires (up to **24 h**); the reset takes effect at the next login. Accepted and out of scope (no token
 revocation, no logout endpoint).
 
-**Tests:** `FakeAuthRepository.DefaultUserId` is a user stored with the fake default password.
+**Tests:** in the backend tests, `FakeAuthRepository.DefaultUserId` is a user whose stored hash is that of the fake default password, so logging in as that user yields a restricted token.
