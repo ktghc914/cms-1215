@@ -100,7 +100,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     /// </summary>
     [HttpPost("change-password")]
     [AllowRestrictedToken]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ChangePasswordResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
@@ -110,16 +110,38 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (!PasswordPolicy.IsComplexEnough(request.NewPassword))
             return PasswordProblem(nameof(request.NewPassword), PasswordPolicy.ComplexityMessage);
 
+        // Fail closed, like login: without the default password we can't tell whether the new one is the default.
+        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
+        if (string.IsNullOrEmpty(defaultPassword))
+            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        var newHash = PasswordHasher.Sha256Hex(request.NewPassword);
+        if (string.Equals(newHash, PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase))
+            return PasswordProblem(nameof(request.NewPassword), NewPasswordIsDefaultMessage);
+
         if (!string.Equals(request.NewPassword, request.ConfirmNewPassword, StringComparison.Ordinal))
             return PasswordProblem(nameof(request.ConfirmNewPassword), ConfirmMismatchMessage);
 
         var changed = await repository.ChangePasswordAsync(
             userId,
             PasswordHasher.Sha256Hex(request.CurrentPassword),
-            PasswordHasher.Sha256Hex(request.NewPassword),
+            newHash,
             clock.GetLocalNow().DateTime);   // PasswordUpdatedTime is a local `datetime`, like the rest of the DB
 
-        return changed ? NoContent() : PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+        if (!changed) return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+
+        // Full token with the user's current roles; this also replaces a restricted token.
+        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
+        var user = await repository.GetProfileAsync(userId);
+        if (user is null || !JwtTokenService.IsUsableKey(key))
+            return Problem(title: "Token signing key is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        return Ok(new ChangePasswordResponse
+        {
+            UserId = user.UserId,
+            UserName = user.UserName,
+            AccessToken = JwtTokenService.CreateToken(user, key!, clock.GetUtcNow().UtcDateTime),
+        });
     }
 
     /// <summary>
@@ -152,6 +174,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     public const string AdminRole = "Admin";
 
     public const string ConfirmMismatchMessage = "新密碼與確認新密碼不一致 (New password and confirmation do not match.)";
+    public const string NewPasswordIsDefaultMessage = "新密碼不可與系統預設密碼相同 (New password must not be the system default password.)";
     public const string CurrentPasswordWrongMessage = "目前密碼不正確 (Current password is incorrect.)";
 
     /// <summary>A 400 with the reason as both the title (for the UI toast) and the field error.</summary>

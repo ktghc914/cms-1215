@@ -157,7 +157,7 @@ describe('ChangePassword', () => {
       newPassword: STRONG + ' ',
       confirmNewPassword: STRONG + ' ',
     });
-    req.flush(null, { status: 204, statusText: 'No Content' });
+    req.flush({ userId: 'admin@example.com', userName: 'Admin User', accessToken: 'new.token' });
   });
 
   // ---- API ----
@@ -169,7 +169,7 @@ describe('ChangePassword', () => {
 
     const req = http.expectOne({ method: 'POST', url: CHANGE_PASSWORD_URL });
     expect(req.request.body).toEqual({ currentPassword: CURRENT, newPassword: STRONG, confirmNewPassword: STRONG });
-    req.flush(null, { status: 204, statusText: 'No Content' });
+    req.flush({ userId: 'admin@example.com', userName: 'Admin User', accessToken: 'new.token' });
     fixture.detectChanges();
 
     expect(input('currentPassword').value).toBe('');

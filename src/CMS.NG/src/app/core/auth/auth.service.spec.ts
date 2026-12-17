@@ -180,7 +180,7 @@ describe('AuthService', () => {
     const req = http.expectOne(CHANGE_PASSWORD_URL);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(body);
-    req.flush(null, { status: 204, statusText: 'No Content' });
+    req.flush({ userId: 'admin@example.com', userName: 'Admin User', accessToken: 'new.token' });
 
     expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
     http.verify();
