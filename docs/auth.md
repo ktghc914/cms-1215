@@ -11,11 +11,11 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - AppUser create sets the default hash; `PasswordUpdatedTime` stays NULL; AppUser updates never touch the hash.
 
 ## Login / JWT (API)
-- `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken }`. `AuthRepository` checks
+- `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken, mustChangePassword }` (see [Forced password change](#forced-password-change-api--ui-spec-13-adr-0002)). `AuthRepository` checks
   UserId (exact, `COLLATE Latin1_General_BIN2`), `IsActive = 1` and the hash **in SQL**; the hash is never read back.
 - Every failure is the same generic 401 `Invalid credentials.`; a missing / < 32-byte signing key is a 500.
 - HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (never return or log it).
-- Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`).
+- Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`). A default-password login gets a restricted token instead (below).
 - Validation (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()`; only `AuthController.Login` (plus the API-key endpoint below) is
   `[AllowAnonymous]` (on the action; tests assert nothing else is). HS256 only, lifetime checked, no iss/aud;
   `MapInboundClaims = false`, `RoleClaimType = "role"`, `NameClaimType = "name"`. Key read per request (only with a
@@ -27,8 +27,8 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (404 if gone). Token not reissued — its `name` claim stays stale until next login.
 - **Change password:** `POST /api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }`. Order:
   complexity (`Security/PasswordPolicy`: ≥ 8 chars, 3 of 4 classes upper / lower / digit / ASCII symbol) → new == confirm
-  (ordinal) → one `UPDATE … WHERE PasswordHash = @CurrentHash` setting hash + `PasswordUpdatedTime` (local now via
-  `TimeProvider`). 204; every failure is **400** (never 401 — that signs the UI out) with bilingual `title` + `errors[field]`. Not trimmed.
+  (ordinal) → new ≠ the system default password (hash compare; 400 on `newPassword`, bilingual; missing default → 500) → one `UPDATE … WHERE PasswordHash = @CurrentHash` setting hash + `PasswordUpdatedTime` (local now via
+  `TimeProvider`). **200 `{ userId, userName, accessToken }`** (a full 24 h token with the user's current roles, so it also upgrades a restricted token); every failure is **400** (never 401 — that signs the UI out) with bilingual `title` + `errors[field]`. Not trimmed.
 - **Reset password (Admin):** `POST /api/Auth/reset-password` `{ userId }`, `[Authorize(Roles = "Admin")]` on the action
   (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
   `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
@@ -41,7 +41,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (roles from `GET /api/Auth/profile`); `AuthService.updateUserName()` updates the session entry + `userName` signal.
 - **Change password** (`core/auth/change-password/`, own `<form>` below My Profile): `type="password"`, untrimmed.
   `core/auth/password-policy.ts` mirrors the API `PasswordPolicy` — keep in sync. 400 with `errors.CurrentPassword` flags
-  that field; toast shows the API `title`. Success clears the form; session kept.
+  that field; toast shows the API `title`. Success clears the form and swaps the session to the returned token.
 - **Reset to default** (AppUser edit, Admin only): shown when `isEdit() && auth.isAdmin()`; confirm first, then
   `AppUserService.resetPassword(userId)`. Hiding is cosmetic — the API enforces Admin (403).
 
@@ -53,3 +53,45 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - `AuthorizationApiTests` asserts the anonymous actions are exactly `AuthController.Login` and `TokenReportController.Submit`.
   Reasoning and the row-audit exemption: [ADR 0001](adr/0001-token-report-anonymous-endpoint-and-audit-exemption.md).
 - Set the key per environment (user-secrets / env var `TokenReport__ApiKey`); it is not in `appsettings.json`.
+
+## Forced password change (API + UI; spec #13, [ADR 0002](adr/0002-restricted-token-global-authorization-policy.md))
+A user whose stored password is the system default (seeded users, new AppUsers, anyone an Admin reset) must change it before
+using anything else. No schema change and no per-user flag: "on the default" = the stored hash equals the hash of the current
+`appConfig.defaultPassword`, so changing the configured default flags every user whose hash matches the new value.
+
+**Login**
+- Reads the default password per request; missing -> 500 (fails closed, same posture as Reset). Response gains
+  `mustChangePassword: boolean`; a flagged user still gets **200**, with a **restricted token**.
+- Restricted token: HS256, same key, **15 min** (`JwtTokenService.RestrictedLifetime`), claims `sub`, `name`, `jti` and
+  `pwd_change`, **no `role` claims** (so not even an Admin can use admin features). The server trusts only the claim; the
+  response flag just lets the UI pick a screen.
+
+**Fallback authorization policy** (`Security/PasswordChangePolicy`, registered in `Program.cs`)
+- One policy is both `DefaultPolicy` (used by `MapControllers().RequireAuthorization()`) and `FallbackPolicy`: authenticated, and a
+  `pwd_change` token passes only on an action marked `[AllowRestrictedToken]`; anything else is **403**. Today only
+  `change-password` is marked; logout is client-side, so that is the whole allow-list. A new endpoint is blocked for restricted
+  tokens by default; it never needs to remember a rule.
+- `[AllowAnonymous]` is unchanged (Login, token report). `ForcedPasswordChangeApiTests` enumerates every controller action and
+  asserts 403 for a restricted token except change-password. Why a policy and not an anonymous endpoint or UI-only block: ADR 0002.
+
+**Change-password contract** (details under Self-service endpoints): always **200 `{ userId, userName, accessToken }`** (was 204)
+with a *full* 24 h token carrying the user's roles; failures stay 400 (bilingual `title` + `errors[field]`, never 401). New rule:
+the new password may not equal the default (400 on `newPassword`, bilingual).
+
+**UI**
+- `AuthService` is restricted when the stored token carries `pwd_change` (`mustChangePassword` computed signal, read from the claim,
+  not from storage), so the state survives a reload. Login stores the token like any other.
+- `authGuard` (parent route, also `canActivateChild`): a signed-in restricted session is redirected from **every** app route to
+  `/change-password-required`; an expired token (the 15 min one included) is cleared and sent to `/login`.
+- `forcedChangeGuard` on `/change-password-required` (outside the guarded shell): signed out -> `/login`; full session -> `/`.
+- `ForcedChangePassword` (`core/auth/forced-change-password/`): bilingual notice, the shared `<app-change-password [forced]="true">`
+  form (same policy mirror; the default-password 400 shows on the new-password field) and a 登出 button as the only other action.
+  `App.showShell` hides the sidebar and topbar menu while restricted. Success swaps the session to the returned full token and
+  navigates to `/`.
+- My Profile's change-password form uses the same component: on success the session is swapped to the returned token, so it stays valid.
+
+**24 h stale-token window:** an Admin reset does not invalidate tokens already issued. A *full* token issued before the reset
+stays valid until it expires (up to **24 h**); the reset takes effect at the next login. Accepted and out of scope (no token
+revocation, no logout endpoint).
+
+**Tests:** in the backend tests, `FakeAuthRepository.DefaultUserId` is a user whose stored hash is that of the fake default password, so logging in as that user yields a restricted token.

@@ -171,18 +171,55 @@ describe('AuthService', () => {
     expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
   });
 
-  it('changePassword POSTs the three fields and keeps the session', () => {
-    const before = signIn();
+  it('changePassword POSTs the three fields and swaps the session to the returned token', () => {
+    signIn({ 'pwd_change': '1' });
     const service = setup();
     const body = { currentPassword: 'P@ssw0rd!', newPassword: 'N3wPassw0rd', confirmNewPassword: 'N3wPassw0rd' };
+    const full = makeToken({ role: 'Admin', name: 'Renamed' });
+    expect(service.mustChangePassword()).toBeTrue();
 
     service.changePassword(body).subscribe();
     const req = http.expectOne(CHANGE_PASSWORD_URL);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(body);
-    req.flush(null, { status: 204, statusText: 'No Content' });
+    req.flush({ userId: 'admin@example.com', userName: 'Renamed', accessToken: full });
 
+    expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual({
+      userId: 'admin@example.com',
+      userName: 'Renamed',
+      accessToken: full,
+    });
+    expect(service.token()).toBe(full);
+    expect(service.userName()).toBe('Renamed');
+    expect(service.mustChangePassword()).toBeFalse();
+    expect(service.isAdmin()).toBeTrue();
+    http.verify();
+  });
+
+  it('a failed changePassword keeps the session', () => {
+    const before = signIn();
+    const service = setup();
+    service.changePassword({ currentPassword: 'a', newPassword: 'b', confirmNewPassword: 'b' }).subscribe({ error: () => {} });
+    http.expectOne(CHANGE_PASSWORD_URL).flush({}, { status: 400, statusText: 'Bad Request' });
     expect(JSON.parse(sessionStorage.getItem(AUTH_PROFILE_KEY)!)).toEqual(before);
+    http.verify();
+  });
+
+  it('mustChangePassword follows the pwd_change claim, also after a reload, and after login', () => {
+    signIn({ 'pwd_change': '1' });
+    expect(setup().mustChangePassword()).toBeTrue();
+  });
+
+  it('a normal token is not restricted', () => {
+    signIn();
+    expect(setup().mustChangePassword()).toBeFalse();
+  });
+
+  it('login with a restricted token (mustChangePassword: true) is restricted', () => {
+    const service = setup();
+    service.login({ userId: 'u', password: 'p' }).subscribe();
+    http.expectOne(LOGIN_URL).flush({ ...makeProfile({ 'pwd_change': '1' }), mustChangePassword: true });
+    expect(service.mustChangePassword()).toBeTrue();
     http.verify();
   });
 });

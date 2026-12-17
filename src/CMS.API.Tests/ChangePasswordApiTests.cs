@@ -61,7 +61,7 @@ public class ChangePasswordApiTests : IDisposable
 
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(AdminId));
         var updated = _factory.Auth.PasswordUpdatedTimeOf(AdminId);
         Assert.NotNull(updated);
@@ -69,12 +69,56 @@ public class ChangePasswordApiTests : IDisposable
     }
 
     [Fact]
-    public async Task ValidChange_ReturnsNoBodyAndNoHash()
+    public async Task ValidChange_ReturnsFullTokenWithRolesAndNoHash()
     {
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal("", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("ash", json);
+        var body = (await response.Content.ReadFromJsonAsync<ChangePasswordResponse>())!;
+        Assert.Equal(AdminId, body.UserId);
+        Assert.Equal("Admin User", body.UserName);
+        var jwt = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(body.AccessToken);
+        Assert.Equal(["Admin", "User"], jwt.Claims.Where(c => c.Type == JwtTokenService.RoleClaim).Select(c => c.Value).Order());
+        Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.PasswordChangeClaim);
+    }
+
+    [Fact]
+    public async Task RestrictedToken_ChangesPassword_AndReturnedTokenWorksElsewhere()
+    {
+        using var anonymous = _factory.CreateAnonymousClient();
+        var login = await (await anonymous.PostAsJsonAsync("/api/Auth/login",
+            new { userId = FakeAuthRepository.DefaultUserId, password = FakeSysConfigRepository.TestDefaultPassword }))
+            .Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.True(login!.MustChangePassword);
+        anonymous.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+
+        var response = await Post(FakeSysConfigRepository.TestDefaultPassword, NewPassword, NewPassword, anonymous);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = (await response.Content.ReadFromJsonAsync<ChangePasswordResponse>())!;
+        Assert.False(string.IsNullOrEmpty(body.AccessToken));
+        Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync("/api/Auth/profile")).StatusCode);   // old restricted token
+        anonymous.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.AccessToken);
+        var profile = await anonymous.GetAsync("/api/Auth/profile");
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+    }
+
+    [Fact]
+    public async Task NewPasswordEqualToDefault_Rejected()
+    {
+        var response = await Post(FakeAuthRepository.Password, FakeSysConfigRepository.TestDefaultPassword, FakeSysConfigRepository.TestDefaultPassword);
+
+        await AssertBadRequest(response, nameof(ChangePasswordRequest.NewPassword), AuthController.NewPasswordIsDefaultMessage);
+        AssertUnchanged();
+    }
+
+    [Fact]
+    public void NewPasswordIsDefaultMessage_IsBilingual()
+    {
+        Assert.Matches(@"\p{IsCJKUnifiedIdeographs}", AuthController.NewPasswordIsDefaultMessage);
+        Assert.Matches("[A-Za-z]{4}", AuthController.NewPasswordIsDefaultMessage);
     }
 
     [Fact]
@@ -100,7 +144,7 @@ public class ChangePasswordApiTests : IDisposable
 
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword, client);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(OtherId));
         AssertUnchanged(AdminId);
     }
@@ -116,7 +160,7 @@ public class ChangePasswordApiTests : IDisposable
             confirmNewPassword = NewPassword,
         });
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(AdminId));
         AssertUnchanged(OtherId);
     }
@@ -177,7 +221,7 @@ public class ChangePasswordApiTests : IDisposable
     {
         var response = await Post(FakeAuthRepository.Password, strong, strong);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(PasswordHasher.Sha256Hex(strong), _factory.Auth.PasswordHashOf(AdminId));
     }
 
@@ -248,5 +292,28 @@ public class ChangePasswordApiTests : IDisposable
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword, client);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DefaultPasswordMissing_Returns500AndChangesNothing()
+    {
+        _factory.SysConfig.DefaultPassword = null;
+
+        var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        AssertUnchanged();
+    }
+
+    [Fact]
+    public async Task SigningKeyUnusable_DoesNotChangeThePassword()
+    {
+        _factory.SysConfig.SymmetricSecurityKey = null;
+
+        var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
+
+        // Rejected before the UPDATE (401 from the JWT check, or 500 from the controller); never a change followed by an error.
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        AssertUnchanged();
     }
 }
