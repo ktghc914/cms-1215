@@ -54,7 +54,7 @@ export class QrCode {
     effect(() => {
       const value = this.value();
       this.dataUrl.set(null);
-      toDataURL(value, QR_OPTIONS).then((url) => {
+      void toDataURL(value, QR_OPTIONS).then((url) => {
         // Ignore a stale result if the value changed while rendering.
         if (this.value() === value) this.dataUrl.set(url);
       });

@@ -123,7 +123,7 @@ export class MenuGroupList implements OnInit {
   }
 
   add(): void {
-    this.router.navigate(['/menu-groups', 'new']);
+    void this.router.navigate(['/menu-groups', 'new']);
   }
 
   confirmDelete(group: MenuGroup): void {

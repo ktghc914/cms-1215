@@ -50,7 +50,7 @@ export class CourseGroupForm implements OnInit {
       next: (group) => this.form.patchValue({ description: group.description }),
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/course-groups']);
+        void this.router.navigate(['/course-groups']);
       },
     });
   }
@@ -79,7 +79,7 @@ export class CourseGroupForm implements OnInit {
       next: (created) => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.description });
-        this.router.navigate(['/course-groups', created ? created.pkid : request.pkid]);
+        void this.router.navigate(['/course-groups', created ? created.pkid : request.pkid]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -90,6 +90,6 @@ export class CourseGroupForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/course-groups', Number(id)] : ['/course-groups']);
+    void this.router.navigate(id ? ['/course-groups', Number(id)] : ['/course-groups']);
   }
 }

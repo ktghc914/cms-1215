@@ -62,7 +62,7 @@ export class PublishStatusForm implements OnInit {
       next: (status) => this.patch(status),
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/publish-statuses']);
+        void this.router.navigate(['/publish-statuses']);
       },
     });
   }
@@ -95,7 +95,7 @@ export class PublishStatusForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.description });
-        this.router.navigate(['/publish-statuses', request.pkid]);
+        void this.router.navigate(['/publish-statuses', request.pkid]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -106,7 +106,7 @@ export class PublishStatusForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/publish-statuses', Number(id)] : ['/publish-statuses']);
+    void this.router.navigate(id ? ['/publish-statuses', Number(id)] : ['/publish-statuses']);
   }
 
   private patch(status: PublishStatus): void {

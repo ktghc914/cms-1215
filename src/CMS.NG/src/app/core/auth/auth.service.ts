@@ -167,7 +167,7 @@ export class AuthService {
 
   logout(): void {
     this.clearSession();
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 
   /** After a 401: sign out and come back to the current page after the next login. */
@@ -176,7 +176,7 @@ export class AuthService {
     const current = this.router.url;
     if (current.startsWith('/login')) return;
     const returnUrl = current && current !== '/' ? current : undefined;
-    this.router.navigate(['/login'], { queryParams: returnUrl ? { returnUrl } : {} });
+    void this.router.navigate(['/login'], { queryParams: returnUrl ? { returnUrl } : {} });
   }
 }
 

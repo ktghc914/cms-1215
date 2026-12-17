@@ -104,7 +104,7 @@ export class CourseGroupList implements OnInit {
   }
 
   add(): void {
-    this.router.navigate(['/course-groups', 'new']);
+    void this.router.navigate(['/course-groups', 'new']);
   }
 
   confirmDelete(group: CourseGroup): void {

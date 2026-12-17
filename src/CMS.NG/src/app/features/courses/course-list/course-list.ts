@@ -243,7 +243,7 @@ export class CourseList implements OnInit {
   }
 
   add(): void {
-    this.router.navigate(['/courses', 'new']);
+    void this.router.navigate(['/courses', 'new']);
   }
 
   confirmDelete(course: Course): void {
