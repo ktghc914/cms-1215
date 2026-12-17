@@ -14,6 +14,7 @@ Schema `database\*.sql` is the source of truth; every feature follows `spec\code
 - UI `cd CMS.NG; ng serve` (:4200) · tests `ng test --watch=false --browsers=ChromeHeadless`
 - DB `sqlcmd -S ".\SQLEXPRESS" -E -C -d CMS -Q "..."`
 - `dotnet` missing → prepend `C:\Program Files\dotnet` to PATH. Running API locks its DLLs → build/test with `--artifacts-path <temp>`; restart the API to load new endpoints.
+- Shell: `gh` / `jq` go through the Bash tool (PowerShell mangles their quoting) · no `<` redirection in PowerShell · no Python · hook commands in `settings.json` use forward slashes (bash strips backslashes).
 
 ## Pinned — don't upgrade
 Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/themes 1.2.x · @angular/animations + cdk v20
@@ -44,4 +45,4 @@ The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`,
 
 ### Domain docs
 
-Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+Single-context: `docs/adr/`. See `docs/agents/domain.md`.
