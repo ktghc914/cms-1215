@@ -27,8 +27,8 @@
 
     @if (isEdit()) {
       <div class="field">
-        <label>主代碼</label>
-        <p class="readonly-value" data-testid="pkid">{{ id() }}</p>
+        <label for="pkid">主代碼</label>
+        <output id="pkid" class="readonly-value" data-testid="pkid">{{ id() }}</output>
       </div>
     }
 
