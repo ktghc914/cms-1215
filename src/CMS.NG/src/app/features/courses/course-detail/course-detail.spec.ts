@@ -12,12 +12,15 @@ import { QR_OPTIONS } from '../../../core/qr-code/qr-code';
 import { clickDownload, loadImage, waitFor } from '../../../core/qr-code/testing';
 import { courseShowUrl } from '../course.model';
 import { CourseService } from '../course.service';
+import { CoursePdfService } from '../course-pdf/course-pdf.service';
+import { PdfExportError } from '../course-pdf/pdf-export-error';
 import { COURSES, COURSE_DETAIL } from '../testing';
 import { CourseDetail } from './course-detail';
 
 describe('CourseDetail', () => {
   let fixture: ComponentFixture<CourseDetail>;
   let service: jasmine.SpyObj<CourseService>;
+  let pdf: jasmine.SpyObj<CoursePdfService>;
 
   function create(id: string): HTMLElement {
     fixture = TestBed.createComponent(CourseDetail);
@@ -31,6 +34,8 @@ describe('CourseDetail', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<CourseService>('CourseService', ['getById']);
+    pdf = jasmine.createSpyObj<CoursePdfService>('CoursePdfService', ['download']);
+    pdf.download.and.resolveTo();
 
     await TestBed.configureTestingModule({
       imports: [CourseDetail],
@@ -41,6 +46,7 @@ describe('CourseDetail', () => {
         providePrimeNG(),
         MessageService,
         { provide: CourseService, useValue: service },
+        { provide: CoursePdfService, useValue: pdf },
       ],
     }).compileComponents();
   });
@@ -160,6 +166,122 @@ describe('CourseDetail', () => {
       expect(courseShowUrl({ pkid: 7, courseId: 'C# 101  ' })).toBe(
         'https://www.uuu.com.tw/Course/Show/7/C%23%20101',
       );
+    });
+  });
+
+  describe('存成 PDF button', () => {
+    const exportButton = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>('[data-testid=exportPdf]');
+    const nativeButton = (el: HTMLElement) =>
+      el.querySelector<HTMLButtonElement>('[data-testid=exportPdf] button');
+
+    /** Lets the component's awaited export (and its finally) run, then re-renders. */
+    async function settle(): Promise<void> {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('is hidden while the course is loading', () => {
+      service.getById.and.returnValue(NEVER);
+
+      const el = create('100');
+
+      expect(exportButton(el)).toBeNull();
+    });
+
+    it('is hidden when the course fails to load', () => {
+      service.getById.and.returnValue(throwError(() => new Error('404')));
+      spyOn(TestBed.inject(Router), 'navigate');
+
+      const el = create('99');
+
+      expect(exportButton(el)).toBeNull();
+    });
+
+    it('is shown once the course has loaded, labelled 存成 PDF with the PDF icon', () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+
+      const el = create('100');
+
+      expect(exportButton(el)?.textContent).toContain('存成 PDF');
+      expect(el.querySelector('[data-testid=exportPdf] .pi-file-pdf')).not.toBeNull();
+    });
+
+    it('exports the loaded course without refetching it and shows no toast on success', async () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      const el = create('100');
+      const toast = spyOn(TestBed.inject(MessageService), 'add');
+
+      nativeButton(el)!.click();
+      await settle();
+
+      expect(pdf.download).toHaveBeenCalledOnceWith(fixture.componentInstance.course()!);
+      expect(service.getById).toHaveBeenCalledTimes(1);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('shows the spinner and is disabled while exporting, then recovers', async () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      let finish!: () => void;
+      pdf.download.and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
+      const el = create('100');
+
+      nativeButton(el)!.click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.exporting()).toBeTrue();
+      expect(nativeButton(el)!.disabled).toBeTrue();
+      expect(el.querySelector('[data-testid=exportPdf] .p-button-loading-icon')).not.toBeNull();
+      expect(exportButton(el)?.textContent).toContain('存成 PDF'); // label unchanged
+
+      finish();
+      await settle();
+
+      expect(fixture.componentInstance.exporting()).toBeFalse();
+      expect(nativeButton(el)!.disabled).toBeFalse();
+    });
+
+    it('ignores a second export while one is in flight', async () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      let finish!: () => void;
+      pdf.download.and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
+      create('100');
+
+      const first = fixture.componentInstance.exportPdf();
+      await fixture.componentInstance.exportPdf();
+      finish();
+      await first;
+
+      expect(pdf.download).toHaveBeenCalledTimes(1);
+    });
+
+    it('toasts one plain error with the error code and re-enables the button on failure', async () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      pdf.download.and.rejectWith(new PdfExportError('font', new Error('404')));
+      const el = create('100');
+      const toast = spyOn(TestBed.inject(MessageService), 'add');
+
+      nativeButton(el)!.click();
+      await settle();
+
+      expect(toast).toHaveBeenCalledOnceWith({
+        severity: 'error',
+        summary: '存成 PDF 失敗',
+        detail: '無法產生 PDF，請稍後再試（錯誤代碼 PDF_FONT）',
+      });
+      expect(nativeButton(el)!.disabled).toBeFalse();
+    });
+
+    it('falls back to PDF_RENDER in the toast for an unexpected error', async () => {
+      service.getById.and.returnValue(of(structuredClone(COURSE_DETAIL)));
+      pdf.download.and.rejectWith(new TypeError('boom'));
+      create('100');
+      const toast = spyOn(TestBed.inject(MessageService), 'add');
+
+      await fixture.componentInstance.exportPdf();
+
+      expect(toast.calls.mostRecent().args[0].detail).toContain('PDF_RENDER');
+      expect(fixture.componentInstance.exporting()).toBeFalse();
     });
   });
 

@@ -6,6 +6,15 @@
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/courses" />
     @if (course(); as c) {
+      <p-button
+        label="存成 PDF"
+        icon="pi pi-file-pdf"
+        severity="secondary"
+        data-testid="exportPdf"
+        [loading]="exporting()"
+        [disabled]="exporting()"
+        (onClick)="exportPdf()"
+      />
       <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/courses', c.pkid, 'edit']" />
     }
   </div>
