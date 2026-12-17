@@ -100,7 +100,7 @@ export class MenuItemForm implements OnInit {
       },
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        if (id) this.router.navigate(['/menu-items']);
+        if (id) void this.router.navigate(['/menu-items']);
       },
     });
   }
@@ -138,7 +138,7 @@ export class MenuItemForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.menuItemId });
         this.menu.reload();
-        this.router.navigate(['/menu-items', request.menuItemId]);
+        void this.router.navigate(['/menu-items', request.menuItemId]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -149,7 +149,7 @@ export class MenuItemForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/menu-items', id] : ['/menu-items']);
+    void this.router.navigate(id ? ['/menu-items', id] : ['/menu-items']);
   }
 
   private patch(item: MenuItem): void {

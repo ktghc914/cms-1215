@@ -9,7 +9,7 @@ namespace CMS.API.Models;
 public class AppUserRequest
 {
     /// <summary>Non-PK IDENTITY; ignored on write.</summary>
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required, StringLength(200), EmailAddress]
     public string UserId { get; set; } = string.Empty;

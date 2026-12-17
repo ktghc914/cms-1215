@@ -39,7 +39,7 @@ export class AppUserDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/app-users']);
+        void this.router.navigate(['/app-users']);
       },
     });
   }

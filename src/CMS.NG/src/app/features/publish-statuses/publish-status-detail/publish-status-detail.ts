@@ -36,7 +36,7 @@ export class PublishStatusDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/publish-statuses']);
+        void this.router.navigate(['/publish-statuses']);
       },
     });
   }

@@ -63,7 +63,7 @@ export class MenuGroupForm implements OnInit {
       next: (group) => this.patch(group),
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/menu-groups']);
+        void this.router.navigate(['/menu-groups']);
       },
     });
   }
@@ -99,7 +99,7 @@ export class MenuGroupForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.menuGroupId });
         this.menu.reload(); // the sidebar shows the new label / icon / order straight away
-        this.router.navigate(['/menu-groups', request.menuGroupId]);
+        void this.router.navigate(['/menu-groups', request.menuGroupId]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -110,7 +110,7 @@ export class MenuGroupForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/menu-groups', id] : ['/menu-groups']);
+    void this.router.navigate(id ? ['/menu-groups', id] : ['/menu-groups']);
   }
 
   private patch(group: MenuGroup): void {

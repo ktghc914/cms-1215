@@ -51,7 +51,7 @@ public class ForcedPasswordChangeApiTests : IDisposable
         var body = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
         Assert.True(body.MustChangePassword);
         var jwt = new JsonWebToken(body.AccessToken);
-        Assert.Contains(jwt.Claims, c => c.Type == JwtTokenService.PasswordChangeClaim);
+        Assert.Contains(jwt.Claims, c => c.Type == JwtTokenService.RestrictedTokenClaim);
         Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.RoleClaim);
         Assert.Equal(TimeSpan.FromMinutes(15), jwt.ValidTo - jwt.IssuedAt);
         Assert.InRange(jwt.ValidTo, before.AddMinutes(15).AddSeconds(-1), DateTime.UtcNow.AddMinutes(15).AddSeconds(1));
@@ -64,7 +64,7 @@ public class ForcedPasswordChangeApiTests : IDisposable
 
         Assert.False(body.MustChangePassword);
         var jwt = new JsonWebToken(body.AccessToken);
-        Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.PasswordChangeClaim);
+        Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.RestrictedTokenClaim);
         Assert.Contains(jwt.Claims, c => c.Type == JwtTokenService.RoleClaim);
         Assert.Equal(TimeSpan.FromHours(24), jwt.ValidTo - jwt.IssuedAt);
     }

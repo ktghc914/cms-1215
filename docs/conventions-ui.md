@@ -48,3 +48,10 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
   Specs of anything that injects MenuService (today only the shell): `provideMenuStub(tree)` from `core/menu/testing.ts`.
 - Specs: `core/auth/testing.ts` `signIn({ role })` before the service is created.
 - Session, interceptor, My Profile and password screens: [auth.md](auth.md).
+
+## Code quality (SonarQube — table scope, S9383, S2871, S6853)
+- Every `<th>` carries `scope="col"`.
+- Unawaited promises are marked `void`: `void this.router.navigate(...)` (await only when the next line depends on it).
+- String sorts pass an explicit compare function; to keep the default order use `(a, b) => (a < b ? -1 : a > b ? 1 : 0)`.
+- A `<label>` is tied to a control (`for` + `id`); a read-only value uses `<output id>` rather than a bare `<p>`.
+- Prefer `Number.isNaN`; avoid regexes with overlapping adjacent quantifiers (`X+\.X+`) — use an unambiguous form.

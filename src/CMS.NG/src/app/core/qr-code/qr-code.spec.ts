@@ -53,6 +53,7 @@ describe('QrCode', () => {
 
     const expected = await toDataURL('https://example.com/other', QR_OPTIONS);
     await waitFor(() => fixture.componentInstance.dataUrl() === expected);
+    expect(fixture.componentInstance.dataUrl()).toBe(expected);
   });
 
   it('downloads a PNG named after fileName, with room for the caption below the code', async () => {

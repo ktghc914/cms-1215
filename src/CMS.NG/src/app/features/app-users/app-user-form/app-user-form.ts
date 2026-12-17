@@ -16,7 +16,7 @@ import { AppRoleLookup, AppUser, AppUserRequest } from '../app-user.model';
 import { AppUserService } from '../app-user.service';
 
 /** Same rule as .NET's [EmailAddress]-friendly shape: something@something.something, no spaces. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 @Component({
   selector: 'app-app-user-form',
@@ -82,7 +82,7 @@ export class AppUserForm implements OnInit {
       },
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        if (id) this.router.navigate(['/app-users']);
+        if (id) void this.router.navigate(['/app-users']);
       },
     });
   }
@@ -118,7 +118,7 @@ export class AppUserForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.userId });
-        this.router.navigate(['/app-users', request.userId]);
+        void this.router.navigate(['/app-users', request.userId]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -159,7 +159,7 @@ export class AppUserForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/app-users', id] : ['/app-users']);
+    void this.router.navigate(id ? ['/app-users', id] : ['/app-users']);
   }
 
   private patch(user: AppUser): void {

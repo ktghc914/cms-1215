@@ -81,7 +81,7 @@ public class ChangePasswordApiTests : IDisposable
         Assert.Equal("Admin User", body.UserName);
         var jwt = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(body.AccessToken);
         Assert.Equal(["Admin", "User"], jwt.Claims.Where(c => c.Type == JwtTokenService.RoleClaim).Select(c => c.Value).Order());
-        Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.PasswordChangeClaim);
+        Assert.DoesNotContain(jwt.Claims, c => c.Type == JwtTokenService.RestrictedTokenClaim);
     }
 
     [Fact]

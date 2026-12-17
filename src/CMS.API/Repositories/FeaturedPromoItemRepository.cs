@@ -100,7 +100,7 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db, IRowAuditWrite
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        var before = await SnapshotAsync(conn, tx, request.Pkid);
+        var before = await SnapshotAsync(conn, tx, request.Pkid ?? 0);
         if (before is null) return false;
 
         await conn.ExecuteAsync("""
@@ -109,7 +109,7 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db, IRowAuditWrite
                 Promotion_pkid = @PromotionPkid, Topic = @Topic, Description = @Description
             WHERE pkid = @Pkid
             """, Parameters(request), tx);
-        var after = (await SnapshotAsync(conn, tx, request.Pkid))!;
+        var after = (await SnapshotAsync(conn, tx, request.Pkid ?? 0))!;
         await audit.LogUpdateAsync(TableName, before, after, tx);
 
         tx.Commit();
@@ -185,7 +185,7 @@ public class FeaturedPromoItemRepository(IDbConnectionFactory db, IRowAuditWrite
 
     private static object Parameters(FeaturedPromoItemRequest r) => new
     {
-        r.Pkid,
+        Pkid = r.Pkid ?? 0,
         ScheduleOn = r.ScheduleOn!.Value,
         r.TrainingCenterPkid,
         r.Slot,

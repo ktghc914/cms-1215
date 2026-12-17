@@ -12,7 +12,10 @@ public class PublishStatusRequest
     [Required, StringLength(50)]
     public string Description { get; set; } = string.Empty;
 
-    public bool IsDraft { get; set; }
-    public bool IsPublished { get; set; }
-    public bool IsDiscontinued { get; set; }
+    [Required]
+    public bool? IsDraft { get; set; }
+    [Required]
+    public bool? IsPublished { get; set; }
+    [Required]
+    public bool? IsDiscontinued { get; set; }
 }

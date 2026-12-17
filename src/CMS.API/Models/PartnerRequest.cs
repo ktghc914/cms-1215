@@ -5,7 +5,7 @@ namespace CMS.API.Models;
 /// <summary>Partner write DTO. Pkid is IDENTITY: ignored on create, used as the key on update.</summary>
 public class PartnerRequest
 {
-    public short Pkid { get; set; }
+    public short? Pkid { get; set; }
 
     [Required, StringLength(50)]
     public string Name { get; set; } = string.Empty;

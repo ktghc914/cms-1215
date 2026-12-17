@@ -66,7 +66,7 @@ export class PartnerForm implements OnInit {
       next: (partner) => this.patch(partner),
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/partners']);
+        void this.router.navigate(['/partners']);
       },
     });
   }
@@ -102,7 +102,7 @@ export class PartnerForm implements OnInit {
       next: (created) => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.name });
-        this.router.navigate(['/partners', created ? created.pkid : request.pkid]);
+        void this.router.navigate(['/partners', created ? created.pkid : request.pkid]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -113,7 +113,7 @@ export class PartnerForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/partners', Number(id)] : ['/partners']);
+    void this.router.navigate(id ? ['/partners', Number(id)] : ['/partners']);
   }
 
   private patch(partner: Partner): void {

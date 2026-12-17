@@ -40,7 +40,7 @@ export class MenuItemDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/menu-items']);
+        void this.router.navigate(['/menu-items']);
       },
     });
   }

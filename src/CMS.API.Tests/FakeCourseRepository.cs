@@ -112,7 +112,7 @@ public class FakeCourseRepository : ICourseRepository
     {
         lock (_lock)
         {
-            var existing = Find(request.Pkid);
+            var existing = Find(request.Pkid ?? 0);
             if (existing is null) return Task.FromResult(false);
             existing.Data = Copy(request);
             return Task.FromResult(true);
@@ -140,10 +140,10 @@ public class FakeCourseRepository : ICourseRepository
         var d = r.Data;
         return new Course
         {
-            Pkid = d.Pkid, DisplayOrder = d.DisplayOrder, CourseId = d.CourseId, ProdCourseId = d.ProdCourseId,
+            Pkid = d.Pkid ?? 0, DisplayOrder = d.DisplayOrder ?? 0, CourseId = d.CourseId, ProdCourseId = d.ProdCourseId,
             Title = d.Title, PartnerPkid = d.PartnerPkid, CourseGroupPkid = d.CourseGroupPkid,
             PublishStatusPkid = d.PublishStatusPkid, ScheduleOn = d.ScheduleOn!.Value, ScheduleOff = d.ScheduleOff!.Value,
-            Hour = d.Hour, ListPrice = d.ListPrice, LearningCredit = d.LearningCredit, CanRepeat = d.CanRepeat,
+            Hour = d.Hour, ListPrice = d.ListPrice, LearningCredit = d.LearningCredit, CanRepeat = d.CanRepeat ?? false,
             FaqCount = r.FaqCount, RelatedLinkCount = r.RelatedLinkCount, HotCourseCount = r.HotCourseCount,
             Partner = new PartnerLookup { Pkid = d.PartnerPkid, Name = Partners.GetValueOrDefault(d.PartnerPkid, "?") },
             CourseGroup = d.CourseGroupPkid is { } g

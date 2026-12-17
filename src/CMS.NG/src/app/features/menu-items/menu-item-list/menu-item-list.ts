@@ -145,7 +145,7 @@ export class MenuItemList implements OnInit {
   }
 
   add(): void {
-    this.router.navigate(['/menu-items', 'new']);
+    void this.router.navigate(['/menu-items', 'new']);
   }
 
   confirmDelete(item: MenuItem): void {

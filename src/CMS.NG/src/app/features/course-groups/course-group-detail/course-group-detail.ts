@@ -34,7 +34,7 @@ export class CourseGroupDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/course-groups']);
+        void this.router.navigate(['/course-groups']);
       },
     });
   }

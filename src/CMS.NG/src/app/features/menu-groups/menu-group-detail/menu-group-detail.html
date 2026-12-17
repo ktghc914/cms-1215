@@ -74,11 +74,11 @@
       <p-table [value]="g.items" data-testid="items" [tableStyle]="{ 'min-width': '40rem' }">
         <ng-template #header>
           <tr>
-            <th>項目代碼</th>
-            <th>名稱</th>
-            <th>路由</th>
-            <th class="text-center">排序</th>
-            <th class="text-center">啟用</th>
+            <th scope="col">項目代碼</th>
+            <th scope="col">名稱</th>
+            <th scope="col">路由</th>
+            <th scope="col" class="text-center">排序</th>
+            <th scope="col" class="text-center">啟用</th>
           </tr>
         </ng-template>
         <ng-template #body let-item>

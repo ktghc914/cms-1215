@@ -158,7 +158,7 @@ export class CourseForm implements OnInit {
       },
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        if (id) this.router.navigate(['/courses']);
+        if (id) void this.router.navigate(['/courses']);
       },
     });
   }
@@ -218,7 +218,7 @@ export class CourseForm implements OnInit {
       next: (created) => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.title });
-        this.router.navigate(['/courses', created ? created.pkid : request.pkid]);
+        void this.router.navigate(['/courses', created ? created.pkid : request.pkid]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -229,7 +229,7 @@ export class CourseForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/courses', Number(id)] : ['/courses']);
+    void this.router.navigate(id ? ['/courses', Number(id)] : ['/courses']);
   }
 
   private patch(c: Course): void {

@@ -73,7 +73,7 @@ export class AppRoleForm implements OnInit {
       },
       error: (err) => {
         toastHttpError(this.messages, '讀取失敗', err);
-        if (id) this.router.navigate(['/app-roles']);
+        if (id) void this.router.navigate(['/app-roles']);
       },
     });
   }
@@ -107,7 +107,7 @@ export class AppRoleForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.roleId });
-        this.router.navigate(['/app-roles', request.roleId]);
+        void this.router.navigate(['/app-roles', request.roleId]);
       },
       error: (err) => {
         this.saving.set(false);
@@ -118,7 +118,7 @@ export class AppRoleForm implements OnInit {
 
   cancel(): void {
     const id = this.id();
-    this.router.navigate(id ? ['/app-roles', id] : ['/app-roles']);
+    void this.router.navigate(id ? ['/app-roles', id] : ['/app-roles']);
   }
 
   private patch(role: AppRole): void {

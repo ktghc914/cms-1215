@@ -39,7 +39,7 @@ export class CourseDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/courses']);
+        void this.router.navigate(['/courses']);
       },
     });
   }

@@ -175,8 +175,8 @@ public class FakeMenuItemRepository(FakeMenuRepository menus) : IMenuItemReposit
             .Select(g => g.RoleId).ToList();
         return new MenuItem
         {
-            Pkid = r.Pkid, MenuItemId = r.MenuItemId, MenuGroupId = r.MenuGroupId, LabelZh = r.LabelZh, LabelEn = r.LabelEn,
-            Route = r.Route, Icon = r.Icon, SortOrder = r.SortOrder, IsActive = r.IsActive,
+            Pkid = r.Pkid ?? 0, MenuItemId = r.MenuItemId, MenuGroupId = r.MenuGroupId, LabelZh = r.LabelZh, LabelEn = r.LabelEn,
+            Route = r.Route, Icon = r.Icon, SortOrder = r.SortOrder ?? 0, IsActive = r.IsActive,
             MenuGroup = group,
             GrantCount = roleIds.Count,
             Roles = FakeAppUserRepository.Roles.Where(x => roleIds.Contains(x.RoleId)).ToList(),

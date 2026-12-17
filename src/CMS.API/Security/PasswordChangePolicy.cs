@@ -16,7 +16,7 @@ public sealed class FullTokenOrAllowedEndpointHandler : AuthorizationHandler<Ful
     {
         if (context.User.Identity?.IsAuthenticated != true) return Task.CompletedTask;
 
-        var restricted = context.User.HasClaim(c => c.Type == JwtTokenService.PasswordChangeClaim);
+        var restricted = context.User.HasClaim(c => c.Type == JwtTokenService.RestrictedTokenClaim);
         var endpoint = (context.Resource as HttpContext)?.GetEndpoint();
         if (!restricted || endpoint?.Metadata.GetMetadata<AllowRestrictedTokenAttribute>() is not null)
             context.Succeed(requirement);

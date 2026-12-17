@@ -68,7 +68,7 @@ public class FakePartnerRepository : IPartnerRepository
     {
         lock (_lock)
         {
-            var existing = Find(request.Pkid);
+            var existing = Find(request.Pkid ?? 0);
             if (existing is null) return Task.FromResult(false);
             Apply(existing, request);
             return Task.FromResult(true);

@@ -5,7 +5,7 @@ namespace CMS.API.Models;
 /// <summary>AppRole write DTO. RoleId is the primary key and cannot change on update.</summary>
 public class AppRoleRequest
 {
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required, StringLength(200)]
     public string RoleId { get; set; } = string.Empty;

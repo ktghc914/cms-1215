@@ -31,26 +31,26 @@
   >
     <ng-template #header>
       <tr>
-        <th pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
-        <th pSortableColumn="name">廠商名稱 <p-sortIcon field="name" /></th>
-        <th pSortableColumn="appKey">應用代碼 <p-sortIcon field="appKey" /></th>
-        <th pSortableColumn="nameOnPartnerMenu">選單顯示名稱 <p-sortIcon field="nameOnPartnerMenu" /></th>
-        <th pSortableColumn="displayOrder" class="text-center" style="width: 8rem">
+        <th scope="col" pSortableColumn="pkid" style="width: 6rem">主代碼 <p-sortIcon field="pkid" /></th>
+        <th scope="col" pSortableColumn="name">廠商名稱 <p-sortIcon field="name" /></th>
+        <th scope="col" pSortableColumn="appKey">應用代碼 <p-sortIcon field="appKey" /></th>
+        <th scope="col" pSortableColumn="nameOnPartnerMenu">選單顯示名稱 <p-sortIcon field="nameOnPartnerMenu" /></th>
+        <th scope="col" pSortableColumn="displayOrder" class="text-center" style="width: 8rem">
           顯示順序 <p-sortIcon field="displayOrder" />
         </th>
-        <th pSortableColumn="courseCount" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="courseCount" class="text-center" style="width: 7rem">
           課程數 <p-sortIcon field="courseCount" />
         </th>
-        <th pSortableColumn="certificationCount" class="text-center" style="width: 7rem">
+        <th scope="col" pSortableColumn="certificationCount" class="text-center" style="width: 7rem">
           認證數 <p-sortIcon field="certificationCount" />
         </th>
-        <th pSortableColumn="partnerCourseGroupCount" class="text-center" style="width: 8rem">
+        <th scope="col" pSortableColumn="partnerCourseGroupCount" class="text-center" style="width: 8rem">
           課程群組數 <p-sortIcon field="partnerCourseGroupCount" />
         </th>
-        <th pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
+        <th scope="col" pSortableColumn="promotion2Count" class="text-center" style="width: 9rem">
           促銷活動數 <p-sortIcon field="promotion2Count" />
         </th>
-        <th class="text-center" style="width: 10rem">操作</th>
+        <th scope="col" class="text-center" style="width: 10rem">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-p>

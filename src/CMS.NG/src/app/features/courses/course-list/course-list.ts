@@ -243,7 +243,7 @@ export class CourseList implements OnInit {
   }
 
   add(): void {
-    this.router.navigate(['/courses', 'new']);
+    void this.router.navigate(['/courses', 'new']);
   }
 
   confirmDelete(course: Course): void {
@@ -404,7 +404,7 @@ export class CourseList implements OnInit {
       courseGroupPkid: this.courseGroupPkid(),
       publishStatusPkid: this.publishStatusPkid(),
     };
-    const given = Object.entries(params).filter(([, v]) => v && !isNaN(Number(v)));
+    const given = Object.entries(params).filter(([, v]) => v && !Number.isNaN(Number(v)));
     if (!given.length) return;
 
     this.filters = emptyFilters();

@@ -18,7 +18,7 @@ export function topLevelRoutes(config: Routes): string[] {
     }
   };
   visit(config);
-  return [...paths].sort();
+  return [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 /**
@@ -29,5 +29,5 @@ export function availableRoutes(config: Routes, usedRoutes: string[], current?: 
   const used = new Set(usedRoutes.filter((r) => r !== current));
   const options = new Set(topLevelRoutes(config).filter((r) => !used.has(r)));
   if (current) options.add(current);
-  return [...options].sort();
+  return [...options].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }

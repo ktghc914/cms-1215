@@ -38,7 +38,7 @@ export class MenuGroupDetail implements OnInit {
       error: (err) => {
         this.loading.set(false);
         toastHttpError(this.messages, '讀取失敗', err);
-        this.router.navigate(['/menu-groups']);
+        void this.router.navigate(['/menu-groups']);
       },
     });
   }

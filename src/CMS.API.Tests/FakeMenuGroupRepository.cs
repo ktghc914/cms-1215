@@ -120,7 +120,7 @@ public class FakeMenuGroupRepository : IMenuGroupRepository
         row.LabelZh = request.LabelZh;
         row.LabelEn = request.LabelEn;
         row.Icon = request.Icon;
-        row.SortOrder = request.SortOrder;
+        row.SortOrder = request.SortOrder ?? 0;
         row.IsActive = request.IsActive;
     }
 

@@ -73,7 +73,7 @@ export class ChangePassword {
         this.saving.set(false);
         this.form.reset();
         this.messages.add({ severity: 'success', summary: '密碼已變更', detail: 'Password changed.' });
-        if (this.forced()) this.router.navigateByUrl('/');
+        if (this.forced()) void this.router.navigateByUrl('/');
       },
       error: (err: unknown) => {
         this.saving.set(false);

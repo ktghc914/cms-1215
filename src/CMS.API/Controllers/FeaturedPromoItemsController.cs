@@ -38,7 +38,7 @@ public class FeaturedPromoItemsController(IFeaturedPromoItemRepository repositor
     public async Task<IActionResult> Update([FromBody] FeaturedPromoItemRequest request)
     {
         Normalize(request);
-        if (await repository.GetByIdAsync(request.Pkid) is null) return NotFound();
+        if (await repository.GetByIdAsync(request.Pkid ?? 0) is null) return NotFound();
         if (await ValidateAsync(request) is { } problem) return problem;
 
         return await repository.UpdateAsync(request) ? NoContent() : NotFound();
@@ -72,7 +72,7 @@ public class FeaturedPromoItemsController(IFeaturedPromoItemRepository repositor
 
         var occupant = await repository.GetBySlotAsync(
             request.ScheduleOn!.Value, request.TrainingCenterPkid, request.Slot);
-        if (occupant is not null && occupant.Pkid != request.Pkid)
+        if (occupant is not null && occupant.Pkid != (request.Pkid ?? 0))
             return Conflict(new ProblemDetails
             {
                 Title = $"{request.ScheduleOn:yyyy-MM-dd} 第 {request.Slot} 欄已有資料（{occupant.Promotion?.PromoCode}）。",

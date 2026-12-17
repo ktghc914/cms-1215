@@ -26,7 +26,8 @@ public class PublishStatusesApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<PublishStatus>>(Base);
 
-        Assert.Equal([1, 2, 3], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([1, 2, 3], rows.Select(r => (int)r.Pkid));
         Assert.Equal(5, rows.Single(r => r.Pkid == 2).CourseCount);
     }
 
@@ -121,12 +122,29 @@ public class PublishStatusesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("isDraft")]
+    [InlineData("isPublished")]
+    [InlineData("isDiscontinued")]
+    public async Task Create_OmittingAStatusFlag_Returns400(string omitted)
+    {
+        var body = new Dictionary<string, object>
+        {
+            ["pkid"] = 9, ["description"] = "審核中", ["isDraft"] = false, ["isPublished"] = false, ["isDiscontinued"] = false,
+        };
+        body.Remove(omitted);
+
+        var response = await _client.PostAsJsonAsync(Base, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     // ---- edit ----
 
     [Fact]
     public async Task Update_ChangesFields()
     {
-        var request = new PublishStatusRequest { Pkid = 1, Description = "草稿(新)", IsDraft = false, IsPublished = true };
+        var request = new PublishStatusRequest { Pkid = 1, Description = "草稿(新)", IsDraft = false, IsPublished = true, IsDiscontinued = false };
 
         var response = await _client.PutAsJsonAsync(Base, request);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -193,7 +211,8 @@ public class PublishStatusesApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<PublishStatusLookup>>("/api/lookups/publishStatuses");
 
-        Assert.Equal([1, 2, 3], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([1, 2, 3], rows.Select(r => (int)r.Pkid));
         Assert.Equal("草稿", rows[0].Description);
     }
 
@@ -206,6 +225,6 @@ public class PublishStatusesApiTests : IDisposable
 
     private static PublishStatusRequest NewRequest(byte pkid) => new()
     {
-        Pkid = pkid, Description = "審核中", IsDraft = true,
+        Pkid = pkid, Description = "審核中", IsDraft = true, IsPublished = false, IsDiscontinued = false,
     };
 }

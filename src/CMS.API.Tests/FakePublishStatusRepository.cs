@@ -50,8 +50,8 @@ public class FakePublishStatusRepository : IPublishStatusRepository
         {
             var row = new PublishStatus
             {
-                Pkid = request.Pkid, Description = request.Description, IsDraft = request.IsDraft,
-                IsPublished = request.IsPublished, IsDiscontinued = request.IsDiscontinued,
+                Pkid = request.Pkid, Description = request.Description, IsDraft = request.IsDraft ?? false,
+                IsPublished = request.IsPublished ?? false, IsDiscontinued = request.IsDiscontinued ?? false,
             };
             _rows.Add(row);
             return Task.FromResult(Clone(row));
@@ -65,9 +65,9 @@ public class FakePublishStatusRepository : IPublishStatusRepository
             var existing = Find(request.Pkid);
             if (existing is null) return Task.FromResult(false);
             existing.Description = request.Description;
-            existing.IsDraft = request.IsDraft;
-            existing.IsPublished = request.IsPublished;
-            existing.IsDiscontinued = request.IsDiscontinued;
+            existing.IsDraft = request.IsDraft ?? false;
+            existing.IsPublished = request.IsPublished ?? false;
+            existing.IsDiscontinued = request.IsDiscontinued ?? false;
             return Task.FromResult(true);
         }
     }

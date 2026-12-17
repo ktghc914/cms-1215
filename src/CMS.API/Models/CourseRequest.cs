@@ -5,7 +5,7 @@ namespace CMS.API.Models;
 /// <summary>Course write DTO. Pkid is IDENTITY: ignored on create, used as the key on update.</summary>
 public class CourseRequest : IValidatableObject
 {
-    public int Pkid { get; set; }
+    public int? Pkid { get; set; }
 
     [Required, StringLength(200)]
     public string Title { get; set; } = string.Empty;
@@ -22,7 +22,7 @@ public class CourseRequest : IValidatableObject
     [Required, StringLength(100)]
     public string FriendlyUrl { get; set; } = string.Empty;
 
-    public int DisplayOrder { get; set; }
+    public int? DisplayOrder { get; set; }
 
     [Range(1, short.MaxValue)]
     public short PartnerPkid { get; set; }
@@ -50,7 +50,7 @@ public class CourseRequest : IValidatableObject
     [Range(typeof(decimal), "0", "99999999.9", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
     public decimal LearningCredit { get; set; }
 
-    public bool CanRepeat { get; set; }
+    public bool? CanRepeat { get; set; }
 
     [StringLength(500)]
     public string? Material { get; set; }

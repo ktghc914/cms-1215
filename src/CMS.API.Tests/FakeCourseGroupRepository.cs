@@ -56,7 +56,7 @@ public class FakeCourseGroupRepository : ICourseGroupRepository
     {
         lock (_lock)
         {
-            var existing = Find(request.Pkid);
+            var existing = Find(request.Pkid ?? 0);
             if (existing is null) return Task.FromResult(false);
             existing.Description = request.Description;
             return Task.FromResult(true);
