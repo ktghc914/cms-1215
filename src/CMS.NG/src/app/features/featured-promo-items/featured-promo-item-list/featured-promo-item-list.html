@@ -73,7 +73,7 @@
                 (onClick)="move(row.item!, 1)"
                 pTooltip="往下移一欄"
                 tooltipPosition="top"
-                [attr.aria-label]="'第 ' + row.slot + ' 欄往下移'"
+                [ariaLabel]="'第 ' + row.slot + ' 欄往下移'"
                 data-testid="move-down"
               />
               <p-button
@@ -85,7 +85,7 @@
                 (onClick)="move(row.item!, -1)"
                 pTooltip="往上移一欄"
                 tooltipPosition="top"
-                [attr.aria-label]="'第 ' + row.slot + ' 欄往上移'"
+                [ariaLabel]="'第 ' + row.slot + ' 欄往上移'"
                 data-testid="move-up"
               />
               <p-button
@@ -96,7 +96,7 @@
                 (onClick)="edit(day.date, row.slot)"
                 [pTooltip]="row.item ? '編輯' : '新增'"
                 tooltipPosition="top"
-                [attr.aria-label]="(row.item ? '編輯' : '新增') + ' ' + day.date + ' 第 ' + row.slot + ' 欄'"
+                [ariaLabel]="(row.item ? '編輯' : '新增') + ' ' + day.date + ' 第 ' + row.slot + ' 欄'"
                 data-testid="edit"
               />
               @if (row.item) {
@@ -108,7 +108,7 @@
                   (onClick)="copy(row.item)"
                   pTooltip="複製"
                   tooltipPosition="top"
-                  [attr.aria-label]="'複製 ' + row.item.pkid"
+                  [ariaLabel]="'複製 ' + row.item.pkid"
                   data-testid="copy"
                 />
                 <p-button
@@ -119,7 +119,7 @@
                   (onClick)="confirmDelete(row.item)"
                   pTooltip="刪除"
                   tooltipPosition="top"
-                  [attr.aria-label]="'刪除 ' + row.item.pkid"
+                  [ariaLabel]="'刪除 ' + row.item.pkid"
                   data-testid="delete"
                 />
               } @else {
@@ -132,7 +132,7 @@
                   (onClick)="paste(day.date, row.slot)"
                   [pTooltip]="clipboard() ? '貼上 ' + clipboard()!.promotion.promoCode : '先在有資料的欄位按「複製」'"
                   tooltipPosition="top"
-                  [attr.aria-label]="'貼上到 ' + day.date + ' 第 ' + row.slot + ' 欄'"
+                  [ariaLabel]="'貼上到 ' + day.date + ' 第 ' + row.slot + ' 欄'"
                   data-testid="paste"
                 />
               }

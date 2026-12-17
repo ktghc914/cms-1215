@@ -66,7 +66,7 @@
             pTooltip="檢視"
             tooltipPosition="top"
             [routerLink]="['/course-groups', g.pkid]"
-            [attr.aria-label]="'檢視 ' + g.pkid"
+            [ariaLabel]="'檢視 ' + g.pkid"
           />
           <p-button
             icon="pi pi-pencil"
@@ -76,7 +76,7 @@
             pTooltip="編輯"
             tooltipPosition="top"
             [routerLink]="['/course-groups', g.pkid, 'edit']"
-            [attr.aria-label]="'編輯 ' + g.pkid"
+            [ariaLabel]="'編輯 ' + g.pkid"
           />
           <p-button
             icon="pi pi-trash"
@@ -86,7 +86,7 @@
             pTooltip="刪除"
             tooltipPosition="top"
             (onClick)="confirmDelete(g)"
-            [attr.aria-label]="'刪除 ' + g.pkid"
+            [ariaLabel]="'刪除 ' + g.pkid"
           />
         </td>
       </tr>
