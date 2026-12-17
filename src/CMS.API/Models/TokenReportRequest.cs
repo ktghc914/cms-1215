@@ -40,3 +40,52 @@ public record TokenUsageSubmission(
     DateTimeOffset EndedAt,
     DateOnly ReportDate,
     IReadOnlyList<TokenModelUsageRequest> Models);
+
+/// <summary>GET /api/TokenReport/daily query string. All filters optional; From / To are inclusive.</summary>
+public class TokenUsageQuery
+{
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
+    public string? UserId { get; set; }
+    public string? Project { get; set; }
+    public string? Model { get; set; }
+}
+
+/// <summary>One dbo.TokenUsageDaily row. Cost is null when the model had no price on that date.</summary>
+public class TokenUsageDailyRow
+{
+    public DateOnly ReportDate { get; set; }
+    public string UserId { get; set; } = "";
+    public string Project { get; set; } = "";
+    public string Model { get; set; } = "";
+    public long InputTokens { get; set; }
+    public long CacheWriteTokens { get; set; }
+    public long CacheReadTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public decimal? Cost { get; set; }
+}
+
+/// <summary>Sums over the filtered rows. Cost sums priced rows only; NoPriceRows counts the rest.</summary>
+public class TokenUsageTotals
+{
+    public long InputTokens { get; set; }
+    public long CacheWriteTokens { get; set; }
+    public long CacheReadTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public decimal Cost { get; set; }
+    public int NoPriceRows { get; set; }
+}
+
+public class TokenUsageReport
+{
+    public List<TokenUsageDailyRow> Rows { get; set; } = [];
+    public TokenUsageTotals Totals { get; set; } = new();
+}
+
+/// <summary>Distinct values present in the daily table, to fill the report's dropdowns.</summary>
+public class TokenUsageFilters
+{
+    public List<string> UserIds { get; set; } = [];
+    public List<string> Projects { get; set; } = [];
+    public List<string> Models { get; set; } = [];
+}

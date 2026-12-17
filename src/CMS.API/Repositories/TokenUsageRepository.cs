@@ -98,4 +98,37 @@ public class TokenUsageRepository(IDbConnectionFactory db) : ITokenUsageReposito
                 ORDER BY mp.EffectiveFrom DESC
             ) AS p;
             """, new { userId, reportDate, project }, tx);
+
+    public async Task<List<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageQuery q)
+    {
+        using var conn = db.CreateConnection();
+        var rows = await conn.QueryAsync<TokenUsageDailyRow>("""
+            SELECT ReportDate, UserId, Project, Model,
+                   InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, Cost
+            FROM dbo.TokenUsageDaily
+            WHERE (@From IS NULL OR ReportDate >= @From)
+              AND (@To IS NULL OR ReportDate <= @To)
+              AND (@UserId IS NULL OR UserId = @UserId)
+              AND (@Project IS NULL OR Project = @Project)
+              AND (@Model IS NULL OR Model = @Model)
+            ORDER BY ReportDate, UserId, Project, Model
+            """, new { q.From, q.To, q.UserId, q.Project, q.Model });
+        return rows.ToList();
+    }
+
+    public async Task<TokenUsageFilters> GetFiltersAsync()
+    {
+        using var conn = db.CreateConnection();
+        using var multi = await conn.QueryMultipleAsync("""
+            SELECT DISTINCT UserId FROM dbo.TokenUsageDaily ORDER BY UserId;
+            SELECT DISTINCT Project FROM dbo.TokenUsageDaily ORDER BY Project;
+            SELECT DISTINCT Model FROM dbo.TokenUsageDaily ORDER BY Model;
+            """);
+        return new TokenUsageFilters
+        {
+            UserIds = (await multi.ReadAsync<string>()).ToList(),
+            Projects = (await multi.ReadAsync<string>()).ToList(),
+            Models = (await multi.ReadAsync<string>()).ToList(),
+        };
+    }
 }
