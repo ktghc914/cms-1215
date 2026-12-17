@@ -4,6 +4,7 @@ using CMS.API.Errors;
 using CMS.API.Repositories;
 using CMS.API.Security;
 using Dapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,7 +38,16 @@ builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 
 // JWT bearer auth: every controller requires a signed-in user except AuthController ([AllowAnonymous]).
 builder.Services.AddCmsJwtBearer();
-builder.Services.AddAuthorization();
+// Default AND fallback policy: signed in, and a restricted token (pwd_change) only reaches [AllowRestrictedToken] actions.
+// The fallback means a new endpoint is blocked for restricted tokens by default (ADR 0002).
+builder.Services.AddSingleton<IAuthorizationHandler, FullTokenOrAllowedEndpointHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
+        .AddRequirements(new FullTokenOrAllowedEndpointRequirement()).Build();
+    options.DefaultPolicy = policy;
+    options.FallbackPolicy = policy;
+});
 
 // Unhandled exceptions -> logged + one generic 500 ProblemDetails (see UnhandledExceptionHandler).
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
