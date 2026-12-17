@@ -57,3 +57,6 @@ Single-context: `docs/adr/`. See `docs/agents/domain.md`.
   dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
   ```
   Run it in PowerShell (the Bash tool mangles the path); the API must be stopped so the build doesn't hit locked DLLs. Rules distilled from past findings: [conventions-api.md](docs/conventions-api.md#code-quality-sonarqube--s6964-s2068-cs86028604) · [conventions-ui.md](docs/conventions-ui.md#code-quality-sonarqube--table-scope-s9383-s2871-s6853)
+
+## gstack
+- Use the `/browse` skill from gstack for all web browsing. Never use `mcp__claude-in-chrome__*` tools.
