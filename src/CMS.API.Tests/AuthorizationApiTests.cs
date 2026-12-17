@@ -15,7 +15,8 @@ namespace CMS.API.Tests;
 /// </summary>
 public class AuthorizationApiTests : IDisposable
 {
-    private const string Protected = "/api/appRoles";
+    // Any signed-in user may call this one (appRoles/appUsers are Admin-only, see UserAndRoleAdminOnlyApiTests).
+    private const string Protected = "/api/partners";
 
     private readonly CmsApiFactory _factory = new();
 
