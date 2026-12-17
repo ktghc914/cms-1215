@@ -26,7 +26,8 @@ public class CourseGroupsApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<CourseGroup>>(Base);
 
-        Assert.Equal([70, 52, 38, 31, 15], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([70, 52, 38, 31, 15], rows.Select(r => (int)r.Pkid));
         var itil = rows.Single(r => r.Pkid == 15);
         Assert.Equal(21, itil.CourseCount);
         Assert.Equal(1, itil.PartnerCourseGroupCount);

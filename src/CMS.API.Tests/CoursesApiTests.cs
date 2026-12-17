@@ -36,7 +36,8 @@ public class CoursesApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<Course>>(Base);
 
-        Assert.Equal([101, 102, 100, 103], rows!.Select(r => r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([101, 102, 100, 103], rows.Select(r => r.Pkid));
         var az = rows.Single(r => r.Pkid == 100);
         Assert.Equal("Microsoft", az.Partner!.Name);
         Assert.Equal("ITIL系列認證", az.CourseGroup!.Description);

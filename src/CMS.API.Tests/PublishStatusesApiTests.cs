@@ -26,7 +26,8 @@ public class PublishStatusesApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<PublishStatus>>(Base);
 
-        Assert.Equal([1, 2, 3], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([1, 2, 3], rows.Select(r => (int)r.Pkid));
         Assert.Equal(5, rows.Single(r => r.Pkid == 2).CourseCount);
     }
 
@@ -193,7 +194,8 @@ public class PublishStatusesApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<PublishStatusLookup>>("/api/lookups/publishStatuses");
 
-        Assert.Equal([1, 2, 3], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([1, 2, 3], rows.Select(r => (int)r.Pkid));
         Assert.Equal("草稿", rows[0].Description);
     }
 

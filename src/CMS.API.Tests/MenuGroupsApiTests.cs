@@ -47,7 +47,8 @@ public class MenuGroupsApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var groups = await _client.GetFromJsonAsync<List<MenuGroup>>(Base);
-        Assert.Equal(["Home", "Admin", "Course"], groups!.Select(g => g.MenuGroupId));
+        Assert.NotNull(groups);
+        Assert.Equal(["Home", "Admin", "Course"], groups.Select(g => g.MenuGroupId));
         Assert.Equal("首頁", groups[0].LabelZh);
     }
 
@@ -58,7 +59,8 @@ public class MenuGroupsApiTests : IDisposable
     {
         var groups = await _client.GetFromJsonAsync<List<MenuGroup>>(Base);
 
-        Assert.Equal(["Home", "Admin", "Course"], groups!.Select(g => g.MenuGroupId));
+        Assert.NotNull(groups);
+        Assert.Equal(["Home", "Admin", "Course"], groups.Select(g => g.MenuGroupId));
         Assert.Equal([1, 3, 3], groups.Select(g => g.ItemCount));
         var home = groups[0];
         Assert.Equal("首頁", home.LabelZh);
@@ -239,7 +241,8 @@ public class MenuGroupsApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var groups = await _client.GetFromJsonAsync<List<MenuGroup>>(Base);
-        Assert.Equal(["Home", "Admin", "Course"], groups!.Select(g => g.MenuGroupId));
+        Assert.NotNull(groups);
+        Assert.Equal(["Home", "Admin", "Course"], groups.Select(g => g.MenuGroupId));
         Assert.Equal("首頁", groups[0].LabelZh);
     }
 

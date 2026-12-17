@@ -26,7 +26,8 @@ public class PartnersApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<Partner>>(Base);
 
-        Assert.Equal([123, 107, 131], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([123, 107, 131], rows.Select(r => (int)r.Pkid));
         Assert.Equal(12, rows.Single(r => r.Pkid == 107).CourseCount);
     }
 
@@ -210,7 +211,8 @@ public class PartnersApiTests : IDisposable
     {
         var rows = await _client.GetFromJsonAsync<List<PartnerLookup>>("/api/lookups/partners");
 
-        Assert.Equal([123, 131, 107], rows!.Select(r => (int)r.Pkid));
+        Assert.NotNull(rows);
+        Assert.Equal([123, 131, 107], rows.Select(r => (int)r.Pkid));
         Assert.Equal("OffSec", rows[1].Name);
     }
 

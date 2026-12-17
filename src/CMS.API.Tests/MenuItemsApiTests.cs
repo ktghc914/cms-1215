@@ -382,7 +382,8 @@ public class MenuItemsApiTests : IDisposable
     {
         var groups = await _client.GetFromJsonAsync<List<MenuGroupLookup>>("/api/lookups/menuGroups");
 
-        Assert.Equal(["Home", "Admin", "Course"], groups!.Select(g => g.MenuGroupId));
+        Assert.NotNull(groups);
+        Assert.Equal(["Home", "Admin", "Course"], groups.Select(g => g.MenuGroupId));
         Assert.Equal("系統管理", groups[1].LabelZh);
     }
 
