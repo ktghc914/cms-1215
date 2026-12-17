@@ -107,7 +107,7 @@ export class MenuAuthorizationPage implements OnInit {
     const roleId = this.selectedRoleId();
     if (!roleId || !this.canSave()) return;
 
-    const menuItemIds = [...this.selected()].sort();
+    const menuItemIds = [...this.selected()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     this.saving.set(true);
     this.service.save(roleId, menuItemIds).subscribe({
       next: () => {
