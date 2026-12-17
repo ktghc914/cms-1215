@@ -42,6 +42,9 @@ export const AUTH_PROFILE_KEY = 'cms-auth-profile';
 export const LOGIN_URL = `${environment.apiBaseUrl}/Auth/login`;
 export const PROFILE_URL = `${environment.apiBaseUrl}/Auth/profile`;
 export const CHANGE_PASSWORD_URL = `${environment.apiBaseUrl}/Auth/change-password`;
+/** Claim on a restricted token (default-password login). */
+export const PWD_CHANGE_CLAIM = 'pwd_change';
+export const FORCED_CHANGE_ROUTE = '/change-password-required';
 export const ADMIN_ROLE = 'Admin';
 
 /** Decodes the JWT payload (base64url JSON, UTF-8). No signature check: the API does that. */
@@ -83,6 +86,11 @@ export class AuthService {
   readonly roles = computed(() => {
     const token = this._profile()?.accessToken;
     return token ? rolesFromToken(token) : [];
+  });
+  /** Restricted session: the token carries `pwd_change`, so only change-password works until it is swapped. */
+  readonly mustChangePassword = computed(() => {
+    const token = this._profile()?.accessToken;
+    return !!token && !!decodeJwtPayload(token)?.[PWD_CHANGE_CLAIM];
   });
   readonly isAdmin = computed(() => this.roles().includes(ADMIN_ROLE));
 
@@ -137,11 +145,18 @@ export class AuthService {
   }
 
   /**
-   * Changes the signed-in user's password (the API takes the UserId from the token). 200 `{ userId, userName, accessToken }` on success (ticket #16 swaps the session to that token);
-   * failures are 400s whose `title` is the bilingual reason. The token stays valid.
+   * Changes the signed-in user's password (the API takes the UserId from the token). 200 `{ userId, userName, accessToken }`
+   * on success: the session (and the shell's UserName) is swapped to that full token, which also lifts a restricted session.
+   * Failures are 400s whose `title` is the bilingual reason; the session stays as it was.
    */
   changePassword(request: ChangePasswordRequest): Observable<ChangePasswordResponse> {
-    return this.http.post<ChangePasswordResponse>(CHANGE_PASSWORD_URL, request);
+    return this.http.post<ChangePasswordResponse>(CHANGE_PASSWORD_URL, request).pipe(
+      tap((res) => {
+        const profile: AuthProfile = { userId: res.userId, userName: res.userName, accessToken: res.accessToken };
+        sessionStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify(profile));
+        this._profile.set(profile);
+      }),
+    );
   }
 
   /** Forgets the user: clears all of session storage (profile and saved list filters). */

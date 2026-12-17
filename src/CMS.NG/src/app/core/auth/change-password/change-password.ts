@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,6 +29,12 @@ export class ChangePassword {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly messages = inject(MessageService);
+  private readonly router = inject(Router);
+
+  /** The forced page: on success go home with the full token. */
+  readonly forced = input(false);
+  /** The API's reason when it refuses the new password (e.g. it equals the default password). */
+  readonly newPasswordError = signal<string | null>(null);
 
   readonly complexityMessage = PASSWORD_COMPLEXITY_MESSAGE;
   readonly complexityMessageEn = PASSWORD_COMPLEXITY_MESSAGE_EN;
@@ -60,11 +67,13 @@ export class ChangePassword {
     }
 
     this.saving.set(true);
+    this.newPasswordError.set(null);
     this.auth.changePassword(this.form.getRawValue()).subscribe({
       next: () => {
         this.saving.set(false);
         this.form.reset();
         this.messages.add({ severity: 'success', summary: '密碼已變更', detail: 'Password changed.' });
+        if (this.forced()) this.router.navigateByUrl('/');
       },
       error: (err: unknown) => {
         this.saving.set(false);
@@ -72,8 +81,21 @@ export class ChangePassword {
         if (err instanceof HttpErrorResponse && err.status === 400 && err.error?.errors?.CurrentPassword) {
           this.form.controls.currentPassword.setErrors({ incorrect: true });
         }
+        const newPasswordMessage = this.apiFieldError(err, 'newPassword');
+        if (newPasswordMessage) {
+          this.form.controls.newPassword.setErrors({ server: true });
+          this.newPasswordError.set(newPasswordMessage);
+        }
         toastHttpError(this.messages, '變更密碼失敗', err);
       },
     });
+  }
+
+  /** First message of a 400's `errors[field]` (ASP.NET may camel-case or Pascal-case the key). */
+  private apiFieldError(err: unknown, field: string): string | null {
+    if (!(err instanceof HttpErrorResponse) || err.status !== 400) return null;
+    const errors = err.error?.errors as Record<string, string[] | undefined> | undefined;
+    const key = Object.keys(errors ?? {}).find((k) => k.toLowerCase() === field.toLowerCase());
+    return (key && errors?.[key]?.[0]) || null;
   }
 }
