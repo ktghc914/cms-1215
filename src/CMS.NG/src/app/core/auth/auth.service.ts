@@ -26,6 +26,12 @@ export interface ChangePasswordRequest {
   confirmNewPassword: string;
 }
 
+export interface ChangePasswordResponse {
+  userId: string;
+  userName: string;
+  accessToken: string;
+}
+
 export interface LoginRequest {
   userId: string;
   password: string;
@@ -131,11 +137,11 @@ export class AuthService {
   }
 
   /**
-   * Changes the signed-in user's password (the API takes the UserId from the token). 204 on success;
+   * Changes the signed-in user's password (the API takes the UserId from the token). 200 `{ userId, userName, accessToken }` on success (ticket #16 swaps the session to that token);
    * failures are 400s whose `title` is the bilingual reason. The token stays valid.
    */
-  changePassword(request: ChangePasswordRequest): Observable<void> {
-    return this.http.post<void>(CHANGE_PASSWORD_URL, request);
+  changePassword(request: ChangePasswordRequest): Observable<ChangePasswordResponse> {
+    return this.http.post<ChangePasswordResponse>(CHANGE_PASSWORD_URL, request);
   }
 
   /** Forgets the user: clears all of session storage (profile and saved list filters). */
