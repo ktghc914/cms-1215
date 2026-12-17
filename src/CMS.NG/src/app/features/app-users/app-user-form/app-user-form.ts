@@ -16,7 +16,7 @@ import { AppRoleLookup, AppUser, AppUserRequest } from '../app-user.model';
 import { AppUserService } from '../app-user.service';
 
 /** Same rule as .NET's [EmailAddress]-friendly shape: something@something.something, no spaces. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 @Component({
   selector: 'app-app-user-form',
