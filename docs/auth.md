@@ -26,7 +26,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (no UserId / roles, so those JSON fields are ignored); required, trimmed, max 200. Returns `{ userId, userName, roleIds }`
   (404 if gone). Token not reissued — its `name` claim stays stale until next login.
 - **Change password:** `POST /api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }`. Order:
-  complexity (`Security/PasswordPolicy`: ≥ 8 chars, 3 of 4 classes upper / lower / digit / ASCII symbol) → new == confirm
+  complexity (`Security/PasswordPolicy`: ≥ 8 chars, 3 of 4 classes upper / lower / digit / ASCII symbol) → current password verified → new == confirm
   (ordinal) → new ≠ the system default password (hash compare; 400 on `newPassword`, bilingual; missing default → 500) → one `UPDATE … WHERE PasswordHash = @CurrentHash` setting hash + `PasswordUpdatedTime` (local now via
   `TimeProvider`). **200 `{ userId, userName, accessToken }`** (a full 24 h token with the user's current roles, so it also upgrades a restricted token); every failure is **400** (never 401 — that signs the UI out) with bilingual `title` + `errors[field]`. Not trimmed.
 - **Reset password (Admin):** `POST /api/Auth/reset-password` `{ userId }`, `[Authorize(Roles = "Admin")]` on the action

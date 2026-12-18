@@ -91,7 +91,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
 
     /// <summary>
     /// Changes the signed-in user's password (the user is the token's <c>sub</c>). The new password must meet
-    /// <see cref="PasswordPolicy"/> and equal the confirmation; then the current password is verified and the
+    /// <see cref="PasswordPolicy"/>; the current password is verified next, then the new one is compared with the default and the confirmation; the
     /// hash + PasswordUpdatedTime are set in one UPDATE. Every failure is a 400 (never 401, which would sign
     /// the UI out) whose <c>title</c> is the bilingual reason, and nothing is changed. No hash is returned.
     /// </summary>
@@ -107,6 +107,12 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (!PasswordPolicy.IsComplexEnough(request.NewPassword))
             return PasswordProblem(nameof(request.NewPassword), PasswordPolicy.ComplexityMessage);
 
+        // Verify the current password before anything that says something about the new one (default / confirm):
+        // otherwise any valid token could probe candidate passwords against the default without knowing its own.
+        var user = await repository.FindByCredentialsAsync(userId, PasswordHasher.Sha256Hex(request.CurrentPassword));
+        if (user is null)
+            return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+
         // Fail closed, like login: without the default password we can't tell whether the new one is the default.
         var defaultPassword = await ConfiguredDefaultPasswordAsync();
         if (defaultPassword is null) return DefaultPasswordMissing();
@@ -120,10 +126,6 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         // Everything the 200 needs is checked before the UPDATE, so no 500 can follow a successful change.
         var key = await UsableSigningKeyAsync();
         if (key is null) return SigningKeyMissing();
-        var user = await repository.GetProfileAsync(userId);
-        if (user is null)
-            return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);   // same outcome as ChangePasswordAsync for a missing user
-
         var changed = await repository.ChangePasswordAsync(
             userId,
             PasswordHasher.Sha256Hex(request.CurrentPassword),
