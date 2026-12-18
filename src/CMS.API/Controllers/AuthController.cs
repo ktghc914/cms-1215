@@ -12,9 +12,12 @@ namespace CMS.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/Auth")]
-public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, TimeProvider clock, ILogger<AuthController> logger) : ControllerBase
+public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, TimeProvider clock, LoginThrottle throttle, ILogger<AuthController> logger) : ControllerBase
 {
     private const int UserNameMaxLength = 200;
+
+    public const string TooManyAttemptsMessage =
+        "Too many failed sign-in attempts. Try again later. 登入失敗次數過多，請稍後再試。";
 
     /// <summary>
     /// Checks UserId (exact), IsActive = 1 and SHA-256(password); returns the profile with a 24 h JWT.
@@ -24,14 +27,27 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     [AllowAnonymous]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
     {
+        var address = HttpContext.Connection.RemoteIpAddress?.ToString();
+        if (throttle.RetryAfter(request.UserId, address) is { } wait)
+        {
+            logger.LoginBlocked(request.UserId, address);
+            Response.Headers.RetryAfter = Math.Ceiling(wait.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new ProblemDetails { Title = TooManyAttemptsMessage, Status = StatusCodes.Status429TooManyRequests });
+        }
+
         var user = await repository.FindByCredentialsAsync(request.UserId, PasswordHasher.Sha256Hex(request.Password));
         if (user is null)
         {
-            logger.LoginFailed(request.UserId, HttpContext.Connection.RemoteIpAddress?.ToString());
+            throttle.RecordFailure(request.UserId, address);
+            logger.LoginFailed(request.UserId, address);
             return Unauthorized(new ProblemDetails { Title = "Invalid credentials.", Status = StatusCodes.Status401Unauthorized });
         }
+
+        throttle.RecordSuccess(request.UserId, address);
 
         var key = await UsableSigningKeyAsync();
         if (key is null) return SigningKeyMissing();

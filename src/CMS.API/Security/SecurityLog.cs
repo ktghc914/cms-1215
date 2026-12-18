@@ -13,6 +13,7 @@ public static class SecurityLog
     public static readonly EventId PasswordChangeRejectedId = new(4004, "PasswordChangeRejected");
     public static readonly EventId PasswordResetId = new(4005, "PasswordReset");
     public static readonly EventId AccessDeniedId = new(4006, "AccessDenied");
+    public static readonly EventId LoginBlockedId = new(4007, "LoginBlocked");
 
     private const int MaxLength = 100;
 
@@ -37,6 +38,9 @@ public static class SecurityLog
 
     public static void PasswordReset(this ILogger logger, string actorId, string targetId, bool found) =>
         logger.LogInformation(PasswordResetId, "Password reset by {ActorId} for {TargetId} (found: {Found})", Clean(actorId), Clean(targetId), found);
+
+    public static void LoginBlocked(this ILogger logger, string? userId, string? remoteIp) =>
+        logger.LogWarning(LoginBlockedId, "Login blocked for {UserId} from {RemoteIp}: too many failed attempts", Clean(userId), remoteIp ?? "-");
 
     public static void AccessDenied(this ILogger logger, string? userId, string what) =>
         logger.LogWarning(AccessDeniedId, "Access denied for {UserId} to {Resource}", Clean(userId), Clean(what));

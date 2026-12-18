@@ -112,3 +112,13 @@ stays valid until it expires (up to **24 h**); the reset takes effect at the nex
 revocation, no logout endpoint).
 
 **Tests:** in the backend tests, `FakeAuthRepository.DefaultUserId` is a user whose stored hash is that of the fake default password, so logging in as that user yields a restricted token.
+
+## Sign-in throttling
+
+Repeated failed sign-ins are slowed down by `LoginThrottle` (in memory, so it resets when the API restarts):
+
+- Failures are counted per account + caller address. After 5 within 15 minutes that pair is refused for 15 minutes. A successful sign-in clears its count.
+- Failures from one caller address in total (any account, including unknown ones) are capped at 30 per 15 minutes.
+- A refused attempt returns 429 with a `Retry-After` header and a bilingual message, and the password is not checked, so a correct password is refused too until the lockout ends. The attempt is logged as a warning (event 4007, no password).
+- Because the count includes the caller address, someone guessing from another address cannot lock a real user out. Behind a proxy the address is the proxy's unless forwarded headers are configured by the deployment.
+- The sign-in page already shows the 429 message, so there is no frontend change.
