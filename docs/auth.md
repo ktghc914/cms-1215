@@ -14,7 +14,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken, mustChangePassword }` (see [Forced password change](#forced-password-change-api--ui-spec-13-adr-0002)). `AuthRepository` checks
   UserId (exact, `COLLATE Latin1_General_BIN2`), `IsActive = 1` and the hash **in SQL**; the hash is never read back.
 - Every failure is the same generic 401 `Invalid credentials.`; a missing / < 32-byte signing key is a 500.
-- HS256, key = `JSON_VALUE(configValue, '$.symmetricSecurityKey')` read per request (never return or log it).
+- HS256, key = the `Jwt:SigningKey` setting (environment variable `Jwt__SigningKey`) when it is at least 32 bytes, else `JSON_VALUE(configValue, '$.symmetricSecurityKey')`; read per request (never return or log it). A too-short setting is ignored. Changing the key signs everyone out.
 - Claims: `sub` = UserId, `name` = UserName, one `role` per AppUserRole.RoleId, `jti`; `exp` = `iat` + 24 h (`JwtTokenService`). A default-password login gets a restricted token instead (below).
 - Validation (`Security/JwtBearerSetup.cs`): `MapControllers().RequireAuthorization()`; only `AuthController.Login` (plus the API-key endpoint below) is
   `[AllowAnonymous]` (on the action; tests assert nothing else is). HS256 only, lifetime checked, no iss/aud;

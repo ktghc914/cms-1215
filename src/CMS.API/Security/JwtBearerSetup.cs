@@ -7,7 +7,7 @@ namespace CMS.API.Security;
 
 /// <summary>
 /// JWT bearer validation for the tokens issued by POST /api/Auth/login.
-/// The signing key is SysConfig 'appConfig' <c>symmetricSecurityKey</c>, read per request (like the login does),
+/// The signing key comes from <see cref="SigningKeyProvider"/> (the Jwt:SigningKey setting, else SysConfig 'appConfig' <c>symmetricSecurityKey</c>), read per request (like the login does),
 /// so a rotated key takes effect immediately and old tokens stop validating.
 /// </summary>
 public static class JwtBearerSetup
@@ -51,9 +51,8 @@ public static class JwtBearerSetup
                         var header = context.Request.Headers.Authorization.ToString();
                         if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return;
 
-                        var sysConfig = context.HttpContext.RequestServices.GetRequiredService<ISysConfigRepository>();
-                        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
-                        if (JwtTokenService.IsUsableKey(key))
+                        var key = await context.HttpContext.RequestServices.GetRequiredService<SigningKeyProvider>().GetAsync();
+                        if (key is not null)
                             context.HttpContext.Items[SigningKeyItem] = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key!));
                     },
                 };

@@ -12,7 +12,7 @@ namespace CMS.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/Auth")]
-public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, TimeProvider clock, LoginThrottle throttle, ILogger<AuthController> logger) : ControllerBase
+public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, SigningKeyProvider signingKeys, TimeProvider clock, LoginThrottle throttle, ILogger<AuthController> logger) : ControllerBase
 {
     private const int UserNameMaxLength = 200;
 
@@ -252,11 +252,10 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     private static bool IsDefaultPassword(string password, string defaultPassword) =>
         string.Equals(password, defaultPassword, StringComparison.Ordinal);
 
-    /// <summary>The SysConfig signing key, or null when missing / too short for HS256.</summary>
+    /// <summary>The signing key (configuration, else SysConfig), or null when missing / too short for HS256.</summary>
     private async Task<string?> UsableSigningKeyAsync()
     {
-        var key = await sysConfig.GetSymmetricSecurityKeyAsync();
-        return JwtTokenService.IsUsableKey(key) ? key : null;
+        return await signingKeys.GetAsync();
     }
 
     private ObjectResult DefaultPasswordMissing() =>
