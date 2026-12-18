@@ -34,6 +34,27 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - Read-only `dl` in `.card` sections; n-n as `p-chip`s; child counts with 查看… buttons once the child feature exists; 返回 / 編輯 actions.
 - 異動紀錄 badge (`core/row-audit`) after the `<h1>`, inside `@if (record(); as r)`. Page specs add `provideRowAuditStub()`.
 
+## PDF export (course flyer, `features/courses/course-pdf/`)
+- **Lazy by design:** pdfmake is `import()`ed on click (its own lazy chunk) and the CJK font is a static asset in `public/fonts/`
+  (versioned file name + OFL license beside it) fetched on click, so neither touches the `initial` budget. Never import pdfmake statically.
+- **Pure builder:** `buildCourseFlyer(course, qrDataUrl, today)` returns the pdfmake document; layout numbers live in `FLYER_LAYOUT`.
+  Regular font only (never `bold`); internal fields (pkid, courseId, prodCourseId, friendlyUrl, 備註, 其他資訊, counts, status, dates) never reach it.
+- **`loadFlyerFont()` cache-on-success:** one in-flight promise is shared; it checks `response.ok`, the TTF/OTF magic bytes and that the sfnt tables fit the download (an SPA fallback
+  returning index.html for a missing `/fonts/...` is `PDF_FONT`, not a render failure); a failure clears the cache only if it is still that
+  attempt's promise, so a late rejection never wipes a newer success and the next click retries.
+- **Errors:** `CoursePdfService.download()` throws `PdfExportError` with a stable `code`; the page toasts it and resets its busy signal.
+
+  | code | stage | meaning |
+  |------|-------|---------|
+  | `PDF_CHUNK` | chunk | the pdfmake lazy chunk failed to load (offline, stale deploy) |
+  | `PDF_FONT` | font | font request failed, non-200, or the response is not a font (missing / HTML fallback) |
+  | `PDF_QR` | qr | the QR data URL could not be generated |
+  | `PDF_RENDER` | render | pdfmake could not lay out / produce the blob, or the browser refused the download |
+
+  `console.error` logs `{code, stage, courseId, fontUrl, status, cause}` and never the course payload. Nothing downloads unless every stage passed.
+- Font is Noto Sans TC Regular (static OTF, ~5.7 MB, pdfmake subsets it when embedding); changing it means a new `-vN` file name and a smoke check that `/fonts/<file>` returns font bytes on the deployed site.
+- Design and decision log: [designs/course-pdf.md](designs/course-pdf.md). Deferred follow-ups are in `TODOS.md`.
+
 ## Specs
 - Service spec with `HttpTestingController` (URL, verb, `encodeURIComponent` on string keys).
 - Component specs with spy services plus `providePrimeNG()` and `provideNoopAnimations()`.

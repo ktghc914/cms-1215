@@ -45,6 +45,8 @@ Verify with `dotnet test` and `ng test` only; the main checkout owns ports 5000 
 - **Swashbuckle.AspNetCore 7.2.0** — required by the course spec.
 - **primeng 20.x + @primeuix/themes 1.2.x** — themes 2.x/3.x pull a different `@primeuix/styled` and break PrimeNG 20.
 - `@angular/animations` and `@angular/cdk` must stay on Angular 20 (PrimeNG peers).
+- **pdfmake 0.3.16 (exact)** — the course flyer export was built and verified on this version; it is lazy-loaded, so keep it out of static imports (see [conventions-ui.md](conventions-ui.md#pdf-export-course-flyer-featurescoursescourse-pdf)).
+- **`public/fonts/NotoSansTC-Regular-v1.otf`** — pinned by SHA-256 (in `CLAUDE.md`); a replacement gets a new `-vN` file name so browsers never serve the old font from cache.
 - Theme: PrimeNG Aura preset (emerald primary), dark mode off, zh-TW labels in `app.config.ts`.
 
 ## Adding a new feature (checklist)

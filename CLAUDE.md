@@ -20,7 +20,7 @@ Schema `database\*.sql` is the source of truth; every feature follows `spec\code
 - `gh` / `jq` go through Bash (PowerShell mangles quoting) · no `<` redirection in PowerShell · no Python · hook commands in `settings.json` use forward slashes.
 
 ## Pinned — don't upgrade
-Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/themes 1.2.x · @angular/animations + cdk v20
+Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/themes 1.2.x · @angular/animations + cdk v20 · pdfmake 0.3.16 (exact) + `public/fonts/NotoSansTC-Regular-v1.otf` (SHA-256 `5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537`; replacing it means a new `-vN` file name)
 
 ## Hard rules
 - Dapper only, parameterized SQL; `RTRIM()` nchar columns; escape LIKE input.
