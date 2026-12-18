@@ -20,7 +20,10 @@ public sealed class RequireMenuItemAttribute(string menuItemId) : Attribute, IAs
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         if (!await IsAllowedAsync(context.HttpContext, MenuItemId))
+        {
+            LogDenied(context.HttpContext, MenuItemId);
             context.Result = Forbidden();
+        }
     }
 
     /// <summary>True for Admin, or when the caller's roles see <paramref name="menuItemId"/> in the menu.</summary>
@@ -34,6 +37,11 @@ public sealed class RequireMenuItemAttribute(string menuItemId) : Attribute, IAs
         var visible = MenuVisibility.For(await repository.GetSourceAsync(), roles);
         return visible.Any(g => g.Items.Any(i => string.Equals(i.MenuItemId, menuItemId, StringComparison.Ordinal)));
     }
+
+    /// <summary>Security event log line for a refused request (audit S-08).</summary>
+    public static void LogDenied(HttpContext http, string menuItemId) =>
+        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger<RequireMenuItemAttribute>()
+            .AccessDenied(http.User.FindFirst(JwtTokenService.UserIdClaim)?.Value, menuItemId);
 
     public static ObjectResult Forbidden() =>
         new(new ProblemDetails { Title = "Forbidden.", Status = StatusCodes.Status403Forbidden })

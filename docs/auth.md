@@ -33,6 +33,11 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
   `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
 
+## Security event log (API)
+- `Security/SecurityLog` writes named events (ids 4001-4006): login failed / succeeded, password changed / rejected, password reset (actor + target), access denied (menu grant). Failures are warnings.
+- Never pass a password, hash, token or key to it. User ids come from callers, so `SecurityLog.Clean` strips control characters and caps the length (no forged log lines).
+- `SecurityEventLoggingTests` captures the log and asserts no secret appears.
+
 ## Administrator safeguards (API)
 - `DELETE /api/appUsers/{id}`: 409 when it is the caller's own account (case-insensitive), or the last active Admin.
 - `PUT /api/appUsers`: 409 when it would deactivate the last active Admin or remove their Admin role (editing other fields is fine).
