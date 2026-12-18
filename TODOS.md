@@ -27,3 +27,8 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [x] **S-14** · Medium · A07 / A01 · `security` — account-state checks during session renewal (fixed in #25)
 - [ ] **S-15** · Low · A06 · `security` — request handling order hardening
 - [ ] **S-16** · Low · A06 · `security` — administrator account safeguards
+
+## Token dashboard
+Deferred from the token dashboard plan review.
+- [ ] **Cost split by token type** (M): needs the price formula per type.
+- [ ] **Filter-carrying drill-down** (S): link from the dashboard to `/token-report` keeping the filters.
