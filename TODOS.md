@@ -22,7 +22,7 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [ ] **S-09** · Low · A03 · `security` — dependency updates
 - [ ] **S-10** · Low · A03 / A08 · `security` — repository and delivery pipeline controls
 - [ ] **S-11** · Low · A06 / A10 · `security` — hardening of the telemetry intake
-- [ ] **S-12** · Low · A02 · `security` — service exposure and response header configuration
+- [x] **S-12** · Low · A02 · `security` — service exposure and response header configuration (fixed in #38)
 - [ ] **S-13** · Low · A02 / A05 · `security` — client-side session storage and content policy
 - [x] **S-14** · Medium · A07 / A01 · `security` — account-state checks during session renewal (fixed in #25)
 - [x] **S-15** · Low · A06 · `security` — request handling order hardening (fixed in #32)
