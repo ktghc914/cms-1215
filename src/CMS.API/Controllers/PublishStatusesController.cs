@@ -1,10 +1,12 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
 
 [ApiController]
+[RequireMenuItem("PublishStatus")] // audit S-02: menu grants are enforced on the server too
 [Route("api/publishStatuses")]
 public class PublishStatusesController(IPublishStatusRepository repository) : ControllerBase
 {

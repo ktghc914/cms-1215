@@ -33,6 +33,13 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
   `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
 
+## Menu grants on business endpoints (API)
+- `[RequireMenuItem("<MenuItemId>")]` (`Security/RequireMenuItemAttribute`) on Courses, CourseGroups, FeaturedPromoItems, Partners and PublishStatuses:
+  Admin passes; anyone else needs a role granted that menu item, judged by the same `MenuVisibility` rule as the sidebar (inactive item or group = not callable).
+  No grant -> 403 (no token is still 401). A new business controller must carry the attribute.
+- `GET /api/rowaudit` applies the same check to the requested `tableName` (table name = menu item id); unknown tables are Admin-only.
+- Lookups and `/api/menu/mine` stay open to any signed-in user.
+
 ## UI (`core/auth/`)
 - `AuthService` keeps `{ userId, userName, accessToken }` in **session storage** (`cms-auth-profile`); roles from the
   token's `role` claim (string or array). Logout / 401 → `sessionStorage.clear()` + `/login`.

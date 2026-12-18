@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -18,6 +19,12 @@ public class RowAuditController(IRowAuditRepository repository) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<RowAuditEntry>>> GetByRecord(
         [FromQuery, Required, StringLength(RowAudit.TableNameMax)] string tableName,
-        [FromQuery, Required] int pkid) =>
-        Ok(await repository.GetByRecordAsync(tableName.Trim(), pkid));
+        [FromQuery, Required] int pkid)
+    {
+        // audit S-02: a record's history is as visible as the record itself (table name = its menu item id).
+        // Admin sees all; anyone else only the tables whose menu item they are granted (unknown tables: nobody).
+        if (!await RequireMenuItemAttribute.IsAllowedAsync(HttpContext, tableName.Trim()))
+            return RequireMenuItemAttribute.Forbidden();
+        return Ok(await repository.GetByRecordAsync(tableName.Trim(), pkid));
+    }
 }
