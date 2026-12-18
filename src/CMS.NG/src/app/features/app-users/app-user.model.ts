@@ -19,7 +19,17 @@ export interface AppUser {
   roles: AppRoleLookup[];
 }
 
-/** Write DTO for POST / PUT /api/appUsers (no password: the server sets the default on create). */
+/** POST /api/appUsers response: the new user plus the one-time password, shown once and never stored in clear. */
+export interface AppUserCreated extends AppUser {
+  initialPassword: string;
+}
+
+/** POST /api/Auth/reset-password response: the one-time password, shown once. */
+export interface ResetPasswordResult {
+  initialPassword: string;
+}
+
+/** Write DTO for POST / PUT /api/appUsers (no password: the server creates a one-time password on create). */
 export interface AppUserRequest {
   pkid: number;
   userId: string;

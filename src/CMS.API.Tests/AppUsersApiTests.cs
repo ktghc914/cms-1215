@@ -140,12 +140,15 @@ public class AppUsersApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_HashesTheDefaultPassword_AndLeavesPasswordUpdatedTimeNull()
+    public async Task Create_HashesTheReturnedOneTimePassword_AndLeavesPasswordUpdatedTimeNull()
     {
-        await _client.PostAsJsonAsync("/api/appUsers", NewRequest("miles@example.com"));
+        var response = await _client.PostAsJsonAsync("/api/appUsers", NewRequest("miles@example.com"));
+        var initial = (await response.Content.ReadFromJsonAsync<AppUserCreated>())!.InitialPassword;
 
         var hash = _factory.AppUsers.HashOf("miles@example.com");
-        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, hash));
+        Assert.True(PasswordPolicy.IsComplexEnough(initial));
+        Assert.NotEqual(FakeSysConfigRepository.TestDefaultPassword, initial);
+        Assert.True(PasswordHasher.Verify(initial, hash));
         Assert.StartsWith("pbkdf2-sha256$", hash);
         Assert.Null(_factory.AppUsers.PasswordUpdatedTimeOf("miles@example.com"));
     }
@@ -163,7 +166,9 @@ public class AppUsersApiTests : IDisposable
         var response = await _client.PostAsJsonAsync("/api/appUsers", body);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, _factory.AppUsers.HashOf("miles@example.com")));
+        var initial = (await response.Content.ReadFromJsonAsync<AppUserCreated>())!.InitialPassword;
+        Assert.True(PasswordHasher.Verify(initial, _factory.AppUsers.HashOf("miles@example.com")));
+        Assert.False(PasswordHasher.Verify("attacker-chosen", _factory.AppUsers.HashOf("miles@example.com")));
         Assert.Null(_factory.AppUsers.PasswordUpdatedTimeOf("miles@example.com"));
         Assert.DoesNotContain("attacker", await response.Content.ReadAsStringAsync());
     }
@@ -190,14 +195,14 @@ public class AppUsersApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_WithoutDefaultPassword_Returns500_AndCreatesNothing()
+    public async Task Create_NeedsNoConfiguredDefaultPassword()
     {
         _factory.SysConfig.DefaultPassword = null;
 
         var response = await _client.PostAsJsonAsync("/api/appUsers", NewRequest("miles@example.com"));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Null(_factory.AppUsers.HashOf("miles@example.com"));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(_factory.AppUsers.HashOf("miles@example.com"));
     }
 
     [Theory]

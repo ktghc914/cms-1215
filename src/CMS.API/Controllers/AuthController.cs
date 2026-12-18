@@ -40,8 +40,8 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         }
 
         var credential = await repository.FindCredentialAsync(request.UserId);
-        var user = await VerifiedUserAsync(credential, request.Password);
-        if (user is null)
+        var verified = await VerifiedUserAsync(credential, request.Password);
+        if (verified is null)
         {
             throttle.RecordFailure(request.UserId, address);
             logger.LoginFailed(request.UserId, address);
@@ -49,6 +49,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         }
 
         throttle.RecordSuccess(request.UserId, address);
+        var user = verified.User;
 
         var key = await UsableSigningKeyAsync();
         if (key is null) return SigningKeyMissing();
@@ -56,8 +57,8 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         var defaultPassword = await ConfiguredDefaultPasswordAsync();
         if (defaultPassword is null) return DefaultPasswordMissing();
 
-        // The password matched the stored hash, so a password equal to the default means the stored password is the default.
-        var mustChange = IsDefaultPassword(request.Password, defaultPassword);
+        // A one-time password (new account or admin reset) is flagged in the row; the shared system default also still forces a change.
+        var mustChange = verified.MustChangePassword || IsDefaultPassword(request.Password, defaultPassword);
         var now = clock.GetUtcNow().UtcDateTime;
         logger.LoginSucceeded(user.UserId, mustChange);
 
@@ -134,7 +135,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         // Verify the current password before anything that says something about the new one (default / confirm):
         // otherwise any valid token could probe candidate passwords against the default without knowing its own.
         var credential = await repository.FindCredentialAsync(userId);
-        var user = await VerifiedUserAsync(credential, request.CurrentPassword, upgrade: false);
+        var user = (await VerifiedUserAsync(credential, request.CurrentPassword, upgrade: false))?.User;
         if (user is null || credential is null)
         {
             logger.PasswordChangeRejected(userId, nameof(request.CurrentPassword));
@@ -178,29 +179,27 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     }
 
     /// <summary>
-    /// Admin only: resets another user's password to SysConfig appConfig.defaultPassword (read per request).
-    /// Sets PasswordHash = a salted hash of the default and PasswordUpdatedTime = local now. 204 on success, 404 when the
-    /// UserId doesn't exist, 403 for a non-Admin caller. Neither the password nor the hash is returned.
+    /// Admin only: resets another user's password to a new random one-time password, returned once (200) and never
+    /// stored in clear. Sets the hash, PasswordUpdatedTime = local now and MustChangePassword, so the user must choose
+    /// a new password at next sign-in. 404 when the UserId doesn't exist, 403 for a non-Admin caller. The hash is never returned.
     /// </summary>
     [HttpPost("reset-password")]
     [Authorize(Roles = AdminRole)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ResetPasswordResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
     {
-        var defaultPassword = await ConfiguredDefaultPasswordAsync();
-        if (defaultPassword is null) return DefaultPasswordMissing();
-
+        var initialPassword = PasswordGenerator.Create();
         var reset = await repository.ResetPasswordAsync(
             request.UserId,
-            PasswordHasher.Hash(defaultPassword),
+            PasswordHasher.Hash(initialPassword),
             clock.GetLocalNow().DateTime);   // local `datetime`, same as change-password
 
         logger.PasswordReset(CurrentUserId() ?? "-", request.UserId, reset);
-        return reset ? NoContent() : NotFound();
+        return reset ? Ok(new ResetPasswordResult { InitialPassword = initialPassword }) : NotFound();
     }
 
     /// <summary>The role (JWT <c>role</c> claim) allowed to reset other users' passwords.</summary>
@@ -227,7 +226,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     /// A hash in an older or weaker format is replaced by a current one; that does not end other sessions.
     /// Change-password passes <c>upgrade: false</c>: it writes a new hash itself, against the hash it just read.
     /// </summary>
-    private async Task<AuthUser?> VerifiedUserAsync(StoredCredential? credential, string password, bool upgrade = true)
+    private async Task<StoredCredential?> VerifiedUserAsync(StoredCredential? credential, string password, bool upgrade = true)
     {
         if (credential is null)
         {
@@ -240,7 +239,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (upgrade && PasswordHasher.NeedsUpgrade(credential.PasswordHash))
             await repository.UpgradePasswordHashAsync(credential.User.UserId, credential.PasswordHash, PasswordHasher.Hash(password));
 
-        return credential.User;
+        return credential;
     }
 
     /// <summary>The SysConfig default password, or null when missing (callers fail closed with a 500).</summary>

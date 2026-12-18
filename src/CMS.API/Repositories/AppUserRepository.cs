@@ -97,8 +97,8 @@ public class AppUserRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
 
         // PasswordUpdatedTime is left NULL on create.
         await conn.ExecuteAsync("""
-            INSERT INTO dbo.AppUser (UserId, UserName, IsActive, PasswordHash)
-            VALUES (@UserId, @UserName, @IsActive, @PasswordHash)
+            INSERT INTO dbo.AppUser (UserId, UserName, IsActive, PasswordHash, MustChangePassword)
+            VALUES (@UserId, @UserName, @IsActive, @PasswordHash, 1)
             """,
             new { request.UserId, request.UserName, request.IsActive, PasswordHash = passwordHash }, tx);
         await ReplaceRolesAsync(conn, tx, request.UserId, request.RoleIds);

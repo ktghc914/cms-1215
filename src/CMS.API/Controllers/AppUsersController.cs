@@ -9,7 +9,7 @@ namespace CMS.API.Controllers;
 [ApiController]
 [Authorize(Roles = AuthController.AdminRole)] // audit S-01: user management is Admin-only
 [Route("api/appUsers")]
-public class AppUsersController(IAppUserRepository repository, ISysConfigRepository sysConfig) : ControllerBase
+public class AppUsersController(IAppUserRepository repository) : ControllerBase
 {
     /// <summary>All users, newest (highest pkid) first.</summary>
     [HttpGet]
@@ -29,7 +29,8 @@ public class AppUsersController(IAppUserRepository repository, ISysConfigReposit
         return user is null ? NotFound() : Ok(user);
     }
 
-    /// <summary>Create; the password is the system default (SysConfig 'appConfig'.defaultPassword), hashed here.</summary>
+    /// <summary>Create; the account gets a random one-time password, returned once in the response and stored only as a hash.
+    /// The user must choose a new password at first sign-in.</summary>
     [HttpPost]
     public async Task<ActionResult<AppUser>> Create([FromBody] AppUserRequest request)
     {
@@ -37,12 +38,9 @@ public class AppUsersController(IAppUserRepository repository, ISysConfigReposit
         if (await repository.ExistsAsync(request.UserId))
             return Conflict(new ProblemDetails { Title = $"UserId '{request.UserId}' already exists." });
 
-        var defaultPassword = await sysConfig.GetDefaultPasswordAsync();
-        if (string.IsNullOrEmpty(defaultPassword))
-            return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
-
-        var created = await repository.CreateAsync(request, PasswordHasher.Hash(defaultPassword));
-        return CreatedAtAction(nameof(GetById), new { id = created.UserId }, created);
+        var initialPassword = PasswordGenerator.Create();
+        var created = await repository.CreateAsync(request, PasswordHasher.Hash(initialPassword));
+        return CreatedAtAction(nameof(GetById), new { id = created.UserId }, AppUserCreated.From(created, initialPassword));
     }
 
     /// <summary>Update; the key (UserId) comes from the body. The password is never changed here.</summary>

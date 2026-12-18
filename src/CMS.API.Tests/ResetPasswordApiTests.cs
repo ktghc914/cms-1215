@@ -51,53 +51,53 @@ public class ResetPasswordApiTests : IDisposable
     // ---- Admin: success ----
 
     [Fact]
-    public async Task Admin_SetsHashOfSysConfigDefaultAndUpdatedTime()
+    public async Task Admin_SetsHashOfTheReturnedPasswordAndUpdatedTime()
     {
         var before = DateTime.Now;
 
         var response = await Post(TargetId);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, _factory.Auth.PasswordHashOf(TargetId)));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var initial = (await response.Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
+        Assert.True(PasswordHasher.Verify(initial, _factory.Auth.PasswordHashOf(TargetId)));
         var updated = _factory.Auth.PasswordUpdatedTimeOf(TargetId);
         Assert.NotNull(updated);
         Assert.InRange(updated!.Value, before, DateTime.Now);   // local time, like the DB's `datetime`
     }
 
     [Fact]
-    public async Task Admin_ReadsTheDefaultPasswordAtRuntime()
+    public async Task Admin_GetsAFreshPasswordEachTime_ThatMeetsThePolicy_AndIsNotTheSystemDefault()
     {
-        _factory.SysConfig.DefaultPassword = "Changed#Default9";
+        var first = (await (await Post(TargetId)).Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
+        var second = (await (await Post(TargetId)).Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
 
-        var response = await Post(TargetId);
-
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.True(PasswordHasher.Verify("Changed#Default9", _factory.Auth.PasswordHashOf(TargetId)));
+        Assert.NotEqual(first, second);
+        Assert.True(PasswordPolicy.IsComplexEnough(first));
+        Assert.NotEqual(FakeSysConfigRepository.TestDefaultPassword, first);
     }
 
     [Fact]
-    public async Task Admin_ReturnsNoBody_NoPasswordOrHash()
+    public async Task Admin_ResponseHasThePasswordOnly_NotTheHash()
     {
-        var response = await Post(TargetId);
-        var body = await response.Content.ReadAsStringAsync();
+        var body = await (await Post(TargetId)).Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal("", body);
+        Assert.Contains("initialPassword", body);
+        Assert.DoesNotContain("pbkdf2", body);
         Assert.DoesNotContain(FakeSysConfigRepository.TestDefaultPassword, body);
-        Assert.DoesNotContain(PasswordHasher.Sha256Hex(FakeSysConfigRepository.TestDefaultPassword), body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task Admin_TargetCanLogInWithTheDefaultPassword_NotTheOldOne()
+    public async Task Admin_TargetCanLogInWithTheReturnedPassword_NotTheOldOne_AndMustChangeIt()
     {
-        await Post(TargetId);
+        var initial = (await (await Post(TargetId)).Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
         using var anonymous = _factory.CreateAnonymousClient();
 
         var oldLogin = await anonymous.PostAsJsonAsync("/api/Auth/login", new { userId = TargetId, password = FakeAuthRepository.Password });
-        var newLogin = await anonymous.PostAsJsonAsync("/api/Auth/login", new { userId = TargetId, password = FakeSysConfigRepository.TestDefaultPassword });
+        var newLogin = await anonymous.PostAsJsonAsync("/api/Auth/login", new { userId = TargetId, password = initial });
 
         Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+        Assert.True((await newLogin.Content.ReadFromJsonAsync<LoginResponse>())!.MustChangePassword);
     }
 
     [Fact]
@@ -138,17 +138,14 @@ public class ResetPasswordApiTests : IDisposable
         AssertUnchanged();
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public async Task DefaultPasswordNotConfigured_Returns500AndChangesNothing(string? defaultPassword)
+    [Fact]
+    public async Task Admin_NeedsNoConfiguredDefaultPassword()
     {
-        _factory.SysConfig.DefaultPassword = defaultPassword;
+        _factory.SysConfig.DefaultPassword = null;
 
         var response = await Post(TargetId);
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        AssertUnchanged();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // ---- access control ----

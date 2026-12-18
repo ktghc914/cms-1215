@@ -12,6 +12,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         public string UserId { get; set; } = "";
         public string UserName { get; set; } = "";
         public string PasswordHash { get; set; } = "";
+        public bool MustChangePassword { get; set; }
     }
 
     public async Task<StoredCredential?> FindCredentialAsync(string userId)
@@ -19,7 +20,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         using var conn = db.CreateConnection();
         // The first UserId test uses the PK index; the BIN2 test makes the match exact (the DB collation is case-insensitive).
         var row = await conn.QuerySingleOrDefaultAsync<CredentialRow>("""
-            SELECT UserId, UserName, PasswordHash
+            SELECT UserId, UserName, PasswordHash, MustChangePassword
             FROM dbo.AppUser
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
@@ -29,7 +30,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
 
         var user = new AuthUser { UserId = row.UserId, UserName = row.UserName };
         user.RoleIds = await GetRoleIdsAsync(conn, user.UserId);
-        return new StoredCredential(user, row.PasswordHash);
+        return new StoredCredential(user, row.PasswordHash, row.MustChangePassword);
     }
 
     public async Task<bool> UpgradePasswordHashAsync(string userId, string currentPasswordHash, string newPasswordHash)
@@ -83,7 +84,8 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         var rows = await conn.ExecuteAsync("""
             UPDATE dbo.AppUser
             SET PasswordHash = @NewPasswordHash,
-                PasswordUpdatedTime = @UpdatedTime
+                PasswordUpdatedTime = @UpdatedTime,
+                MustChangePassword = 0
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
               AND IsActive = 1
@@ -105,7 +107,8 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         var rows = await conn.ExecuteAsync("""
             UPDATE dbo.AppUser
             SET PasswordHash = @NewPasswordHash,
-                PasswordUpdatedTime = @UpdatedTime
+                PasswordUpdatedTime = @UpdatedTime,
+                MustChangePassword = 1
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
             """, new { UserId = userId, NewPasswordHash = newPasswordHash, UpdatedTime = updatedTime });

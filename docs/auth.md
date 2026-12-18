@@ -30,8 +30,8 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (ordinal) → new ≠ the system default password (hash compare; 400 on `newPassword`, bilingual; missing default → 500) → one `UPDATE … WHERE PasswordHash = @CurrentHash` setting hash + `PasswordUpdatedTime` (local now via
   `TimeProvider`). **200 `{ userId, userName, accessToken }`** (a full 24 h token with the user's current roles, so it also upgrades a restricted token); every failure is **400** (never 401 — that signs the UI out) with bilingual `title` + `errors[field]`. Not trimmed.
 - **Reset password (Admin):** `POST /api/Auth/reset-password` `{ userId }`, `[Authorize(Roles = "Admin")]` on the action
-  (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
-  `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
+  (non-Admin 403, no token 401). Generates a random one-time password (`PasswordGenerator`), stores its hash and sets
+  `PasswordUpdatedTime` + `MustChangePassword` for the exact UserId (BIN2). **200** `{ initialPassword }` (shown once, never logged or stored in clear) / 404.
 
 ## Security event log (API)
 - `Security/SecurityLog` writes named events (ids 4001-4006): login failed / succeeded, password changed / rejected, password reset (actor + target), access denied (menu grant). Failures are warnings.
@@ -72,9 +72,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - Set the key per environment (user-secrets / env var `TokenReport__ApiKey`); it is not in `appsettings.json`.
 
 ## Forced password change (API + UI; spec #13, [ADR 0002](adr/0002-restricted-token-global-authorization-policy.md))
-A user whose stored password is the system default (seeded users, new AppUsers, anyone an Admin reset) must change it before
-using anything else. No schema change and no per-user flag: "on the default" = the stored hash equals the hash of the current
-`appConfig.defaultPassword`, so changing the configured default flags every user whose hash matches the new value.
+A user must change their password before using anything else when **either** the row has `MustChangePassword = 1` (set on create and on admin reset, cleared by a successful change) **or** the stored password equals the system default (`appConfig.defaultPassword`, kept for older accounts). New and reset accounts get a **random one-time password** (16 characters, meets the password policy), returned once to the administrator; there is no shared default for them. Schema: `database/appuser-must-change.sql` (idempotent).
 
 **Login**
 - Reads the default password per request; missing -> 500 (fails closed, same posture as Reset). Response gains
