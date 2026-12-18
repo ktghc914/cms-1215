@@ -265,6 +265,12 @@ const appRoutes: Routes = [
       ),
   },
   {
+    // Token dashboard: read-only Admin summary over the same daily rollup (the API refuses non-Admin).
+    path: 'token-dashboard',
+    loadComponent: () =>
+      import('./features/token-dashboard/token-dashboard').then((m) => m.TokenDashboard),
+  },
+  {
     // The signed-in user's own profile (any role); linked from the topbar user menu.
     path: 'profile',
     loadComponent: () => import('./core/auth/profile/profile').then((m) => m.Profile),

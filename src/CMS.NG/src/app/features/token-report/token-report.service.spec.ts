@@ -44,6 +44,22 @@ describe('TokenReportService', () => {
     req.flush(TOKEN_REPORT);
   });
 
+  it('GETs /summary with only the set filters, and none on the first load', () => {
+    service.summary({ from: null, to: null, userId: null, project: null, model: null }).subscribe();
+    const first = http.expectOne((r) => r.url === `${base}/summary`);
+    expect(first.request.method).toBe('GET');
+    expect(first.request.params.keys()).toEqual([]);
+    first.flush({});
+
+    service.summary({ from: '2026-12-12', to: '2026-12-18', userId: null, project: 'o/one', model: '' }).subscribe();
+    const second = http.expectOne((r) => r.url === `${base}/summary`);
+    expect(second.request.params.get('from')).toBe('2026-12-12');
+    expect(second.request.params.get('to')).toBe('2026-12-18');
+    expect(second.request.params.get('project')).toBe('o/one');
+    expect(second.request.params.has('model')).toBeFalse();
+    second.flush({});
+  });
+
   it('GETs /filters', () => {
     let result: unknown;
     service.filters().subscribe((r) => (result = r));

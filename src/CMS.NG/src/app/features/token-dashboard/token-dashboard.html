@@ -1,0 +1,269 @@
+<div class="page-header">
+  <h1 class="title">
+    代理 Token 儀表板 Token Dashboard
+    <span class="subtitle">近 7 天 Claude Code 費用與前 7 天比較（唯讀）</span>
+  </h1>
+  <a routerLink="/token-report" data-testid="report-link">明細報表 Usage report</a>
+</div>
+
+<form class="filter-bar" (submit)="$event.preventDefault()">
+  <div class="field">
+    <label for="from">日期 Date</label>
+    <div class="range">
+      <p-datepicker
+        inputId="from"
+        name="from"
+        [(ngModel)]="filters.from"
+        (ngModelChange)="onDateChange()"
+        dateFormat="yy-mm-dd"
+        [showClear]="true"
+        placeholder="起"
+        appendTo="body"
+      />
+      <span>~</span>
+      <p-datepicker
+        inputId="to"
+        name="to"
+        [(ngModel)]="filters.to"
+        (ngModelChange)="onDateChange()"
+        dateFormat="yy-mm-dd"
+        [showClear]="true"
+        placeholder="迄"
+        appendTo="body"
+      />
+    </div>
+  </div>
+  <div class="field">
+    <label for="userId">使用者 User</label>
+    <p-select
+      inputId="userId"
+      name="userId"
+      [options]="filterOptions().userIds"
+      [(ngModel)]="filters.userId"
+      (ngModelChange)="onFilterChange()"
+      [showClear]="true"
+      [filter]="filterOptions().userIds.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+  <div class="field">
+    <label for="project">專案 Project</label>
+    <p-select
+      inputId="project"
+      name="project"
+      [options]="filterOptions().projects"
+      [(ngModel)]="filters.project"
+      (ngModelChange)="onFilterChange()"
+      [showClear]="true"
+      [filter]="filterOptions().projects.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+  <div class="field">
+    <label for="model">模型 Model</label>
+    <p-select
+      inputId="model"
+      name="model"
+      [options]="filterOptions().models"
+      [(ngModel)]="filters.model"
+      (ngModelChange)="onFilterChange()"
+      [showClear]="true"
+      [filter]="filterOptions().models.length >= 10"
+      placeholder="全部"
+      appendTo="body"
+    />
+  </div>
+</form>
+
+@if (rangeMessage(); as message) {
+  <p class="inline-error" role="alert" data-testid="range-message">{{ message }} No request was sent.</p>
+}
+
+@if (error(); as panel) {
+  <section class="panel error-panel" role="alert" data-testid="error-panel">
+    <h2>{{ panel.title }}</h2>
+    @for (line of panel.lines; track line) {
+      <p>{{ line }}</p>
+    }
+    @if (panel.traceId) {
+      <p class="muted">Trace id: <code>{{ panel.traceId }}</code></p>
+    }
+    @if (panel.canRetry) {
+      <p-button label="Retry" icon="pi pi-refresh" severity="secondary" (onClick)="retry()" data-testid="retry" />
+    }
+  </section>
+}
+
+@if (firstLoad()) {
+  <section class="panel" data-testid="skeleton" aria-busy="true">
+    <p-skeleton width="60%" height="1.6rem" />
+    <div class="tiles">
+      <p-skeleton height="4.5rem" />
+      <p-skeleton height="4.5rem" />
+      <p-skeleton height="4.5rem" />
+    </div>
+    <p-skeleton height="280px" />
+  </section>
+}
+
+@if (summary(); as s) {
+  @if (unpriced(); as banner) {
+    <section class="panel warn-panel" role="status" data-testid="unpriced-banner">
+      <h2>Some usage has no price</h2>
+      <p>
+        {{ banner.current }} rows in the current window and {{ banner.previous }} in the previous one have no price, so
+        their cost is left out of every sum below.
+      </p>
+      <ul>
+        @for (m of banner.models; track m.model) {
+          <li><code>{{ m.model }}</code>: earliest unpriced date {{ m.earliestDate }}</li>
+        }
+      </ul>
+      <p>
+        The earliest dates are under the current filters; clear them before choosing EffectiveFrom. Add a row for each
+        listed model to <code>database\modelprice.sql</code> with EffectiveFrom on or before its earliest unpriced
+        date, using published rates, run <code>{{ priceCommand }}</code>, then reload.
+      </p>
+    </section>
+  }
+
+  <section class="panel" [class.dimmed]="loading()" [attr.aria-busy]="loading()">
+    <h2 class="headline" data-testid="headline">{{ headlineText() }}</h2>
+    @if (loading()) {
+      <p class="muted" data-testid="reloading"><i class="pi pi-spin pi-spinner"></i> Reloading…</p>
+    }
+
+    @if (state() === 'none-yet' || state() === 'empty') {
+      <p data-testid="empty-note">
+        @if (state() === 'none-yet') {
+          Nothing has been reported to this API yet.
+        } @else {
+          Latest reported date: {{ s.latestReportedDate }}.
+        }
+        Reports may still be queued in <code>~/.claude/token-report-spool</code>.
+        <a routerLink="/token-report">Open the usage report</a>
+      </p>
+    } @else {
+      <p class="meta" data-testid="meta">
+        Current: {{ s.current.from }} to {{ s.current.to }}
+        @if (s.hasHistory) {
+          · Previous: {{ s.previous.from }} to {{ s.previous.to }}
+        }
+        · Latest reported date: {{ s.latestReportedDate }}
+        · Estimate at list price
+      </p>
+      <p class="muted" data-testid="caveats">
+        Usage is dated by each session's last end, so long or resumed sessions can move between periods. Cache writes
+        are priced at the 1-hour rate, so any 5-minute cache writes are overstated. Today is partial: reports arrive
+        when a session ends. The latest reported date is not a completeness signal.
+      </p>
+
+      <div class="tiles" data-testid="tiles">
+        <div class="tile">
+          <span class="tile-label">本期費用 Current cost</span>
+          <output class="tile-value" data-testid="tile-current">
+            {{ s.current.cost === null ? '—' : money(s.current.cost) }}{{ partial(s.current) ? '*' : '' }}
+          </output>
+          @if (s.current.cost === null) {
+            <span class="muted">no price</span>
+          } @else if (partial(s.current)) {
+            <span class="muted">*excludes {{ s.current.noPriceRows }} unpriced rows</span>
+          }
+        </div>
+        <div class="tile">
+          <span class="tile-label">前期費用 Previous cost</span>
+          <output class="tile-value" data-testid="tile-previous">
+            @if (!s.hasHistory) {
+              —
+            } @else {
+              {{ s.previous.cost === null ? '—' : money(s.previous.cost) }}{{ partial(s.previous) ? '*' : '' }}
+            }
+          </output>
+          @if (!s.hasHistory) {
+            <span class="muted">not enough history</span>
+          } @else if (s.previous.cost === null) {
+            <span class="muted">no price</span>
+          } @else if (partial(s.previous)) {
+            <span class="muted">*excludes {{ s.previous.noPriceRows }} unpriced rows</span>
+          }
+        </div>
+        <div class="tile">
+          <span class="tile-label">本期 Token Current tokens</span>
+          <output class="tile-value" data-testid="tile-tokens">{{ totalTokens() | number }}</output>
+        </div>
+      </div>
+
+      <div class="chart-box" data-testid="chart-box">
+        <p-chart type="line" [data]="chartData()" [options]="chartOptions()" height="280px" [ariaLabel]="chartLabel()" />
+      </div>
+      <table class="sr-only" data-testid="daily-table">
+        <caption>Daily cost</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Cost</th>
+            @if (s.hasHistory) {
+              <th scope="col">Previous date</th>
+              <th scope="col">Previous cost</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of s.current.daily; track d.date; let i = $index) {
+            <tr>
+              <td>{{ d.date }}</td>
+              <td>{{ d.cost === null ? 'no price' : money(d.cost) }}</td>
+              @if (s.hasHistory) {
+                <td>{{ s.previous.daily[i]?.date }}</td>
+                <td>{{ s.previous.daily[i]?.cost === null ? 'no price' : money(s.previous.daily[i]?.cost ?? 0) }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="breakdowns">
+        @for (table of [{ key: 'model', title: '各模型 By model', rows: s.byModel }, { key: 'project', title: '各專案 By project', rows: s.byProject }]; track table.key) {
+          <div class="breakdown" [attr.data-testid]="'by-' + table.key">
+            <h3>{{ table.title }}</h3>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ table.key === 'model' ? '模型 Model' : '專案 Project' }}</th>
+                    <th scope="col" class="num">本期 Current</th>
+                    <th scope="col" class="num">前期 Previous</th>
+                    <th scope="col" class="num">變化 Change</th>
+                    <th scope="col" class="num">%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of table.rows; track e.name) {
+                    <tr>
+                      <td class="name" [title]="e.name">{{ e.name }}</td>
+                      <td class="num">
+                        @if (e.current === null) {
+                          <span data-testid="no-price">no price</span>
+                        } @else {
+                          {{ money(e.current) }}
+                          <span class="bar" aria-hidden="true"><span [style.width.%]="barWidth(e)"></span></span>
+                        }
+                      </td>
+                      <td class="num">{{ e.previous === null ? '—' : money(e.previous) }}</td>
+                      <td class="num">{{ changeCells(e).change }}</td>
+                      <td class="num">{{ changeCells(e).percent }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="muted">No rows.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}
