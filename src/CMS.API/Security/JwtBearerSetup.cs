@@ -26,10 +26,13 @@ public static class JwtBearerSetup
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidateIssuer = false,      // the token carries no iss / aud
-                    ValidateAudience = false,
+                    ValidateIssuer = true,
+                    ValidIssuer = JwtTokenService.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = JwtTokenService.Audience,
                     ValidateLifetime = true,
                     RequireExpirationTime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1),   // the default 5 minutes would extend every token that long
                     RequireSignedTokens = true,
                     ValidateIssuerSigningKey = true,
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
