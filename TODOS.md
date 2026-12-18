@@ -16,7 +16,7 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [x] **S-03** · Medium · A07 · `security` — initial credential handling for new accounts (fixed in #54)
 - [x] **S-04** · Medium · A07 / A04 · `security` — sign-in protection and credential storage hardening (fixed in #42 and #52)
 - [x] **S-05** · Medium · A07 / A01 · `security` — session lifetime and revocation (fixed in #50)
-- [ ] **S-06** · Medium · A04 / A02 · `security` — secret management and token validation settings (token validation done in #46; secret storage remains)
+- [ ] **S-06** · Medium · A04 / A02 · `security` — secret management and token validation settings (token validation done in #46; signing key can now come from configuration in #56; removing the key from the database remains, a deployment step)
 - [x] **S-07** · Medium · A02 / A04 · `security` — transport security configuration (fixed in #40)
 - [x] **S-08** · Low · A09 · `security` — security event logging (fixed in #36)
 - [ ] **S-09** · Low · A03 · `security` — dependency updates
