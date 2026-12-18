@@ -195,8 +195,8 @@ export class TokenDashboard implements OnInit {
   readonly chartLabel = computed(() => {
     const s = this.summary();
     return s
-      ? `Daily cost, ${s.current.from} to ${s.current.to}${s.hasHistory ? `, against ${s.previous.from} to ${s.previous.to}` : ''}`
-      : 'Daily cost';
+      ? `每日費用，${s.current.from} 至 ${s.current.to}${s.hasHistory ? `，對照 ${s.previous.from} 至 ${s.previous.to}` : ''}`
+      : '每日費用';
   });
 
   ngOnInit(): void {

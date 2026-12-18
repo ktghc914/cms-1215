@@ -31,10 +31,10 @@ export function dayCount(from: string, to: string): number {
 /** Inline message for an unusable range, or null. Only checked once both dates are set. */
 export function rangeProblem(from: Date | null, to: Date | null): string | null {
   if (!from || !to) return null;
-  if (from.getTime() > to.getTime()) return 'The start date is after the end date.';
+  if (from.getTime() > to.getTime()) return '起日晚於迄日。';
   const days = Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate())
     - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / 86_400_000) + 1;
-  return days > MAX_RANGE_DAYS ? `The range is ${days} days; the maximum is ${MAX_RANGE_DAYS}.` : null;
+  return days > MAX_RANGE_DAYS ? `區間為 ${days} 天，上限為 ${MAX_RANGE_DAYS} 天。` : null;
 }
 
 /** Whether a window has any usage at all (priced or not). */
@@ -61,8 +61,8 @@ export function windowLabels(s: TokenSummary): { current: string; previous: stri
   const isDefault = days === DEFAULT_DAYS && s.current.to === s.today;
   return {
     days,
-    current: isDefault ? `Last ${DEFAULT_DAYS} days` : `${s.current.from} to ${s.current.to}`,
-    previous: isDefault ? `the ${DEFAULT_DAYS} days before` : `the ${days} days before`,
+    current: isDefault ? `近 ${DEFAULT_DAYS} 天` : `${s.current.from} 至 ${s.current.to}`,
+    previous: isDefault ? `前 ${DEFAULT_DAYS} 天` : `前 ${days} 天`,
   };
 }
 
@@ -71,37 +71,37 @@ export function headline(s: TokenSummary, filters: { project: string | null; mod
   const labels = windowLabels(s);
   switch (stateOf(s)) {
     case 'none-yet':
-      return 'No usage reported yet.';
+      return '尚無用量回報。';
     case 'empty':
-      return `No usage from ${s.current.from} to ${s.current.to}.`;
+      return `${s.current.from} 至 ${s.current.to} 沒有用量。`;
     case 'empty-current':
       return s.previous.cost && s.previous.cost > 0
-        ? `No usage in these ${labels.days} days; ${money(s.previous.cost)} in ${labels.previous}`
-        : `No usage in these ${labels.days} days`;
+        ? `這 ${labels.days} 天沒有用量；${labels.previous}為 ${money(s.previous.cost)}`
+        : `這 ${labels.days} 天沒有用量`;
     case 'unknown':
-      return 'Cost unknown: none of this usage has a price.';
+      return '費用未知：這些用量都沒有單價。';
     case 'ok':
       break;
   }
 
-  let text = `${labels.current}: ${money(s.current.cost ?? 0)}`;
+  let text = `${labels.current}：${money(s.current.cost ?? 0)}`;
   const percent = s.comparison.percent;
   switch (s.comparison.reason) {
     case 'ok':
-      if (percent === null || Math.abs(percent) < 1) text += `, about the same as ${labels.previous}`;
-      else text += `, ${percent > 0 ? 'up' : 'down'} ${Math.round(Math.abs(percent))}% vs ${labels.previous}`;
+      if (percent === null || Math.abs(percent) < 1) text += `，與${labels.previous}相近`;
+      else text += `，較${labels.previous}${percent > 0 ? '上升' : '下降'} ${Math.round(Math.abs(percent))}%`;
       break;
     case 'no-history':
-      text += ', not enough history to compare';
+      text += '，歷史資料不足，無法比較';
       break;
     case 'previous-zero':
-      text += `, nothing priced to compare with in ${labels.previous}`;
+      text += `，${labels.previous}沒有可比較的計價用量`;
       break;
     case 'partial-pricing':
-      text += ', comparison unavailable: some usage has no price';
+      text += '，無法比較：部分用量沒有單價';
       break;
     case 'previous-unknown':
-      text += ', previous cost unknown';
+      text += '，前期費用未知';
       break;
     case 'current-empty':
       break;
@@ -109,9 +109,9 @@ export function headline(s: TokenSummary, filters: { project: string | null; mod
 
   const driver = s.topDriver;
   if (driver && driver.share !== null && !(filters.project && filters.model)) {
-    text += `; ${Math.round(driver.share * 100)}% is ${driver.model} on ${driver.project}`;
+    text += `；其中 ${Math.round(driver.share * 100)}% 為 ${driver.project} 的 ${driver.model}`;
   }
-  if (s.current.to === s.today) text += ' (includes today so far)';
+  if (s.current.to === s.today) text += '（含今日至目前）';
   return text;
 }
 
@@ -123,8 +123,8 @@ export function sharePercent(entry: TokenSummaryEntry, currentCost: number | nul
 
 /** The "Change" and "%" cells of a breakdown row. Signs are printed, so colour is never the only cue. */
 export function changeCells(entry: TokenSummaryEntry): { change: string; percent: string } {
-  if (entry.current === null) return { change: 'no price', percent: '—' };
-  if (entry.isNew) return { change: money(entry.delta ?? entry.current), percent: 'new' };
+  if (entry.current === null) return { change: '無單價', percent: '—' };
+  if (entry.isNew) return { change: money(entry.delta ?? entry.current), percent: '新增' };
   if (entry.delta === null) return { change: '—', percent: '—' };
 
   const sign = entry.delta > 0 ? '+' : entry.delta < 0 ? '-' : '';
@@ -147,7 +147,7 @@ export interface ErrorPanel {
 /** What the inline error panel says for each kind of failure. */
 export function errorPanel(error: unknown): ErrorPanel {
   if (!(error instanceof HttpErrorResponse)) {
-    return { title: 'Something went wrong', lines: ['An unexpected error occurred.'], traceId: null, canRetry: true };
+    return { title: '發生錯誤', lines: ['發生非預期的錯誤。'], traceId: null, canRetry: true };
   }
   const body = (error.error ?? {}) as {
     title?: string;
@@ -157,8 +157,8 @@ export function errorPanel(error: unknown): ErrorPanel {
 
   if (error.status === 0) {
     return {
-      title: 'Cannot reach the API',
-      lines: ['Start the API: dotnet run --project CMS.API (from src\\), then Retry.'],
+      title: '無法連線到 API',
+      lines: ['請先啟動 API：在 src\\ 執行 dotnet run --project CMS.API，再按重試。'],
       traceId: null,
       canRetry: true,
     };
@@ -166,22 +166,22 @@ export function errorPanel(error: unknown): ErrorPanel {
   if (error.status === 400) {
     const messages = Object.values(body.errors ?? {}).flat();
     return {
-      title: 'The range was refused',
-      lines: messages.length > 0 ? messages : [body.title ?? 'The request was not valid.'],
+      title: '日期區間被拒絕',
+      lines: messages.length > 0 ? messages : [body.title ?? '請求內容不正確。'],
       traceId: null,
       canRetry: false,
     };
   }
   if (error.status === 403) {
     return {
-      title: 'Not allowed',
-      lines: ['The Admin role is required to view this dashboard.'],
+      title: '沒有權限',
+      lines: ['需要 Admin 角色才能檢視此儀表板。'],
       traceId: null,
       canRetry: false,
     };
   }
   return {
-    title: error.status >= 500 ? 'The server hit an error' : 'The request failed',
+    title: error.status >= 500 ? '伺服器發生錯誤' : '請求失敗',
     lines: [body.title ?? `${error.status} ${error.statusText}`],
     traceId: error.status >= 500 ? (body.traceId ?? null) : null,
     canRetry: true,
