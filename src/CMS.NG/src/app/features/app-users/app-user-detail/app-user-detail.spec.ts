@@ -47,7 +47,7 @@ describe('AppUserDetail', () => {
     expect(el.querySelector('[data-testid=userId]')?.textContent).toContain('helen@example.com');
     expect(el.querySelector('[data-testid=userName]')?.textContent).toContain('Helen');
     expect(el.querySelector('[data-testid=isActive]')?.textContent).toContain('啟用');
-    expect(el.querySelector('[data-testid=passwordUpdatedTime]')?.textContent).toMatch(/2026-03-10 \d\d:30/);
+    expect(el.querySelector('[data-testid=passwordUpdatedTime]')?.textContent).toContain('2026-03-10 07:30');   // stored local time shown as is, not shifted by a UTC assumption
     expect(el.textContent).toContain('角色（2）');
     expect(el.textContent).toContain('Administrator (Admin)');
     expect(el.textContent).toContain('User (User)');

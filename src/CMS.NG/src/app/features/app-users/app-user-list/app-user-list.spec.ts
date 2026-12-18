@@ -66,6 +66,12 @@ describe('AppUserList', () => {
     expect(rows()[1].querySelector('[data-testid=isActive]')?.textContent).toContain('停用');
   });
 
+  it('shows the stored password-updated time as is, without a UTC shift', () => {
+    create();
+
+    expect(rows()[0].textContent).toContain('2026-03-10 07:30');
+  });
+
   it('renders the page report and default 20 rows per page', () => {
     create();
 

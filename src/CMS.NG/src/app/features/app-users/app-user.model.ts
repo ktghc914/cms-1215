@@ -13,7 +13,7 @@ export interface AppUser {
   userId: string;
   userName: string;
   isActive: boolean;
-  /** SQL datetime without zone (UTC); append 'Z' before parsing. Read-only. */
+  /** SQL datetime without zone, already local time (the API writes local now); show as is, no 'Z'. Read-only. */
   passwordUpdatedTime: string | null;
   roleCount: number;
   roles: AppRoleLookup[];
