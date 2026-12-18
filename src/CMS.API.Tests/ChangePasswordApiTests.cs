@@ -62,7 +62,7 @@ public class ChangePasswordApiTests : IDisposable
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(AdminId));
+        Assert.True(PasswordHasher.Verify(NewPassword, _factory.Auth.PasswordHashOf(AdminId)));
         var updated = _factory.Auth.PasswordUpdatedTimeOf(AdminId);
         Assert.NotNull(updated);
         Assert.InRange(updated!.Value, before, DateTime.Now);   // local time, like the DB's `datetime`
@@ -145,7 +145,7 @@ public class ChangePasswordApiTests : IDisposable
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword, client);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(OtherId));
+        Assert.True(PasswordHasher.Verify(NewPassword, _factory.Auth.PasswordHashOf(OtherId)));
         AssertUnchanged(AdminId);
     }
 
@@ -161,7 +161,7 @@ public class ChangePasswordApiTests : IDisposable
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(NewPassword), _factory.Auth.PasswordHashOf(AdminId));
+        Assert.True(PasswordHasher.Verify(NewPassword, _factory.Auth.PasswordHashOf(AdminId)));
         AssertUnchanged(OtherId);
     }
 
@@ -241,7 +241,7 @@ public class ChangePasswordApiTests : IDisposable
         var response = await Post(FakeAuthRepository.Password, strong, strong);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(strong), _factory.Auth.PasswordHashOf(AdminId));
+        Assert.True(PasswordHasher.Verify(strong, _factory.Auth.PasswordHashOf(AdminId)));
     }
 
     [Fact]

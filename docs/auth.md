@@ -7,7 +7,7 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
 - `PasswordHash` is never in a request or response model, nor in any Angular file. No password field in CRUD forms.
 - Default password = `JSON_VALUE(configValue, '$.defaultPassword')` from `SysConfig` `appConfig`
   (`SysConfigRepository`; never read, return or log the rest of `configValue` — it holds `symmetricSecurityKey`).
-- Hash = **SHA-256 over UTF-8, lowercase hex** (`Security/PasswordHasher.Sha256Hex`); must match the existing admin row.
+- Hash = **salted PBKDF2-SHA256** (`pbkdf2-sha256$iterations$salt$hash`, `Security/PasswordHasher.Hash`). Older rows are unsalted **SHA-256 hex** (64 chars): they still verify, and a successful sign-in replaces them with a current hash (see "Password hash upgrade"). The hash is verified in the API, not in SQL.
 - AppUser create sets the default hash; `PasswordUpdatedTime` stays NULL; AppUser updates never touch the hash.
 
 ## Login / JWT (API)
@@ -136,3 +136,9 @@ After a token's signature and lifetime check out, `SessionStateCheck` compares i
 - the user's roles no longer match the token's roles (a restricted token, issued while the default password is still in use, has no roles and skips this check).
 
 The caller gets 401 and the sign-in page asks for a fresh login. Each rejection is logged as a warning (event 4008, user id and reason only). The check costs one small read per request. The token lifetime itself is unchanged (24 hours; 15 minutes for a restricted token). Changing your own password returns a new token, so that session carries on; your other sessions are signed out.
+
+## Password hash upgrade
+- Sign-in reads the user's stored hash and verifies the password in the API (`PasswordHasher.Verify`, constant-time). An unknown account still spends the same hashing time, so the response time does not show whether an account exists.
+- A hash in the old SHA-256 format, or with fewer iterations than `PasswordHasher.DefaultIterations`, is replaced after a successful sign-in (`UpgradePasswordHashAsync`). The update only applies if the stored value is unchanged, and it does **not** touch `PasswordUpdatedTime`, so other sessions stay valid.
+- Change password, admin reset and new accounts write the new format directly. No data migration is needed; accounts that never sign in keep the old hash until they do.
+- To raise the work factor later, change `DefaultIterations`; existing hashes are upgraded on their next sign-in.

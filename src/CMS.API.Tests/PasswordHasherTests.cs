@@ -23,4 +23,44 @@ public class PasswordHasherTests
             System.Security.Cryptography.SHA256.HashData(new byte[] { 0xE5, 0xAF, 0x86 }));
         Assert.Equal(utf8, PasswordHasher.Sha256Hex("密"));
     }
+
+    [Fact]
+    public void Hash_IsSalted_AndVerifies()
+    {
+        var a = PasswordHasher.Hash("P@ssw0rd!", 1000);
+        var b = PasswordHasher.Hash("P@ssw0rd!", 1000);
+
+        Assert.NotEqual(a, b);
+        Assert.StartsWith("pbkdf2-sha256$1000$", a);
+        Assert.True(PasswordHasher.Verify("P@ssw0rd!", a));
+        Assert.False(PasswordHasher.Verify("p@ssw0rd!", a));
+    }
+
+    [Fact]
+    public void Verify_StillAcceptsTheLegacySha256Format()
+    {
+        var legacy = PasswordHasher.Sha256Hex("P@ssw0rd!");
+
+        Assert.True(PasswordHasher.Verify("P@ssw0rd!", legacy));
+        Assert.True(PasswordHasher.Verify("P@ssw0rd!", legacy.ToUpperInvariant()));
+        Assert.False(PasswordHasher.Verify("other", legacy));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("pbkdf2-sha256$")]
+    [InlineData("pbkdf2-sha256$abc$AAAA$AAAA")]
+    [InlineData("pbkdf2-sha256$1000$not-base64$AAAA")]
+    [InlineData("pbkdf2-sha256$1000$AAAA$AAAA")]
+    public void Verify_RejectsMissingOrMalformedHashes(string? stored) =>
+        Assert.False(PasswordHasher.Verify("P@ssw0rd!", stored));
+
+    [Fact]
+    public void NeedsUpgrade_IsTrueForLegacyAndWeakHashes_FalseForCurrent()
+    {
+        Assert.True(PasswordHasher.NeedsUpgrade(PasswordHasher.Sha256Hex("x")));
+        Assert.True(PasswordHasher.NeedsUpgrade(PasswordHasher.Hash("x", 1000)));
+        Assert.False(PasswordHasher.NeedsUpgrade(PasswordHasher.Hash("x")));
+    }
 }

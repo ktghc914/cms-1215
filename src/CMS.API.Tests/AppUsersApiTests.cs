@@ -145,8 +145,8 @@ public class AppUsersApiTests : IDisposable
         await _client.PostAsJsonAsync("/api/appUsers", NewRequest("miles@example.com"));
 
         var hash = _factory.AppUsers.HashOf("miles@example.com");
-        Assert.Equal(PasswordHasher.Sha256Hex(FakeSysConfigRepository.TestDefaultPassword), hash);
-        Assert.Matches("^[0-9a-f]{64}$", hash);
+        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, hash));
+        Assert.StartsWith("pbkdf2-sha256$", hash);
         Assert.Null(_factory.AppUsers.PasswordUpdatedTimeOf("miles@example.com"));
     }
 
@@ -163,8 +163,7 @@ public class AppUsersApiTests : IDisposable
         var response = await _client.PostAsJsonAsync("/api/appUsers", body);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(FakeSysConfigRepository.TestDefaultPassword),
-            _factory.AppUsers.HashOf("miles@example.com"));
+        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, _factory.AppUsers.HashOf("miles@example.com")));
         Assert.Null(_factory.AppUsers.PasswordUpdatedTimeOf("miles@example.com"));
         Assert.DoesNotContain("attacker", await response.Content.ReadAsStringAsync());
     }

@@ -41,7 +41,7 @@ public class AppUsersController(IAppUserRepository repository, ISysConfigReposit
         if (string.IsNullOrEmpty(defaultPassword))
             return Problem(title: "Default password is not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
-        var created = await repository.CreateAsync(request, PasswordHasher.Sha256Hex(defaultPassword));
+        var created = await repository.CreateAsync(request, PasswordHasher.Hash(defaultPassword));
         return CreatedAtAction(nameof(GetById), new { id = created.UserId }, created);
     }
 

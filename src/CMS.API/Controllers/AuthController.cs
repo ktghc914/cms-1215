@@ -20,7 +20,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         "Too many failed sign-in attempts. Try again later. 登入失敗次數過多，請稍後再試。";
 
     /// <summary>
-    /// Checks UserId (exact), IsActive = 1 and SHA-256(password); returns the profile with a 24 h JWT.
+    /// Checks UserId (exact), IsActive = 1 and the password hash; returns the profile with a 24 h JWT.
     /// Any failed check gives the same 401 so the caller can't tell which one failed.
     /// </summary>
     [HttpPost("login")]
@@ -39,7 +39,8 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
                 new ProblemDetails { Title = TooManyAttemptsMessage, Status = StatusCodes.Status429TooManyRequests });
         }
 
-        var user = await repository.FindByCredentialsAsync(request.UserId, PasswordHasher.Sha256Hex(request.Password));
+        var credential = await repository.FindCredentialAsync(request.UserId);
+        var user = await VerifiedUserAsync(credential, request.Password);
         if (user is null)
         {
             throttle.RecordFailure(request.UserId, address);
@@ -55,7 +56,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         var defaultPassword = await ConfiguredDefaultPasswordAsync();
         if (defaultPassword is null) return DefaultPasswordMissing();
 
-        // The credentials matched the stored hash, so an equal hash here means the stored password is the default.
+        // The password matched the stored hash, so a password equal to the default means the stored password is the default.
         var mustChange = IsDefaultPassword(request.Password, defaultPassword);
         var now = clock.GetUtcNow().UtcDateTime;
         logger.LoginSucceeded(user.UserId, mustChange);
@@ -132,8 +133,9 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
 
         // Verify the current password before anything that says something about the new one (default / confirm):
         // otherwise any valid token could probe candidate passwords against the default without knowing its own.
-        var user = await repository.FindByCredentialsAsync(userId, PasswordHasher.Sha256Hex(request.CurrentPassword));
-        if (user is null)
+        var credential = await repository.FindCredentialAsync(userId);
+        var user = await VerifiedUserAsync(credential, request.CurrentPassword, upgrade: false);
+        if (user is null || credential is null)
         {
             logger.PasswordChangeRejected(userId, nameof(request.CurrentPassword));
             return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
@@ -154,8 +156,8 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (key is null) return SigningKeyMissing();
         var changed = await repository.ChangePasswordAsync(
             userId,
-            PasswordHasher.Sha256Hex(request.CurrentPassword),
-            PasswordHasher.Sha256Hex(request.NewPassword),
+            credential.PasswordHash,
+            PasswordHasher.Hash(request.NewPassword),
             clock.GetLocalNow().DateTime);   // PasswordUpdatedTime is a local `datetime`, like the rest of the DB
 
         if (!changed)
@@ -177,7 +179,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
 
     /// <summary>
     /// Admin only: resets another user's password to SysConfig appConfig.defaultPassword (read per request).
-    /// Sets PasswordHash = SHA-256(default) and PasswordUpdatedTime = local now. 204 on success, 404 when the
+    /// Sets PasswordHash = a salted hash of the default and PasswordUpdatedTime = local now. 204 on success, 404 when the
     /// UserId doesn't exist, 403 for a non-Admin caller. Neither the password nor the hash is returned.
     /// </summary>
     [HttpPost("reset-password")]
@@ -194,7 +196,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
 
         var reset = await repository.ResetPasswordAsync(
             request.UserId,
-            PasswordHasher.Sha256Hex(defaultPassword),
+            PasswordHasher.Hash(defaultPassword),
             clock.GetLocalNow().DateTime);   // local `datetime`, same as change-password
 
         logger.PasswordReset(CurrentUserId() ?? "-", request.UserId, reset);
@@ -220,6 +222,27 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         return BadRequest(problem);
     }
 
+    /// <summary>
+    /// The user when the password matches the stored hash, otherwise null (an unknown account still spends the same hashing time).
+    /// A hash in an older or weaker format is replaced by a current one; that does not end other sessions.
+    /// Change-password passes <c>upgrade: false</c>: it writes a new hash itself, against the hash it just read.
+    /// </summary>
+    private async Task<AuthUser?> VerifiedUserAsync(StoredCredential? credential, string password, bool upgrade = true)
+    {
+        if (credential is null)
+        {
+            PasswordHasher.SpendVerifyTime(password);
+            return null;
+        }
+
+        if (!PasswordHasher.Verify(password, credential.PasswordHash)) return null;
+
+        if (upgrade && PasswordHasher.NeedsUpgrade(credential.PasswordHash))
+            await repository.UpgradePasswordHashAsync(credential.User.UserId, credential.PasswordHash, PasswordHasher.Hash(password));
+
+        return credential.User;
+    }
+
     /// <summary>The SysConfig default password, or null when missing (callers fail closed with a 500).</summary>
     private async Task<string?> ConfiguredDefaultPasswordAsync()
     {
@@ -228,7 +251,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     }
 
     private static bool IsDefaultPassword(string password, string defaultPassword) =>
-        string.Equals(PasswordHasher.Sha256Hex(password), PasswordHasher.Sha256Hex(defaultPassword), StringComparison.OrdinalIgnoreCase);
+        string.Equals(password, defaultPassword, StringComparison.Ordinal);
 
     /// <summary>The SysConfig signing key, or null when missing / too short for HS256.</summary>
     private async Task<string?> UsableSigningKeyAsync()

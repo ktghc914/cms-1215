@@ -28,13 +28,19 @@ public class FakeAuthRepository : IAuthRepository
         new("inactive@example.com", "Inactive User", false, PasswordHasher.Sha256Hex(Password), ["User"]),
     ];
 
-    public Task<AuthUser?> FindByCredentialsAsync(string userId, string passwordHash)
+    public Task<StoredCredential?> FindCredentialAsync(string userId)
     {
-        var row = _users.FirstOrDefault(u =>
-            string.Equals(u.UserId, userId, StringComparison.Ordinal) &&
-            u.IsActive &&
-            string.Equals(u.PasswordHash, passwordHash, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(ToAuthUser(row));
+        var row = FindActive(userId);
+        return Task.FromResult<StoredCredential?>(row is null ? null : new StoredCredential(ToAuthUser(row)!, row.PasswordHash));
+    }
+
+    public Task<bool> UpgradePasswordHashAsync(string userId, string currentPasswordHash, string newPasswordHash)
+    {
+        var row = FindActive(userId);
+        if (row is null || !string.Equals(row.PasswordHash, currentPasswordHash, StringComparison.Ordinal)) return Task.FromResult(false);
+
+        row.PasswordHash = newPasswordHash;   // PasswordUpdatedTime stays: an upgrade is not a password change
+        return Task.FromResult(true);
     }
 
     /// <summary>Makes the user exist with exactly these roles (added active if new; an existing user keeps its other fields).</summary>
