@@ -78,7 +78,7 @@
 </form>
 
 @if (rangeMessage(); as message) {
-  <p class="inline-error" role="alert" data-testid="range-message">{{ message }} No request was sent.</p>
+  <p class="inline-error" role="alert" data-testid="range-message">{{ message }} 未送出請求。</p>
 }
 
 @if (error(); as panel) {
@@ -88,10 +88,10 @@
       <p>{{ line }}</p>
     }
     @if (panel.traceId) {
-      <p class="muted">Trace id: <code>{{ panel.traceId }}</code></p>
+      <p class="muted">追蹤編號： <code>{{ panel.traceId }}</code></p>
     }
     @if (panel.canRetry) {
-      <p-button label="Retry" icon="pi pi-refresh" severity="secondary" (onClick)="retry()" data-testid="retry" />
+      <p-button label="重試 Retry" icon="pi pi-refresh" severity="secondary" (onClick)="retry()" data-testid="retry" />
     }
   </section>
 }
@@ -111,20 +111,17 @@
 @if (summary(); as s) {
   @if (unpriced(); as banner) {
     <section class="panel warn-panel" role="status" data-testid="unpriced-banner">
-      <h2>Some usage has no price</h2>
+      <h2>部分用量沒有單價</h2>
       <p>
-        {{ banner.current }} rows in the current window and {{ banner.previous }} in the previous one have no price, so
-        their cost is left out of every sum below.
+        {{ banner.current }} 筆資料（本期），以及 {{ banner.previous }} 筆資料（前期）沒有單價，所以它們的費用不計入下方任何加總。
       </p>
       <ul>
         @for (m of banner.models; track m.model) {
-          <li><code>{{ m.model }}</code>: earliest unpriced date {{ m.earliestDate }}</li>
+          <li><code>{{ m.model }}</code>: 最早無單價日期 {{ m.earliestDate }}</li>
         }
       </ul>
       <p>
-        The earliest dates are under the current filters; clear them before choosing EffectiveFrom. Add a row for each
-        listed model to <code>database\modelprice.sql</code> with EffectiveFrom on or before its earliest unpriced
-        date, using published rates, run <code>{{ priceCommand }}</code>, then reload.
+        上述最早日期是依目前的篩選條件計算；選擇 EffectiveFrom 前請先清除篩選。請為每個列出的模型，在 <code>database\modelprice.sql</code> 新增一列，EffectiveFrom 設為不晚於其最早無單價日期，單價採用公開費率；然後執行 <code>{{ priceCommand }}</code>, 再重新載入。
       </p>
     </section>
   }
@@ -132,32 +129,30 @@
   <section class="panel" [class.dimmed]="loading()" [attr.aria-busy]="loading()">
     <h2 class="headline" data-testid="headline">{{ headlineText() }}</h2>
     @if (loading()) {
-      <p class="muted" data-testid="reloading"><i class="pi pi-spin pi-spinner"></i> Reloading…</p>
+      <p class="muted" data-testid="reloading"><i class="pi pi-spin pi-spinner"></i> 重新載入中…</p>
     }
 
     @if (state() === 'none-yet' || state() === 'empty') {
       <p data-testid="empty-note">
         @if (state() === 'none-yet') {
-          Nothing has been reported to this API yet.
+          此 API 尚未收到任何回報。
         } @else {
-          Latest reported date: {{ s.latestReportedDate }}.
+          最近回報日期： {{ s.latestReportedDate }}.
         }
-        Reports may still be queued in <code>~/.claude/token-report-spool</code>.
-        <a routerLink="/token-report">Open the usage report</a>
+        回報可能還在等待佇列： <code>~/.claude/token-report-spool</code>.
+        <a routerLink="/token-report">開啟明細報表</a>
       </p>
     } @else {
       <p class="meta" data-testid="meta">
-        Current: {{ s.current.from }} to {{ s.current.to }}
+        本期：{{ s.current.from }} 至 {{ s.current.to }}
         @if (s.hasHistory) {
-          · Previous: {{ s.previous.from }} to {{ s.previous.to }}
+          · 前期：{{ s.previous.from }} 至 {{ s.previous.to }}
         }
-        · Latest reported date: {{ s.latestReportedDate }}
-        · Estimate at list price
+        · 最近回報日期： {{ s.latestReportedDate }}
+        · 以牌價估算
       </p>
       <p class="muted" data-testid="caveats">
-        Usage is dated by each session's last end, so long or resumed sessions can move between periods. Cache writes
-        are priced at the 1-hour rate, so any 5-minute cache writes are overstated. Today is partial: reports arrive
-        when a session ends. The latest reported date is not a completeness signal.
+        用量以每個工作階段的最後結束時間為準，所以很長或被續用的工作階段可能落在不同期間。快取寫入一律以 1 小時費率計價，因此 5 分鐘快取寫入的費用會被高估。今天的資料不完整：回報要等工作階段結束才會送達。最近回報日期不代表資料已完整。
       </p>
 
       <div class="tiles" data-testid="tiles">
@@ -167,9 +162,9 @@
             {{ s.current.cost === null ? '—' : money(s.current.cost) }}{{ partial(s.current) ? '*' : '' }}
           </output>
           @if (s.current.cost === null) {
-            <span class="muted">no price</span>
+            <span class="muted">無單價</span>
           } @else if (partial(s.current)) {
-            <span class="muted">*excludes {{ s.current.noPriceRows }} unpriced rows</span>
+            <span class="muted">*不含 {{ s.current.noPriceRows }} 筆無單價資料</span>
           }
         </div>
         <div class="tile">
@@ -182,11 +177,11 @@
             }
           </output>
           @if (!s.hasHistory) {
-            <span class="muted">not enough history</span>
+            <span class="muted">歷史資料不足</span>
           } @else if (s.previous.cost === null) {
-            <span class="muted">no price</span>
+            <span class="muted">無單價</span>
           } @else if (partial(s.previous)) {
-            <span class="muted">*excludes {{ s.previous.noPriceRows }} unpriced rows</span>
+            <span class="muted">*不含 {{ s.previous.noPriceRows }} 筆無單價資料</span>
           }
         </div>
         <div class="tile">
@@ -199,14 +194,14 @@
         <p-chart type="line" [data]="chartData()" [options]="chartOptions()" height="280px" [ariaLabel]="chartLabel()" />
       </div>
       <table class="sr-only" data-testid="daily-table">
-        <caption>Daily cost</caption>
+        <caption>每日費用</caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Cost</th>
+            <th scope="col">日期</th>
+            <th scope="col">費用</th>
             @if (s.hasHistory) {
-              <th scope="col">Previous date</th>
-              <th scope="col">Previous cost</th>
+              <th scope="col">前期日期</th>
+              <th scope="col">前期費用</th>
             }
           </tr>
         </thead>
@@ -214,10 +209,10 @@
           @for (d of s.current.daily; track d.date; let i = $index) {
             <tr>
               <td>{{ d.date }}</td>
-              <td>{{ d.cost === null ? 'no price' : money(d.cost) }}</td>
+              <td>{{ d.cost === null ? '無單價' : money(d.cost) }}</td>
               @if (s.hasHistory) {
                 <td>{{ s.previous.daily[i]?.date }}</td>
-                <td>{{ s.previous.daily[i]?.cost === null ? 'no price' : money(s.previous.daily[i]?.cost ?? 0) }}</td>
+                <td>{{ s.previous.daily[i]?.cost === null ? '無單價' : money(s.previous.daily[i]?.cost ?? 0) }}</td>
               }
             </tr>
           }
@@ -245,7 +240,7 @@
                       <td class="name" [title]="e.name">{{ e.name }}</td>
                       <td class="num">
                         @if (e.current === null) {
-                          <span data-testid="no-price">no price</span>
+                          <span data-testid="no-price">無單價</span>
                         } @else {
                           {{ money(e.current) }}
                           <span class="bar" aria-hidden="true"><span [style.width.%]="barWidth(e)"></span></span>
@@ -256,7 +251,7 @@
                       <td class="num">{{ changeCells(e).percent }}</td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="5" class="muted">No rows.</td></tr>
+                    <tr><td colspan="5" class="muted">沒有資料。</td></tr>
                   }
                 </tbody>
               </table>

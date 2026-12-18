@@ -87,15 +87,15 @@ describe('TokenDashboard', () => {
       create();
 
       expect(text('headline')).toBe(
-        'Last 7 days: $20.00, up 100% vs the 7 days before; 75% is opus on o/one (includes today so far)',
+        '近 7 天：$20.00，較前 7 天上升 100%；其中 75% 為 o/one 的 opus（含今日至目前）',
       );
       expect(text('tile-current')).toBe('$20.00');
       expect(text('tile-previous')).toBe('$10.00');
       expect(text('tile-tokens')).toBe('31,600');
-      expect(text('meta')).toContain('Latest reported date: 2026-12-17');
-      expect(text('meta')).toContain('Estimate at list price');
-      expect(text('caveats')).toContain('1-hour rate');
-      expect(text('caveats')).toContain('Today is partial');
+      expect(text('meta')).toContain('最近回報日期： 2026-12-17');
+      expect(text('meta')).toContain('以牌價估算');
+      expect(text('caveats')).toContain('1 小時費率');
+      expect(text('caveats')).toContain('今天的資料不完整');
     });
 
     it('links to the plain usage report', () => {
@@ -164,7 +164,7 @@ describe('TokenDashboard', () => {
       fixture.detectChanges();
 
       expect(service.summary).not.toHaveBeenCalled();
-      expect(text('range-message')).toContain('after the end date');
+      expect(text('range-message')).toContain('起日晚於迄日');
     });
 
     it('shows a message and sends no request for a range over 366 days', () => {
@@ -176,7 +176,7 @@ describe('TokenDashboard', () => {
       fixture.detectChanges();
 
       expect(service.summary).not.toHaveBeenCalled();
-      expect(text('range-message')).toContain('367 days');
+      expect(text('range-message')).toContain('367 天');
     });
 
     it('does not reload on a filter change while the range is invalid, and recovers when it is fixed', () => {
@@ -204,14 +204,14 @@ describe('TokenDashboard', () => {
 
     it('leaves the driver out of the headline when both project and model are filtered', () => {
       create();
-      expect(text('headline')).toContain('is opus on');
+      expect(text('headline')).toContain('o/one 的 opus');
 
       component.filters.project = 'o/one';
       component.filters.model = 'opus';
       component.onFilterChange();   // reloads; the headline follows the filters the summary was loaded with
       fixture.detectChanges();
 
-      expect(text('headline')).not.toContain('is opus on');
+      expect(text('headline')).not.toContain('o/one 的 opus');
     });
   });
 
@@ -219,7 +219,7 @@ describe('TokenDashboard', () => {
     it('says nothing has been reported yet, with the spool hint and no tiles', () => {
       create(summary({ latestReportedDate: null, current: windowOf(12, 0), previous: windowOf(5, 0), hasHistory: false }));
 
-      expect(text('headline')).toBe('No usage reported yet.');
+      expect(text('headline')).toBe('尚無用量回報。');
       expect(text('empty-note')).toContain('~/.claude/token-report-spool');
       expect(el().querySelector('[data-testid=tiles]')).toBeNull();
       expect(el().querySelector('[data-testid=chart-box]')).toBeNull();
@@ -228,8 +228,8 @@ describe('TokenDashboard', () => {
     it('names the latest reported date for an empty range and hides tiles, chart and tables', () => {
       create(summary({ current: windowOf(12, 0), previous: windowOf(5, 0) }));
 
-      expect(text('headline')).toBe('No usage from 2026-12-12 to 2026-12-18.');
-      expect(text('empty-note')).toContain('Latest reported date: 2026-12-17');
+      expect(text('headline')).toBe('2026-12-12 至 2026-12-18 沒有用量。');
+      expect(text('empty-note')).toContain('最近回報日期： 2026-12-17');
       expect(el().querySelector('[data-testid=tiles]')).toBeNull();
     });
 
@@ -242,7 +242,7 @@ describe('TokenDashboard', () => {
         byProject: [entry('o/one', 0, 10)],
       }));
 
-      expect(text('headline')).toBe('No usage in these 7 days; $10.00 in the 7 days before');
+      expect(text('headline')).toBe('這 7 天沒有用量；前 7 天為 $10.00');
       expect(el().querySelector('[data-testid=tiles]')).not.toBeNull();
       expect(el().querySelector('[data-testid=chart-box]')).not.toBeNull();
     });
@@ -256,13 +256,13 @@ describe('TokenDashboard', () => {
         byProject: [entry('o/one', null, 0, { unpricedRows: 2 })],
       }));
 
-      expect(text('headline')).toBe('Cost unknown: none of this usage has a price.');
+      expect(text('headline')).toBe('費用未知：這些用量都沒有單價。');
       expect(text('tile-current')).toBe('—');
-      expect(text('by-model')).toContain('no price');
+      expect(text('by-model')).toContain('無單價');
       expect(text('by-model')).not.toContain('$0.00 ');
     });
 
-    it('hides the previous tile and the dashed line when there is not enough history', () => {
+    it('hides the previous tile and the dashed line when there is 歷史資料不足', () => {
       create(summary({
         hasHistory: false,
         previous: windowOf(5, null, { daily: [] }),
@@ -272,7 +272,7 @@ describe('TokenDashboard', () => {
       }));
 
       expect(text('tile-previous')).toBe('—');
-      expect(text('headline')).toContain('not enough history to compare');
+      expect(text('headline')).toContain('歷史資料不足，無法比較');
       expect(component.chartData().datasets.length).toBe(1);
       expect(text('meta')).not.toContain('Previous:');
     });
@@ -287,9 +287,9 @@ describe('TokenDashboard', () => {
       }));
 
       const banner = text('unpriced-banner')!;
-      expect(banner).toContain('1 rows in the current window and 1 in the previous one');
-      expect(banner).toContain('earliest unpriced date 2026-12-06');   // one entry per model, earliest date wins
-      expect(banner).toContain('clear them before choosing EffectiveFrom');
+      expect(banner).toContain('1 筆資料（本期），以及 1 筆資料（前期）');
+      expect(banner).toContain('最早無單價日期 2026-12-06');   // one entry per model, earliest date wins
+      expect(banner).toContain('選擇 EffectiveFrom 前請先清除篩選');
       expect(banner).toContain('sqlcmd -S ".\\SQLEXPRESS" -E -C -b -X -x -f 65001 -i database\\modelprice.sql');
       expect(el().querySelectorAll('[data-testid=unpriced-banner] li').length).toBe(1);
     });
@@ -309,7 +309,7 @@ describe('TokenDashboard', () => {
       expect(model).toContain('opus');
       expect(model).toContain('+$5.00');
       expect(model).toContain('+50%');
-      expect(model).toContain('new');
+      expect(model).toContain('新增');
       expect(el().querySelectorAll('[data-testid=by-model] .bar').length).toBe(2);
     });
 
@@ -346,7 +346,7 @@ describe('TokenDashboard', () => {
     it('labels the canvas and gives screen readers the daily values', () => {
       create();
 
-      expect(component.chartLabel()).toBe('Daily cost, 2026-12-12 to 2026-12-18, against 2026-12-05 to 2026-12-11');
+      expect(component.chartLabel()).toBe('每日費用，2026-12-12 至 2026-12-18，對照 2026-12-05 至 2026-12-11');
       expect(el().querySelectorAll('[data-testid=daily-table] tbody tr').length).toBe(7);
     });
 
@@ -383,7 +383,7 @@ describe('TokenDashboard', () => {
     it('names the Admin role for a 403 with no Retry', () => {
       create(() => http(403));
 
-      expect(text('error-panel')).toContain('Admin role');
+      expect(text('error-panel')).toContain('Admin 角色');
       expect(el().querySelector('[data-testid=retry]')).toBeNull();
     });
 
@@ -396,7 +396,7 @@ describe('TokenDashboard', () => {
       fixture.detectChanges();
 
       expect(el().querySelector('[data-testid=error-panel]')).toBeNull();
-      expect(text('headline')).toContain('Last 7 days');
+      expect(text('headline')).toContain('近 7 天');
     });
 
     it('does not toast a 5xx a second time (the interceptor already did)', () => {
