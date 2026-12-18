@@ -21,7 +21,9 @@ SELECT v.Model, v.EffectiveFrom, v.InputPerMTok, v.CacheWritePerMTok, v.CacheRea
 FROM (VALUES
 	(N'claude-opus-4-5',   CAST('2025-01-01' AS date), CAST(5.00 AS decimal(18,6)), CAST(6.25 AS decimal(18,6)), CAST(0.50 AS decimal(18,6)), CAST(25.00 AS decimal(18,6))),
 	(N'claude-sonnet-4-5', CAST('2025-01-01' AS date), CAST(3.00 AS decimal(18,6)), CAST(3.75 AS decimal(18,6)), CAST(0.30 AS decimal(18,6)), CAST(15.00 AS decimal(18,6))),
-	(N'claude-haiku-4-5',  CAST('2025-01-01' AS date), CAST(1.00 AS decimal(18,6)), CAST(1.25 AS decimal(18,6)), CAST(0.10 AS decimal(18,6)), CAST(5.00 AS decimal(18,6)))
+	(N'claude-haiku-4-5',  CAST('2025-01-01' AS date), CAST(1.00 AS decimal(18,6)), CAST(1.25 AS decimal(18,6)), CAST(0.10 AS decimal(18,6)), CAST(5.00 AS decimal(18,6))),
+	-- Sonnet 5.5: cache write is the 5-minute rate (1.25x input); cache read is 0.05x input. EffectiveFrom = first day it appears in TokenUsageDaily.
+	(N'claude-sonnet-5-5', CAST('2026-12-17' AS date), CAST(2.00 AS decimal(18,6)), CAST(2.50 AS decimal(18,6)), CAST(0.10 AS decimal(18,6)), CAST(10.00 AS decimal(18,6)))
 ) AS v (Model, EffectiveFrom, InputPerMTok, CacheWritePerMTok, CacheReadPerMTok, OutputPerMTok)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.ModelPrice x WHERE x.Model = v.Model AND x.EffectiveFrom = v.EffectiveFrom);
 GO
