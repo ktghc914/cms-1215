@@ -13,7 +13,7 @@ Deferred from the course PDF flyer (`docs/designs/course-pdf.md`).
 ## Security hardening
 Deferred from the security audits. The full details are kept in a local, untracked `docs/security` folder and are not published here. Label: `security`. Categories are OWASP Top 10:2025.
 - [x] **S-02** · Medium · A01 · `security` — authorization hardening for business endpoints (fixed in #30)
-- [ ] **S-03** · Medium · A07 · `security` — initial credential handling for new accounts
+- [x] **S-03** · Medium · A07 · `security` — initial credential handling for new accounts (fixed in #54)
 - [x] **S-04** · Medium · A07 / A04 · `security` — sign-in protection and credential storage hardening (fixed in #42 and #52)
 - [x] **S-05** · Medium · A07 / A01 · `security` — session lifetime and revocation (fixed in #50)
 - [ ] **S-06** · Medium · A04 / A02 · `security` — secret management and token validation settings (token validation done in #46; secret storage remains)
