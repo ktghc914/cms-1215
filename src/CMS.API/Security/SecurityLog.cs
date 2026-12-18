@@ -14,6 +14,7 @@ public static class SecurityLog
     public static readonly EventId PasswordResetId = new(4005, "PasswordReset");
     public static readonly EventId AccessDeniedId = new(4006, "AccessDenied");
     public static readonly EventId LoginBlockedId = new(4007, "LoginBlocked");
+    public static readonly EventId SessionRejectedId = new(4008, "SessionRejected");
 
     private const int MaxLength = 100;
 
@@ -41,6 +42,9 @@ public static class SecurityLog
 
     public static void LoginBlocked(this ILogger logger, string? userId, string? remoteIp) =>
         logger.LogWarning(LoginBlockedId, "Login blocked for {UserId} from {RemoteIp}: too many failed attempts", Clean(userId), remoteIp ?? "-");
+
+    public static void SessionRejected(this ILogger logger, string? userId, string reason) =>
+        logger.LogWarning(SessionRejectedId, "Session rejected for {UserId}: {Reason}", Clean(userId), reason);
 
     public static void AccessDenied(this ILogger logger, string? userId, string what) =>
         logger.LogWarning(AccessDeniedId, "Access denied for {UserId} to {Resource}", Clean(userId), Clean(what));

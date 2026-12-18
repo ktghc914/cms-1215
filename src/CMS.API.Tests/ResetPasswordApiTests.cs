@@ -38,8 +38,7 @@ public class ResetPasswordApiTests : IDisposable
     {
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            JwtTokenService.CreateToken(new AuthUser { UserId = userId, UserName = userId, RoleIds = [.. roles] },
-                FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow));
+            _factory.TokenFor(new AuthUser { UserId = userId, UserName = userId, RoleIds = [.. roles] }));
         return client;
     }
 

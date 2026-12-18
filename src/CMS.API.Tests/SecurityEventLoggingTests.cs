@@ -64,8 +64,7 @@ public class SecurityEventLoggingTests : IDisposable
     }
 
     private string Token(string userId, params string[] roles) =>
-        JwtTokenService.CreateToken(new AuthUser { UserId = userId, UserName = userId, RoleIds = [.. roles] },
-            FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow);
+        _baseFactory.TokenFor(new AuthUser { UserId = userId, UserName = userId, RoleIds = [.. roles] });
 
     private Entry[] Events(EventId id) => [.. _logs.Entries.Where(e => e.Id == id)];
 

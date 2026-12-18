@@ -37,9 +37,7 @@ public class AdminSafeguardsApiTests : IDisposable
     /// <summary>An Admin token whose user isn't a row in the table, so it can touch every real admin.</summary>
     private HttpClient OutsideAdmin()
     {
-        var token = JwtTokenService.CreateToken(
-            new AuthUser { UserId = "outside@example.com", UserName = "Outside", RoleIds = ["Admin"] },
-            FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow);
+        var token = _factory.TokenFor(new AuthUser { UserId = "outside@example.com", UserName = "Outside", RoleIds = ["Admin"] });
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

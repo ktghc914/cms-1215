@@ -126,3 +126,13 @@ Repeated failed sign-ins are slowed down by `LoginThrottle` (in memory, so it re
 ## Token validation settings
 
 Every token carries a fixed issuer and audience, and the API requires both (a token without them, or with other values, is a 401). The clock skew allowed on expiry is 1 minute instead of the default 5. The signing key is still read from the system configuration, as before; tokens issued before this change have no issuer or audience, so everyone signs in again once after the API is updated.
+
+## Session checks (revocation)
+
+After a token's signature and lifetime check out, `SessionStateCheck` compares it with the account, so a token stops working before it expires when:
+
+- the account is deleted or deactivated,
+- the password was changed or reset after the token was issued (2 seconds of tolerance; the password time is stored as server-local time),
+- the user's roles no longer match the token's roles (a restricted token, issued while the default password is still in use, has no roles and skips this check).
+
+The caller gets 401 and the sign-in page asks for a fresh login. Each rejection is logged as a warning (event 4008, user id and reason only). The check costs one small read per request. The token lifetime itself is unchanged (24 hours; 15 minutes for a restricted token). Changing your own password returns a new token, so that session carries on; your other sessions are signed out.

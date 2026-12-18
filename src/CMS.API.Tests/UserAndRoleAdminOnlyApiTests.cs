@@ -18,9 +18,7 @@ public class UserAndRoleAdminOnlyApiTests : IDisposable
 
     private HttpClient NonAdminClient()
     {
-        var token = JwtTokenService.CreateToken(
-            new AuthUser { UserId = "user@example.com", UserName = "Plain User", RoleIds = ["User"] },
-            FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow);
+        var token = _factory.TokenFor(new AuthUser { UserId = "user@example.com", UserName = "Plain User", RoleIds = ["User"] });
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

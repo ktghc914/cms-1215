@@ -20,7 +20,7 @@ public class TokenValidationSettingsTests : IDisposable
         var now = DateTime.UtcNow - (age ?? TimeSpan.Zero);
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity([new Claim("sub", CmsApiFactory.TestUser.UserId), new Claim("role", "Admin")]),
+            Subject = new ClaimsIdentity([new Claim("sub", CmsApiFactory.TestUser.UserId), new Claim("role", "Admin"), new Claim("role", "User")]),
             IssuedAt = now,
             NotBefore = now,
             Expires = now + JwtTokenService.Lifetime,

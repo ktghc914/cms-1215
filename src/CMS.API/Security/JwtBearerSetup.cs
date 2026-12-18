@@ -44,6 +44,7 @@ public static class JwtBearerSetup
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = SessionStateCheck.ValidateAsync,
                     OnMessageReceived = async context =>
                     {
                         // Only read the key when there is a bearer token to check.

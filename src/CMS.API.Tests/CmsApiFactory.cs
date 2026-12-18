@@ -45,12 +45,19 @@ public class CmsApiFactory : WebApplicationFactory<Program>
     {
         UserId = "admin@example.com",
         UserName = "Admin User",
-        RoleIds = ["Admin"],
+        RoleIds = ["Admin", "User"],   // matches the fake auth repository, which the session check compares against
     };
 
     /// <summary>A token for <see cref="TestUser"/> signed with the current fake signing key.</summary>
     public string CreateToken(DateTime? utcNow = null) =>
         JwtTokenService.CreateToken(TestUser, SysConfig.SymmetricSecurityKey!, utcNow ?? DateTime.UtcNow);
+
+    /// <summary>A token for another signed-in user; the user is added to the fake auth repository (active, with these roles) if it is not there.</summary>
+    public string TokenFor(AuthUser user)
+    {
+        Auth.EnsureUser(user);
+        return JwtTokenService.CreateToken(user, SysConfig.SymmetricSecurityKey!, DateTime.UtcNow);
+    }
 
     /// <summary>Clients are authenticated by default, so the CRUD tests exercise the protected API.</summary>
     protected override void ConfigureClient(HttpClient client)

@@ -140,8 +140,7 @@ public class ExceptionHandlingApiTests : IDisposable
     {
         using var client = _throwing.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            JwtTokenService.CreateToken(new AuthUser { UserId = "user@example.com", UserName = "User", RoleIds = ["User"] },
-                FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow));
+            _factory.TokenFor(new AuthUser { UserId = "user@example.com", UserName = "User", RoleIds = ["User"] }));
 
         var response = await client.PostAsJsonAsync("/api/Auth/reset-password", new ResetPasswordRequest { UserId = "x" });
 

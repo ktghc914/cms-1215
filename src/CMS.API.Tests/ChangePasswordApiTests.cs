@@ -301,7 +301,7 @@ public class ChangePasswordApiTests : IDisposable
     }
 
     [Fact]
-    public async Task UserNoLongerExists_Returns400()
+    public async Task UserNoLongerExists_Returns401()
     {
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
@@ -310,7 +310,7 @@ public class ChangePasswordApiTests : IDisposable
 
         var response = await Post(FakeAuthRepository.Password, NewPassword, NewPassword, client);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
