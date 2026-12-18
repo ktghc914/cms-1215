@@ -61,7 +61,7 @@
             pTooltip="檢視"
             tooltipPosition="top"
             [routerLink]="['/app-roles', role.roleId]"
-            [attr.aria-label]="'檢視 ' + role.roleId"
+            [ariaLabel]="'檢視 ' + role.roleId"
           />
           <p-button
             icon="pi pi-pencil"
@@ -71,7 +71,7 @@
             pTooltip="編輯"
             tooltipPosition="top"
             [routerLink]="['/app-roles', role.roleId, 'edit']"
-            [attr.aria-label]="'編輯 ' + role.roleId"
+            [ariaLabel]="'編輯 ' + role.roleId"
           />
           <p-button
             icon="pi pi-trash"
@@ -81,7 +81,7 @@
             pTooltip="刪除"
             tooltipPosition="top"
             (onClick)="confirmDelete(role)"
-            [attr.aria-label]="'刪除 ' + role.roleId"
+            [ariaLabel]="'刪除 ' + role.roleId"
           />
         </td>
       </tr>

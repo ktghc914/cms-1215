@@ -84,7 +84,7 @@
             pTooltip="檢視"
             tooltipPosition="top"
             [routerLink]="['/menu-groups', g.menuGroupId]"
-            [attr.aria-label]="'檢視 ' + g.menuGroupId"
+            [ariaLabel]="'檢視 ' + g.menuGroupId"
           />
           <p-button
             icon="pi pi-pencil"
@@ -94,7 +94,7 @@
             pTooltip="編輯"
             tooltipPosition="top"
             [routerLink]="['/menu-groups', g.menuGroupId, 'edit']"
-            [attr.aria-label]="'編輯 ' + g.menuGroupId"
+            [ariaLabel]="'編輯 ' + g.menuGroupId"
           />
           <p-button
             icon="pi pi-trash"
@@ -104,7 +104,7 @@
             pTooltip="刪除"
             tooltipPosition="top"
             (onClick)="confirmDelete(g)"
-            [attr.aria-label]="'刪除 ' + g.menuGroupId"
+            [ariaLabel]="'刪除 ' + g.menuGroupId"
           />
         </td>
       </tr>
