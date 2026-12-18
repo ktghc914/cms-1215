@@ -26,7 +26,7 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [ ] **S-13** · Low · A02 / A05 · `security` — client-side session storage and content policy
 - [x] **S-14** · Medium · A07 / A01 · `security` — account-state checks during session renewal (fixed in #25)
 - [x] **S-15** · Low · A06 · `security` — request handling order hardening (fixed in #32)
-- [ ] **S-16** · Low · A06 · `security` — administrator account safeguards
+- [x] **S-16** · Low · A06 · `security` — administrator account safeguards (fixed in #34)
 
 ## Token dashboard
 Deferred from the token dashboard plan review.
