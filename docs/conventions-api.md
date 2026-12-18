@@ -69,3 +69,7 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 ## Transport security
 
 Outside the Development environment the API sends `Strict-Transport-Security` on HTTPS responses and redirects plain-HTTP requests to HTTPS. HSTS skips localhost, and the redirect only applies once the host has an HTTPS endpoint configured; local development stays on plain `http://localhost:5000`. TLS itself (certificate, HTTPS binding or a terminating proxy) is configured by the deployment, not in code.
+
+## Token report intake limits
+
+The anonymous `POST /api/TokenReport` accepts at most 50 models per report and at most 1,000,000,000,000 tokens per counter, so a single report cannot overflow the daily sums. Repeated wrong `X-Api-Key` values from one address are refused with 429 and `Retry-After` for a while (same in-memory counter as sign-in, kept separate from it); a correct key below the limit keeps working, and a success clears the count.
