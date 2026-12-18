@@ -130,3 +130,9 @@ INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, Route, Icon
 SELECT N'TokenReport', N'Admin', N'代理 Token 用量', N'Agent Token Usage', N'/token-report', N'pi pi-chart-bar', 70, 1
 WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'TokenReport');
 GO
+
+/****** Seed: 代理 Token 儀表板 TokenDashboard. Admin only: no MenuItemRole grants. ******/
+INSERT INTO dbo.MenuItem (MenuItemId, MenuGroupId, LabelZh, LabelEn, Route, Icon, SortOrder, IsActive)
+SELECT N'TokenDashboard', N'Admin', N'代理 Token 儀表板', N'Token Dashboard', N'/token-dashboard', N'pi pi-chart-line', 71, 1
+WHERE NOT EXISTS (SELECT 1 FROM dbo.MenuItem WHERE MenuItemId = N'TokenDashboard');
+GO
