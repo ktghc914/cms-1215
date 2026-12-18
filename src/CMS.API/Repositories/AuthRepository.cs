@@ -29,11 +29,13 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
     {
         using var conn = db.CreateConnection();
         // userId comes from the token's sub claim, which is the exact UserId issued at login.
+        // Only an active user has a profile, like login.
         var user = await conn.QuerySingleOrDefaultAsync<AuthUser>("""
             SELECT UserId, UserName
             FROM dbo.AppUser
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
+              AND IsActive = 1
             """, new { UserId = userId });
         if (user is null) return null;
 
@@ -50,6 +52,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
             SET UserName = @UserName
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
+              AND IsActive = 1
             """, new { UserId = userId, UserName = userName });
         return rows > 0;
     }
@@ -64,6 +67,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
                 PasswordUpdatedTime = @UpdatedTime
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
+              AND IsActive = 1
               AND PasswordHash = @CurrentPasswordHash
             """, new
         {

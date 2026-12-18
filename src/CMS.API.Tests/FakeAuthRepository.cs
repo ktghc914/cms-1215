@@ -37,18 +37,18 @@ public class FakeAuthRepository : IAuthRepository
         return Task.FromResult(ToAuthUser(row));
     }
 
-    public Task<AuthUser?> GetProfileAsync(string userId) => Task.FromResult(ToAuthUser(Find(userId)));
+    public Task<AuthUser?> GetProfileAsync(string userId) => Task.FromResult(ToAuthUser(FindActive(userId)));
 
     public Task<bool> UpdateUserNameAsync(string userId, string userName)
     {
-        var row = Find(userId);
+        var row = FindActive(userId);
         if (row is not null) row.UserName = userName;
         return Task.FromResult(row is not null);
     }
 
     public Task<bool> ChangePasswordAsync(string userId, string currentPasswordHash, string newPasswordHash, DateTime updatedTime)
     {
-        var row = Find(userId);
+        var row = FindActive(userId);
         if (row is null || !string.Equals(row.PasswordHash, currentPasswordHash, StringComparison.OrdinalIgnoreCase))
             return Task.FromResult(false);
 
@@ -78,6 +78,8 @@ public class FakeAuthRepository : IAuthRepository
 
     private Row? Find(string userId) =>
         _users.FirstOrDefault(u => string.Equals(u.UserId, userId, StringComparison.Ordinal));
+
+    private Row? FindActive(string userId) => Find(userId) is { IsActive: true } row ? row : null;
 
     private static AuthUser? ToAuthUser(Row? row) => row is null
         ? null
