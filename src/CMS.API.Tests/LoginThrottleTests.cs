@@ -95,13 +95,13 @@ public class LoginThrottleTests : IDisposable
 
         for (var i = 0; i < LoginThrottle.MaxFailuresPerAccount; i++)
         {
-            Assert.Null(throttle.RetryAfter("u", "1.1.1.1"));
-            throttle.RecordFailure("u", "1.1.1.1");
+            Assert.Null(throttle.RetryAfter("u", "192.0.2.1"));
+            throttle.RecordFailure("u", "192.0.2.1");
         }
 
-        Assert.Equal(LoginThrottle.Window, throttle.RetryAfter("u", "1.1.1.1"));
+        Assert.Equal(LoginThrottle.Window, throttle.RetryAfter("u", "192.0.2.1"));
         clock.Now += LoginThrottle.Window + TimeSpan.FromSeconds(1);
-        Assert.Null(throttle.RetryAfter("u", "1.1.1.1"));
+        Assert.Null(throttle.RetryAfter("u", "192.0.2.1"));
     }
 
     [Fact]
@@ -110,10 +110,10 @@ public class LoginThrottleTests : IDisposable
         var throttle = new LoginThrottle(new MutableClock(DateTimeOffset.UnixEpoch));
 
         for (var i = 0; i < LoginThrottle.MaxFailuresPerAccount; i++)
-            throttle.RecordFailure(i % 2 == 0 ? "User" : "user", "1.1.1.1");
+            throttle.RecordFailure(i % 2 == 0 ? "User" : "user", "192.0.2.1");
 
-        Assert.NotNull(throttle.RetryAfter("USER", "1.1.1.1"));
-        Assert.Null(throttle.RetryAfter("user", "2.2.2.2"));
+        Assert.NotNull(throttle.RetryAfter("USER", "192.0.2.1"));
+        Assert.Null(throttle.RetryAfter("user", "192.0.2.2"));
     }
 
     [Fact]
