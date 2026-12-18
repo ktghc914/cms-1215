@@ -33,6 +33,11 @@ and the auth basics in [conventions-api.md](conventions-api.md) / [conventions-u
   (non-Admin 403, no token 401). Reads `defaultPassword` per request (missing → 500); one `UPDATE` sets the default hash +
   `PasswordUpdatedTime` for the exact UserId (BIN2). 204 / 404.
 
+## Administrator safeguards (API)
+- `DELETE /api/appUsers/{id}`: 409 when it is the caller's own account (case-insensitive), or the last active Admin.
+- `PUT /api/appUsers`: 409 when it would deactivate the last active Admin or remove their Admin role (editing other fields is fine).
+- "Last" counts active users holding the Admin role (`IAppUserRepository.CountActiveInRoleAsync`); inactive admins don't count. Messages are bilingual (`AppUsersController.LastAdminMessage`).
+
 ## Menu grants on business endpoints (API)
 - `[RequireMenuItem("<MenuItemId>")]` (`Security/RequireMenuItemAttribute`) on Courses, CourseGroups, FeaturedPromoItems, Partners and PublishStatuses:
   Admin passes; anyone else needs a role granted that menu item, judged by the same `MenuVisibility` rule as the sidebar (inactive item or group = not callable).

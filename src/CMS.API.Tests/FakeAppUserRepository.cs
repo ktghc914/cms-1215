@@ -83,6 +83,13 @@ public class FakeAppUserRepository : IAppUserRepository
         lock (_lock) return Task.FromResult(Find(userId) is not null);
     }
 
+    public Task<int> CountActiveInRoleAsync(string roleId, string exceptUserId)
+    {
+        lock (_lock)
+            return Task.FromResult(_users.Count(u => u.IsActive && u.RoleIds.Contains(roleId)
+                && !u.UserId.Equals(exceptUserId, StringComparison.OrdinalIgnoreCase)));
+    }
+
     public Task<AppUser> CreateAsync(AppUserRequest request, string passwordHash)
     {
         lock (_lock)
