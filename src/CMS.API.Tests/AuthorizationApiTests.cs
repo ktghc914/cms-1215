@@ -161,7 +161,9 @@ public class AuthorizationApiTests : IDisposable
             FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow);
         using var client = ClientWithToken(token);
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Protected)).StatusCode);
+        // Signed in (any-user endpoints work) but no role means no menu grant, so business endpoints are 403 (audit S-02).
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/menu/mine")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Protected)).StatusCode);
     }
 
     // ---- AuthController stays anonymous ----

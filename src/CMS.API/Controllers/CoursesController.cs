@@ -1,10 +1,12 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using CMS.API.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
 
 [ApiController]
+[RequireMenuItem("Course")] // audit S-02: menu grants are enforced on the server too
 [Route("api/courses")]
 public class CoursesController(ICourseRepository repository) : ControllerBase
 {
