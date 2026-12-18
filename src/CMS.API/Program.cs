@@ -88,6 +88,14 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 // The empty fallback pipeline only satisfies UseExceptionHandler; UnhandledExceptionHandler always handles.
 app.UseExceptionHandler(_ => { });
 
+// Transport security outside development: tell browsers to stay on HTTPS and send plain-HTTP requests there (audit S-07).
+// Local development runs on plain http://localhost, so it is left alone.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 // The API description and test UI are for development only; other environments don't expose them (audit S-12).
 if (app.Environment.IsDevelopment())
 {
