@@ -36,11 +36,13 @@ public class FakeTokenUsageRepository : ITokenUsageRepository
     public Task<List<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageQuery q) =>
         Task.FromResult(Daily
             .Where(r => (q.From is null || r.ReportDate >= q.From) && (q.To is null || r.ReportDate <= q.To)
-                        && (q.UserId is null || r.UserId == q.UserId)
-                        && (q.Project is null || r.Project == q.Project)
-                        && (q.Model is null || r.Model == q.Model))
+                        && Matches(r.UserId, q.UserId) && Matches(r.Project, q.Project) && Matches(r.Model, q.Model))
             .OrderBy(r => r.ReportDate).ThenBy(r => r.UserId).ThenBy(r => r.Project).ThenBy(r => r.Model)
             .ToList());
+
+    // Like the SQL collation: ignore case and trailing spaces.
+    private static bool Matches(string value, string? filter) =>
+        filter is null || string.Equals(value.TrimEnd(), filter.TrimEnd(), StringComparison.OrdinalIgnoreCase);
 
     public Task<TokenUsageFilters> GetFiltersAsync() => Task.FromResult(new TokenUsageFilters
     {

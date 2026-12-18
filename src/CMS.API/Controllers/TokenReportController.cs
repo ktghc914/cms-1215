@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CMS.API.Models;
+using CMS.API.Reporting;
 using CMS.API.Repositories;
 using CMS.API.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -14,10 +15,12 @@ namespace CMS.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/TokenReport")]
-public partial class TokenReportController(ITokenUsageRepository repository) : ControllerBase
+public partial class TokenReportController(ITokenUsageRepository repository, TimeProvider clock) : ControllerBase
 {
     private const long MaxBodyBytes = 1024 * 1024;
-    private static readonly TimeZoneInfo Taipei = FindTaipei();
+    private const int MaxSummaryDays = 366;
+    private static readonly DateOnly MinSummaryDate = new(2000, 1, 1);
+    private static readonly DateOnly MaxSummaryDate = new(2100, 12, 31);
 
     // ISO 8601 date-time that ends in Z or a ±hh:mm / ±hhmm / ±hh offset.
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)$", RegexOptions.IgnoreCase)]
@@ -77,7 +80,7 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var reportDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(endedAt!.Value, Taipei).DateTime);
+        var reportDate = TaipeiTime.DateOf(endedAt!.Value);
         var stored = await repository.SaveSessionAsync(new TokenUsageSubmission(
             request.SessionId, userId, request.Project, endedAt.Value, reportDate, models));
 
@@ -120,15 +123,51 @@ public partial class TokenReportController(ITokenUsageRepository repository) : C
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<TokenUsageFilters>> Filters() => await repository.GetFiltersAsync();
 
-    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static TimeZoneInfo FindTaipei()
+    /// <summary>
+    /// Admin only: the dashboard summary. The current window ends on <c>to</c> (default: today in Asia/Taipei) and starts
+    /// on <c>from</c> (default: <c>to</c> minus 6 days); the previous window is the same number of days right before it.
+    /// 400 when from is after to, the range is over 366 days, or a date is outside 2000-01-01..2100-12-31.
+    /// </summary>
+    [HttpGet("summary")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<TokenSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<TokenSummary>> Summary([FromQuery] TokenUsageQuery query)
     {
-        foreach (var id in new[] { "Asia/Taipei", "Taipei Standard Time" })
+        // Range checks come before any date arithmetic, so no extreme value reaches AddDays.
+        foreach (var (field, value) in new[] { (nameof(query.From), query.From), (nameof(query.To), query.To) })
         {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
+            if (value is { } d && (d < MinSummaryDate || d > MaxSummaryDate))
+                ModelState.AddModelError(field, $"{field.ToLowerInvariant()} {d:yyyy-MM-dd} is outside {MinSummaryDate:yyyy-MM-dd}..{MaxSummaryDate:yyyy-MM-dd}.");
         }
-        return TimeZoneInfo.CreateCustomTimeZone("Asia/Taipei", TimeSpan.FromHours(8), "Asia/Taipei", "Asia/Taipei");
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var today = TaipeiTime.DateOf(clock.GetUtcNow());
+        var to = query.To ?? today;
+        var from = query.From ?? to.AddDays(-6);
+
+        if (from > to)
+        {
+            var defaulted = query.To is null ? " (to defaulted to today, Asia/Taipei)" : "";
+            ModelState.AddModelError(nameof(query.From),
+                $"from {from:yyyy-MM-dd} is after to {to:yyyy-MM-dd}{defaulted}. Pass from on or before to, or omit both.");
+            return ValidationProblem(ModelState);
+        }
+
+        var days = to.DayNumber - from.DayNumber + 1;
+        if (days > MaxSummaryDays)
+        {
+            ModelState.AddModelError(nameof(query.From),
+                $"Range is {days} days; maximum is {MaxSummaryDays}. Move from to {to.AddDays(-(MaxSummaryDays - 1)):yyyy-MM-dd} or later.");
+            return ValidationProblem(ModelState);
+        }
+
+        // One read under the user filter only: the history rule and the latest date need rows older than both windows.
+        var rows = await repository.QueryDailyAsync(new TokenUsageQuery { UserId = NullIfBlank(query.UserId) });
+        return TokenSummaryBuilder.Build(rows, NullIfBlank(query.Project), NullIfBlank(query.Model), from, to, today);
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
