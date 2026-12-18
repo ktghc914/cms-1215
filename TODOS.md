@@ -15,7 +15,7 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [x] **S-02** · Medium · A01 · `security` — authorization hardening for business endpoints (fixed in #30)
 - [ ] **S-03** · Medium · A07 · `security` — initial credential handling for new accounts
 - [ ] **S-04** · Medium · A07 / A04 · `security` — sign-in protection and credential storage hardening (sign-in throttling done in #42; credential storage hardening remains)
-- [ ] **S-05** · Medium · A07 / A01 · `security` — session lifetime and revocation
+- [x] **S-05** · Medium · A07 / A01 · `security` — session lifetime and revocation (fixed in #50)
 - [ ] **S-06** · Medium · A04 / A02 · `security` — secret management and token validation settings (token validation done in #46; secret storage remains)
 - [x] **S-07** · Medium · A02 / A04 · `security` — transport security configuration (fixed in #40)
 - [x] **S-08** · Low · A09 · `security` — security event logging (fixed in #36)
