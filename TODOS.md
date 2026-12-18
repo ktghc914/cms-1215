@@ -17,7 +17,7 @@ Deferred from the security audits. The full details are kept in a local, untrack
 - [ ] **S-04** · Medium · A07 / A04 · `security` — sign-in protection and credential storage hardening
 - [ ] **S-05** · Medium · A07 / A01 · `security` — session lifetime and revocation
 - [ ] **S-06** · Medium · A04 / A02 · `security` — secret management and token validation settings
-- [ ] **S-07** · Medium · A02 / A04 · `security` — transport security configuration
+- [x] **S-07** · Medium · A02 / A04 · `security` — transport security configuration (fixed in #40)
 - [x] **S-08** · Low · A09 · `security` — security event logging (fixed in #36)
 - [ ] **S-09** · Low · A03 · `security` — dependency updates
 - [ ] **S-10** · Low · A03 / A08 · `security` — repository and delivery pipeline controls
