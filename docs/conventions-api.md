@@ -65,3 +65,7 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - `Security/SecurityHeadersMiddleware` (first in the pipeline) adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` to every response, plus `Cache-Control: no-store` and a deny-all CSP under `/api`.
 - Kestrel does not send a `Server` header. Swagger (`/swagger`) is served in the Development environment only.
 - `ResponseHeadersApiTests` pins all of this.
+
+## Transport security
+
+Outside the Development environment the API sends `Strict-Transport-Security` on HTTPS responses and redirects plain-HTTP requests to HTTPS. HSTS skips localhost, and the redirect only applies once the host has an HTTPS endpoint configured; local development stays on plain `http://localhost:5000`. TLS itself (certificate, HTTPS binding or a terminating proxy) is configured by the deployment, not in code.
