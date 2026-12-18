@@ -57,7 +57,7 @@
         <td class="text-center">{{ u.roleCount }}</td>
         <td class="nowrap">
           @if (u.passwordUpdatedTime) {
-            {{ u.passwordUpdatedTime + 'Z' | date: 'yyyy-MM-dd HH:mm' }}
+            {{ u.passwordUpdatedTime | date: 'yyyy-MM-dd HH:mm' }}
           } @else {
             <span class="muted">—</span>
           }

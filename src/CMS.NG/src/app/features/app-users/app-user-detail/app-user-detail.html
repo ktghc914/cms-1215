@@ -36,7 +36,7 @@
       <div class="view-field">
         <dt>密碼更新時間</dt>
         <dd data-testid="passwordUpdatedTime">
-          {{ u.passwordUpdatedTime ? (u.passwordUpdatedTime + 'Z' | date: 'yyyy-MM-dd HH:mm') : '—' }}
+          {{ u.passwordUpdatedTime ? (u.passwordUpdatedTime | date: 'yyyy-MM-dd HH:mm') : '—' }}
         </dd>
       </div>
     </dl>
