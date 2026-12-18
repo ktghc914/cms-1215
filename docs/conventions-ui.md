@@ -76,3 +76,9 @@ Read before changing the Angular app. Core rules are in `CLAUDE.md`; this is the
 - String sorts pass an explicit compare function; to keep the default order use `(a, b) => (a < b ? -1 : a > b ? 1 : 0)`.
 - A `<label>` is tied to a control (`for` + `id`); a read-only value uses `<output id>` rather than a bare `<p>`.
 - Prefer `Number.isNaN`; avoid regexes with overlapping adjacent quantifiers (`X+\.X+`) — use an unambiguous form.
+
+## Content security policy
+
+The production build sets `security.autoCsp` (angular.json), so the built `index.html` carries a script policy: only the build's own scripts run (hash-listed, loaded modules may load further modules), plus `object-src 'none'` and `base-uri 'self'`. Check it with a production build served as static files, not `ng serve`, which never applies it. The session (user id, name, token) lives in `sessionStorage`: per tab, gone when the tab closes, cleared on sign-out and on a 401.
+
+Policies that are response headers, such as `frame-ancestors`, belong on whatever serves the built files; a `<meta>` tag cannot set them.
