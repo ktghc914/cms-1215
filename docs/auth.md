@@ -122,3 +122,7 @@ Repeated failed sign-ins are slowed down by `LoginThrottle` (in memory, so it re
 - A refused attempt returns 429 with a `Retry-After` header and a bilingual message, and the password is not checked, so a correct password is refused too until the lockout ends. The attempt is logged as a warning (event 4007, no password).
 - Because the count includes the caller address, someone guessing from another address cannot lock a real user out. Behind a proxy the address is the proxy's unless forwarded headers are configured by the deployment.
 - The sign-in page already shows the 429 message, so there is no frontend change.
+
+## Token validation settings
+
+Every token carries a fixed issuer and audience, and the API requires both (a token without them, or with other values, is a 401). The clock skew allowed on expiry is 1 minute instead of the default 5. The signing key is still read from the system configuration, as before; tokens issued before this change have no issuer or audience, so everyone signs in again once after the API is updated.

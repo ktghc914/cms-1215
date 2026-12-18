@@ -9,6 +9,10 @@ namespace CMS.API.Security;
 /// <summary>Builds the HS256 access token issued by POST /api/Auth/login.</summary>
 public static class JwtTokenService
 {
+    /// <summary>Fixed <c>iss</c> / <c>aud</c> of every token; validation requires them (audit S-06).</summary>
+    public const string Issuer = "cms-api";
+    public const string Audience = "cms-ui";
+
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
 
     /// <summary>Lifetime of the restricted token issued to users still on the default password.</summary>
@@ -53,6 +57,8 @@ public static class JwtTokenService
             IssuedAt = utcNow,
             NotBefore = utcNow,
             Expires = utcNow + (restricted ? RestrictedLifetime : Lifetime),
+            Issuer = Issuer,
+            Audience = Audience,
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha256),
         };
