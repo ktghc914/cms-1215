@@ -176,6 +176,25 @@ public class ChangePasswordApiTests : IDisposable
         AssertUnchanged();
     }
 
+
+    [Fact]
+    public async Task WrongCurrentPassword_WithNewEqualToDefault_OnlyReportsTheCurrentPassword()
+    {
+        // The current password is checked first, so a caller who doesn't know it learns nothing about the default.
+        var response = await Post("Wr0ngPassword!", FakeSysConfigRepository.TestDefaultPassword, FakeSysConfigRepository.TestDefaultPassword);
+
+        await AssertBadRequest(response, nameof(ChangePasswordRequest.CurrentPassword), AuthController.CurrentPasswordWrongMessage);
+        AssertUnchanged();
+    }
+
+    [Fact]
+    public async Task WrongCurrentPassword_WithMismatchedConfirm_OnlyReportsTheCurrentPassword()
+    {
+        var response = await Post("Wr0ngPassword!", NewPassword, NewPassword + "x");
+
+        await AssertBadRequest(response, nameof(ChangePasswordRequest.CurrentPassword), AuthController.CurrentPasswordWrongMessage);
+        AssertUnchanged();
+    }
     [Fact]
     public async Task WrongCurrentPassword_IsNot401_SoTheUiStaysSignedIn()
     {
