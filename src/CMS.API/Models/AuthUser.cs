@@ -6,4 +6,7 @@ public class AuthUser
     public string UserId { get; set; } = "";
     public string UserName { get; set; } = "";
     public List<string> RoleIds { get; set; } = [];
+
+    /// <summary>Local time of the last password change or reset; null when never changed. Only read for session checks.</summary>
+    public DateTime? PasswordUpdatedTime { get; set; }
 }

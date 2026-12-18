@@ -18,9 +18,7 @@ public class BusinessEndpointMenuGrantApiTests : IDisposable
 
     private HttpClient ClientWithRoles(params string[] roles)
     {
-        var token = JwtTokenService.CreateToken(
-            new AuthUser { UserId = "user@example.com", UserName = "Plain User", RoleIds = [.. roles] },
-            FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow);
+        var token = _factory.TokenFor(new AuthUser { UserId = "user@example.com", UserName = "Plain User", RoleIds = [.. roles] });
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

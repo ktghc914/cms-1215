@@ -349,9 +349,7 @@ public class MenuItemsApiTests : IDisposable
     {
         var client = _factory.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            JwtTokenService.CreateToken(
-                new AuthUser { UserId = "someone@example.com", UserName = "Someone", RoleIds = ["User"] },
-                FakeSysConfigRepository.TestSymmetricSecurityKey, DateTime.UtcNow));
+            _factory.TokenFor(new AuthUser { UserId = "someone@example.com", UserName = "Someone", RoleIds = ["User"] }));
         return client;
     }
 

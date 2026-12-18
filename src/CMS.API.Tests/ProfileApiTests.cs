@@ -74,11 +74,11 @@ public class ProfileApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Get_UserNoLongerExists_Returns404()
+    public async Task Get_UserNoLongerExists_Returns401()
     {
         using var client = ClientFor("deleted@example.com", "Gone");
 
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(Url)).StatusCode);
     }
 
     // ---- PUT ----
@@ -167,11 +167,11 @@ public class ProfileApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Put_UserNoLongerExists_Returns404()
+    public async Task Put_UserNoLongerExists_Returns401()
     {
         using var client = ClientFor("deleted@example.com", "Gone");
 
-        Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync(Url, new { userName = "X" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync(Url, new { userName = "X" })).StatusCode);
     }
 
     // ---- auth ----

@@ -31,7 +31,7 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         // userId comes from the token's sub claim, which is the exact UserId issued at login.
         // Only an active user has a profile, like login.
         var user = await conn.QuerySingleOrDefaultAsync<AuthUser>("""
-            SELECT UserId, UserName
+            SELECT UserId, UserName, PasswordUpdatedTime
             FROM dbo.AppUser
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2

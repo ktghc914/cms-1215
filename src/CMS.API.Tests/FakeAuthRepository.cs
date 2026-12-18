@@ -17,7 +17,7 @@ public class FakeAuthRepository : IAuthRepository
         public bool IsActive { get; } = isActive;
         public string PasswordHash { get; set; } = passwordHash;
         public DateTime? PasswordUpdatedTime { get; set; }
-        public string[] RoleIds { get; } = roleIds;
+        public string[] RoleIds { get; set; } = roleIds;
     }
 
     private readonly List<Row> _users =
@@ -35,6 +35,13 @@ public class FakeAuthRepository : IAuthRepository
             u.IsActive &&
             string.Equals(u.PasswordHash, passwordHash, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult(ToAuthUser(row));
+    }
+
+    /// <summary>Makes the user exist with exactly these roles (added active if new; an existing user keeps its other fields).</summary>
+    public void EnsureUser(AuthUser user)
+    {
+        if (Find(user.UserId) is { } row) row.RoleIds = [.. user.RoleIds];
+        else _users.Add(new Row(user.UserId, user.UserName, true, PasswordHasher.Sha256Hex(Password), [.. user.RoleIds]));
     }
 
     public Task<AuthUser?> GetProfileAsync(string userId) => Task.FromResult(ToAuthUser(FindActive(userId)));
@@ -83,5 +90,5 @@ public class FakeAuthRepository : IAuthRepository
 
     private static AuthUser? ToAuthUser(Row? row) => row is null
         ? null
-        : new AuthUser { UserId = row.UserId, UserName = row.UserName, RoleIds = [.. row.RoleIds] };
+        : new AuthUser { UserId = row.UserId, UserName = row.UserName, RoleIds = [.. row.RoleIds], PasswordUpdatedTime = row.PasswordUpdatedTime };
 }

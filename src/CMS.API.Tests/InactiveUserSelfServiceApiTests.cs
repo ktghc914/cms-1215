@@ -6,7 +6,7 @@ using CMS.API.Security;
 
 namespace CMS.API.Tests;
 
-/// <summary>A deactivated user (IsActive = 0) holding a still-valid token gets no self-service access.</summary>
+/// <summary>A deactivated user (IsActive = 0) holding a still-valid token is refused with 401 (session check, audit S-05).</summary>
 public class InactiveUserSelfServiceApiTests : IDisposable
 {
     private const string InactiveId = "inactive@example.com";
@@ -41,26 +41,26 @@ public class InactiveUserSelfServiceApiTests : IDisposable
             ConfirmNewPassword = NewPassword,
         });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain("accessToken", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(OldHash, _factory.Auth.PasswordHashOf(InactiveId));
         Assert.Null(_factory.Auth.PasswordUpdatedTimeOf(InactiveId));
     }
 
     [Fact]
-    public async Task GetProfile_Returns404()
+    public async Task GetProfile_Returns401()
     {
         var response = await _client.GetAsync("/api/Auth/profile");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task UpdateProfile_Returns404_AndChangesNothing()
+    public async Task UpdateProfile_Returns401_AndChangesNothing()
     {
         var response = await _client.PutAsJsonAsync("/api/Auth/profile", new ProfileUpdateRequest { UserName = "Renamed" });
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Inactive User", _factory.Auth.UserNameOf(InactiveId));
     }
 }
