@@ -60,3 +60,8 @@ Read before changing the API or its tests. Core rules are in `CLAUDE.md`; this i
 - Don't put `password` / `secret` / `token` in an identifier or string constant that isn't a credential (S2068 fires on the name); pick a neutral one, e.g. `RestrictedTokenClaim`.
 - Tests assert `Assert.NotNull(x)` before dereferencing a deserialized result instead of `x!` inside a lambda argument.
 - `Program.cs` ends with `await app.RunAsync()`, not `app.Run()`.
+
+## Response headers and exposure
+- `Security/SecurityHeadersMiddleware` (first in the pipeline) adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` to every response, plus `Cache-Control: no-store` and a deny-all CSP under `/api`.
+- Kestrel does not send a `Server` header. Swagger (`/swagger`) is served in the Development environment only.
+- `ResponseHeadersApiTests` pins all of this.

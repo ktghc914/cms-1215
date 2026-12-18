@@ -9,6 +9,9 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Don't advertise the server software in a "Server" response header (audit S-12).
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 // Dapper type handlers for SQL date / time columns
 SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
 SqlMapper.AddTypeHandler(new TimeOnlyTypeHandler());
@@ -78,12 +81,19 @@ builder.Services.AddCors(options => options.AddPolicy(LocalhostCors, policy => p
 
 var app = builder.Build();
 
+// Response hardening headers on every response, errors and 401/403 included (audit S-12).
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 // Outermost, so it catches whatever any later middleware, controller or repository throws.
 // The empty fallback pipeline only satisfies UseExceptionHandler; UnhandledExceptionHandler always handles.
 app.UseExceptionHandler(_ => { });
 
-app.UseSwagger();
-app.UseSwaggerUI();   // served at /swagger
+// The API description and test UI are for development only; other environments don't expose them (audit S-12).
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();   // served at /swagger
+}
 
 app.UseCors(LocalhostCors);   // before auth, so preflights succeed and 401s carry CORS headers
 app.UseAuthentication();
