@@ -12,7 +12,7 @@ namespace CMS.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/Auth")]
-public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, TimeProvider clock) : ControllerBase
+public class AuthController(IAuthRepository repository, ISysConfigRepository sysConfig, TimeProvider clock, ILogger<AuthController> logger) : ControllerBase
 {
     private const int UserNameMaxLength = 200;
 
@@ -28,7 +28,10 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
     {
         var user = await repository.FindByCredentialsAsync(request.UserId, PasswordHasher.Sha256Hex(request.Password));
         if (user is null)
+        {
+            logger.LoginFailed(request.UserId, HttpContext.Connection.RemoteIpAddress?.ToString());
             return Unauthorized(new ProblemDetails { Title = "Invalid credentials.", Status = StatusCodes.Status401Unauthorized });
+        }
 
         var key = await UsableSigningKeyAsync();
         if (key is null) return SigningKeyMissing();
@@ -39,6 +42,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         // The credentials matched the stored hash, so an equal hash here means the stored password is the default.
         var mustChange = IsDefaultPassword(request.Password, defaultPassword);
         var now = clock.GetUtcNow().UtcDateTime;
+        logger.LoginSucceeded(user.UserId, mustChange);
 
         return Ok(new LoginResponse
         {
@@ -105,13 +109,19 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
         if (CurrentUserId() is not { } userId) return Unauthorized();
 
         if (!PasswordPolicy.IsComplexEnough(request.NewPassword))
+        {
+            logger.PasswordChangeRejected(userId, nameof(request.NewPassword));
             return PasswordProblem(nameof(request.NewPassword), PasswordPolicy.ComplexityMessage);
+        }
 
         // Verify the current password before anything that says something about the new one (default / confirm):
         // otherwise any valid token could probe candidate passwords against the default without knowing its own.
         var user = await repository.FindByCredentialsAsync(userId, PasswordHasher.Sha256Hex(request.CurrentPassword));
         if (user is null)
+        {
+            logger.PasswordChangeRejected(userId, nameof(request.CurrentPassword));
             return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+        }
 
         // Fail closed, like login: without the default password we can't tell whether the new one is the default.
         var defaultPassword = await ConfiguredDefaultPasswordAsync();
@@ -132,7 +142,13 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
             PasswordHasher.Sha256Hex(request.NewPassword),
             clock.GetLocalNow().DateTime);   // PasswordUpdatedTime is a local `datetime`, like the rest of the DB
 
-        if (!changed) return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+        if (!changed)
+        {
+            logger.PasswordChangeRejected(userId, nameof(request.CurrentPassword));
+            return PasswordProblem(nameof(request.CurrentPassword), CurrentPasswordWrongMessage);
+        }
+
+        logger.PasswordChanged(userId);
 
         // Full token with the user's current roles; this also replaces a restricted token.
         return Ok(new ChangePasswordResponse
@@ -165,6 +181,7 @@ public class AuthController(IAuthRepository repository, ISysConfigRepository sys
             PasswordHasher.Sha256Hex(defaultPassword),
             clock.GetLocalNow().DateTime);   // local `datetime`, same as change-password
 
+        logger.PasswordReset(CurrentUserId() ?? "-", request.UserId, reset);
         return reset ? NoContent() : NotFound();
     }
 

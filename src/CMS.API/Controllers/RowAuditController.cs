@@ -24,7 +24,10 @@ public class RowAuditController(IRowAuditRepository repository) : ControllerBase
         // audit S-02: a record's history is as visible as the record itself (table name = its menu item id).
         // Admin sees all; anyone else only the tables whose menu item they are granted (unknown tables: nobody).
         if (!await RequireMenuItemAttribute.IsAllowedAsync(HttpContext, tableName.Trim()))
+        {
+            RequireMenuItemAttribute.LogDenied(HttpContext, tableName.Trim());
             return RequireMenuItemAttribute.Forbidden();
+        }
         return Ok(await repository.GetByRecordAsync(tableName.Trim(), pkid));
     }
 }
