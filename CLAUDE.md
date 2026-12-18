@@ -35,4 +35,5 @@ Microsoft.Data.SqlClient 6.1.x · Swashbuckle 7.2.0 · primeng 20 + @primeuix/th
 
 ## Tools
 - Web browsing: use gstack `/browse`; never `mcp__claude-in-chrome__*`.
-- Sonar token lives only in `$env:SONAR_TOKEN`; never write it to files, commits or PRs (public repo).
+- Public repo: never put passwords, tokens or vulnerability details in code, commits, PRs or docs; keep audit reports local and defer security findings with neutral wording. Sonar token lives only in `$env:SONAR_TOKEN`.
+- `/qa` commits its fixes on the current branch; run a whole-app QA on a separate branch, not on a feature branch.
