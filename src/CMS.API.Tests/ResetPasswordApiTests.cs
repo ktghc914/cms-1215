@@ -58,7 +58,7 @@ public class ResetPasswordApiTests : IDisposable
         var response = await Post(TargetId);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex(FakeSysConfigRepository.TestDefaultPassword), _factory.Auth.PasswordHashOf(TargetId));
+        Assert.True(PasswordHasher.Verify(FakeSysConfigRepository.TestDefaultPassword, _factory.Auth.PasswordHashOf(TargetId)));
         var updated = _factory.Auth.PasswordUpdatedTimeOf(TargetId);
         Assert.NotNull(updated);
         Assert.InRange(updated!.Value, before, DateTime.Now);   // local time, like the DB's `datetime`
@@ -72,7 +72,7 @@ public class ResetPasswordApiTests : IDisposable
         var response = await Post(TargetId);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(PasswordHasher.Sha256Hex("Changed#Default9"), _factory.Auth.PasswordHashOf(TargetId));
+        Assert.True(PasswordHasher.Verify("Changed#Default9", _factory.Auth.PasswordHashOf(TargetId)));
     }
 
     [Fact]

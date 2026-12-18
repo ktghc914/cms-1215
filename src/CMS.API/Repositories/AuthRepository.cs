@@ -7,22 +7,41 @@ namespace CMS.API.Repositories;
 
 public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
 {
-    public async Task<AuthUser?> FindByCredentialsAsync(string userId, string passwordHash)
+    private sealed class CredentialRow
+    {
+        public string UserId { get; set; } = "";
+        public string UserName { get; set; } = "";
+        public string PasswordHash { get; set; } = "";
+    }
+
+    public async Task<StoredCredential?> FindCredentialAsync(string userId)
     {
         using var conn = db.CreateConnection();
         // The first UserId test uses the PK index; the BIN2 test makes the match exact (the DB collation is case-insensitive).
-        var user = await conn.QuerySingleOrDefaultAsync<AuthUser>("""
-            SELECT UserId, UserName
+        var row = await conn.QuerySingleOrDefaultAsync<CredentialRow>("""
+            SELECT UserId, UserName, PasswordHash
             FROM dbo.AppUser
             WHERE UserId = @UserId
               AND UserId = @UserId COLLATE Latin1_General_BIN2
               AND IsActive = 1
-              AND PasswordHash = @PasswordHash
-            """, new { UserId = userId, PasswordHash = passwordHash });
-        if (user is null) return null;
+            """, new { UserId = userId });
+        if (row is null) return null;
 
+        var user = new AuthUser { UserId = row.UserId, UserName = row.UserName };
         user.RoleIds = await GetRoleIdsAsync(conn, user.UserId);
-        return user;
+        return new StoredCredential(user, row.PasswordHash);
+    }
+
+    public async Task<bool> UpgradePasswordHashAsync(string userId, string currentPasswordHash, string newPasswordHash)
+    {
+        using var conn = db.CreateConnection();
+        var rows = await conn.ExecuteAsync("""
+            UPDATE dbo.AppUser
+            SET PasswordHash = @NewPasswordHash
+            WHERE UserId = @UserId
+              AND PasswordHash = @CurrentPasswordHash
+            """, new { UserId = userId, CurrentPasswordHash = currentPasswordHash, NewPasswordHash = newPasswordHash });
+        return rows > 0;
     }
 
     public async Task<AuthUser?> GetProfileAsync(string userId)

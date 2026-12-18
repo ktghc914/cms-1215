@@ -5,11 +5,16 @@ namespace CMS.API.Repositories;
 public interface IAuthRepository
 {
     /// <summary>
-    /// The active user whose UserId matches exactly (case-sensitive) and whose stored hash equals
-    /// <paramref name="passwordHash"/>, with their RoleIds; otherwise null. The hash is compared in SQL
-    /// and never read back.
+    /// The active user whose UserId matches exactly (case-sensitive), with their RoleIds and stored hash;
+    /// otherwise null. The caller verifies the password against the hash and never returns the hash.
     /// </summary>
-    Task<AuthUser?> FindByCredentialsAsync(string userId, string passwordHash);
+    Task<StoredCredential?> FindCredentialAsync(string userId);
+
+    /// <summary>
+    /// Replaces the stored hash with <paramref name="newPasswordHash"/> (same password, stronger format) only when it
+    /// still equals <paramref name="currentPasswordHash"/>. Does not touch PasswordUpdatedTime, so sessions stay valid.
+    /// </summary>
+    Task<bool> UpgradePasswordHashAsync(string userId, string currentPasswordHash, string newPasswordHash);
 
     /// <summary>The user's UserId, UserName and RoleIds (no hash), or null when the UserId doesn't exist.</summary>
     Task<AuthUser?> GetProfileAsync(string userId);
