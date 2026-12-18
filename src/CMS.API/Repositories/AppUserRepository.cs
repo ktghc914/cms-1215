@@ -78,6 +78,17 @@ public class AppUserRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
             "SELECT COUNT(*) FROM dbo.AppUser WHERE UserId = @userId", new { userId }) > 0;
     }
 
+    public async Task<int> CountActiveInRoleAsync(string roleId, string exceptUserId)
+    {
+        using var conn = db.CreateConnection();
+        return await conn.ExecuteScalarAsync<int>(
+            """
+            SELECT COUNT(*) FROM dbo.AppUser u
+            WHERE u.IsActive = 1 AND u.UserId <> @exceptUserId
+              AND EXISTS (SELECT 1 FROM dbo.AppUserRole r WHERE r.UserId = u.UserId AND r.RoleId = @roleId)
+            """, new { roleId, exceptUserId });
+    }
+
     public async Task<AppUser> CreateAsync(AppUserRequest request, string passwordHash)
     {
         using var conn = db.CreateConnection();
