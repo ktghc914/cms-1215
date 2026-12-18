@@ -1,10 +1,12 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = AuthController.AdminRole)] // audit S-01: role management is Admin-only
 [Route("api/appRoles")]
 public class AppRolesController(IAppRoleRepository repository) : ControllerBase
 {
