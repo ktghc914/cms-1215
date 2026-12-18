@@ -17,6 +17,7 @@ public class FakeAuthRepository : IAuthRepository
         public bool IsActive { get; } = isActive;
         public string PasswordHash { get; set; } = passwordHash;
         public DateTime? PasswordUpdatedTime { get; set; }
+        public bool MustChangePassword { get; set; }
         public string[] RoleIds { get; set; } = roleIds;
     }
 
@@ -31,7 +32,7 @@ public class FakeAuthRepository : IAuthRepository
     public Task<StoredCredential?> FindCredentialAsync(string userId)
     {
         var row = FindActive(userId);
-        return Task.FromResult<StoredCredential?>(row is null ? null : new StoredCredential(ToAuthUser(row)!, row.PasswordHash));
+        return Task.FromResult<StoredCredential?>(row is null ? null : new StoredCredential(ToAuthUser(row)!, row.PasswordHash, row.MustChangePassword));
     }
 
     public Task<bool> UpgradePasswordHashAsync(string userId, string currentPasswordHash, string newPasswordHash)
@@ -67,6 +68,7 @@ public class FakeAuthRepository : IAuthRepository
 
         row.PasswordHash = newPasswordHash;
         row.PasswordUpdatedTime = updatedTime;
+        row.MustChangePassword = false;
         return Task.FromResult(true);
     }
 
@@ -77,6 +79,7 @@ public class FakeAuthRepository : IAuthRepository
 
         row.PasswordHash = newPasswordHash;
         row.PasswordUpdatedTime = updatedTime;
+        row.MustChangePassword = true;
         return Task.FromResult(true);
     }
 

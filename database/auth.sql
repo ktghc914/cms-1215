@@ -29,6 +29,7 @@ CREATE TABLE [dbo].[AppUser](
 	[IsActive] [bit] NOT NULL,
 	[PasswordHash] [nvarchar](800) NOT NULL,
 	[PasswordUpdatedTime] [datetime] NULL,
+	[MustChangePassword] [bit] NOT NULL CONSTRAINT [DF_AppUser_MustChangePassword] DEFAULT ((0)),
  CONSTRAINT [PK_AppUser] PRIMARY KEY CLUSTERED 
 (
 	[UserId] ASC

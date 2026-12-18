@@ -36,9 +36,9 @@ describe('AppUserForm', () => {
   beforeEach(async () => {
     service = jasmine.createSpyObj<AppUserService>('AppUserService', ['getById', 'create', 'update', 'resetPassword']);
     service.getById.and.returnValue(of(USERS[0]));
-    service.create.and.returnValue(of(USERS[0]));
+    service.create.and.returnValue(of({ ...USERS[0], initialPassword: 'Init-One-Time#1' }));
     service.update.and.returnValue(of(undefined));
-    service.resetPassword.and.returnValue(of(undefined));
+    service.resetPassword.and.returnValue(of({ initialPassword: 'Reset-One#2' }));
 
     await TestBed.configureTestingModule({
       imports: [AppUserForm],
@@ -105,7 +105,7 @@ describe('AppUserForm', () => {
       expect(component.form.controls.userName.hasError('required')).toBeTrue();
     });
 
-    it('creates the user with trimmed values and roles, then navigates to the view page', () => {
+    it('creates the user with trimmed values and roles, shows the one-time password once, then navigates to the view page', () => {
       component.form.setValue({
         userId: '  miles@example.com ',
         userName: ' Miles Sun ',
@@ -122,6 +122,12 @@ describe('AppUserForm', () => {
         isActive: false,
         roleIds: ['Admin', 'User'],
       });
+      expect(component.initialPassword()).toBe('Init-One-Time#1');
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      component.closePasswordDialog();
+
+      expect(component.initialPassword()).toBeNull();
       expect(router.navigate).toHaveBeenCalledWith(['/app-users', 'miles@example.com']);
     });
 
@@ -200,7 +206,7 @@ describe('AppUserForm', () => {
     });
   });
 
-  describe('reset password to default', () => {
+  describe('reset password', () => {
     // signIn() must run before create(), which instantiates AuthService.
     function resetButton(): HTMLButtonElement | null {
       return el().querySelector('[data-testid=resetPasswordButton] button');
@@ -221,7 +227,7 @@ describe('AppUserForm', () => {
       create('helen@example.com');
 
       expect(resetButton()).not.toBeNull();
-      expect(resetButton()?.textContent).toContain('Reset Password to Default');
+      expect(resetButton()?.textContent).toContain('Reset Password');
       expect(resetButton()?.type).toBe('button'); // never submits the form
     });
 
@@ -257,8 +263,27 @@ describe('AppUserForm', () => {
 
       expect(confirm.message).toContain('Helen（helen@example.com）');
       expect(service.resetPassword).toHaveBeenCalledOnceWith('helen@example.com');
+      expect(component.initialPassword()).toBe('Reset-One#2');
       expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));
       expect(service.update).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('copies the one-time password to the clipboard and forgets it when the dialog is closed', async () => {
+      signIn({ role: 'Admin' });
+      create('helen@example.com');
+      acceptConfirm();
+      const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+      component.confirmResetPassword();
+
+      component.copyInitialPassword();
+      await fixture.whenStable();
+
+      expect(write).toHaveBeenCalledOnceWith('Reset-One#2');
+
+      component.closePasswordDialog();
+
+      expect(component.initialPassword()).toBeNull();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 

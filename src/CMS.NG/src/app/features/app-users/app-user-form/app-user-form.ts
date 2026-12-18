@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Observable, forkJoin, of } from 'rxjs';
@@ -25,6 +26,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
     ReactiveFormsModule,
     ButtonModule,
     CheckboxModule,
+    DialogModule,
     InputTextModule,
     MultiSelectModule,
   ],
@@ -47,13 +49,16 @@ export class AppUserForm implements OnInit {
   readonly roles = signal<AppRoleLookup[]>([]);
   readonly saving = signal(false);
   readonly resetting = signal(false);
+  /** The one-time password shown once after create / reset; null when the dialog is closed. */
+  readonly initialPassword = signal<string | null>(null);
+  private afterPasswordDialog: (() => void) | null = null;
   /** Hides the reset-password button for non-Admins; the API returns 403 to them regardless. */
   readonly isAdmin = this.auth.isAdmin;
   private pkid = 0;
   /** Identity pkid of the loaded record for the 異動紀錄 badge (the PK is a string); null on /new. */
   readonly auditPkid = signal<number | null>(null);
 
-  // No password control: the server assigns the default password on create.
+  // No password control: the server creates a one-time password on create.
   readonly form = this.fb.nonNullable.group({
     userId: ['', [Validators.required, Validators.maxLength(200), Validators.pattern(EMAIL_PATTERN)]],
     userName: ['', [Validators.required, Validators.maxLength(200)]],
@@ -111,14 +116,17 @@ export class AppUserForm implements OnInit {
     };
 
     this.saving.set(true);
-    const call: Observable<unknown> = this.isEdit()
+    const call: Observable<{ initialPassword?: string } | void> = this.isEdit()
       ? this.service.update(request)
       : this.service.create(request);
     call.subscribe({
-      next: () => {
+      next: (result) => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.userId });
-        void this.router.navigate(['/app-users', request.userId]);
+        const open = () => void this.router.navigate(['/app-users', request.userId]);
+        const initial = result?.initialPassword;
+        if (initial) this.showInitialPassword(initial, open);
+        else open();
       },
       error: (err) => {
         this.saving.set(false);
@@ -127,7 +135,7 @@ export class AppUserForm implements OnInit {
     });
   }
 
-  /** Admin only (the API enforces it too): confirm, then reset the edited user's password to the default. */
+  /** Admin only (the API enforces it too): confirm, then reset the edited user's password to a new one-time password. */
   confirmResetPassword(): void {
     const userId = this.id();
     if (!userId || !this.isAdmin()) return;
@@ -135,7 +143,7 @@ export class AppUserForm implements OnInit {
 
     this.confirm.confirm({
       header: '重設密碼',
-      message: `確定要將使用者「${userName ? `${userName}（${userId}）` : userId}」的密碼重設為系統預設密碼嗎？`,
+      message: `確定要將使用者「${userName ? `${userName}（${userId}）` : userId}」的密碼重設嗎？系統會產生一組一次性密碼，只顯示一次。`,
       icon: 'pi pi-exclamation-triangle',
       acceptButtonProps: { label: '重設', severity: 'danger' },
       rejectButtonProps: { label: '取消', severity: 'secondary', outlined: true },
@@ -146,15 +154,39 @@ export class AppUserForm implements OnInit {
   private resetPassword(userId: string): void {
     this.resetting.set(true);
     this.service.resetPassword(userId).subscribe({
-      next: () => {
+      next: (result) => {
         this.resetting.set(false);
-        this.messages.add({ severity: 'success', summary: '已重設為預設密碼', detail: userId });
+        this.messages.add({ severity: 'success', summary: '已重設密碼', detail: userId });
+        this.showInitialPassword(result.initialPassword);
       },
       error: (err) => {
         this.resetting.set(false);
         toastHttpError(this.messages, '重設密碼失敗', err);
       },
     });
+  }
+
+  private showInitialPassword(password: string, afterClose: (() => void) | null = null): void {
+    this.afterPasswordDialog = afterClose;
+    this.initialPassword.set(password);
+  }
+
+  /** Copies the one-time password; the clipboard may be unavailable (insecure context), so a failure is only reported. */
+  copyInitialPassword(): void {
+    const password = this.initialPassword();
+    if (!password) return;
+    navigator.clipboard?.writeText(password).then(
+      () => this.messages.add({ severity: 'success', summary: '已複製' }),
+      () => this.messages.add({ severity: 'warn', summary: '無法複製，請手動選取' }),
+    );
+  }
+
+  /** Hides and forgets the one-time password, then continues (e.g. to the view page after create). */
+  closePasswordDialog(): void {
+    this.initialPassword.set(null);
+    const next = this.afterPasswordDialog;
+    this.afterPasswordDialog = null;
+    next?.();
   }
 
   cancel(): void {

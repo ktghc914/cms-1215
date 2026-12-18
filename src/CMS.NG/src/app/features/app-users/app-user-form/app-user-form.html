@@ -43,14 +43,14 @@
 
     @if (!isEdit()) {
       <p class="hint" data-testid="defaultPasswordHint">
-        <i class="pi pi-info-circle"></i> 新使用者將使用系統預設密碼。
+        <i class="pi pi-info-circle"></i> 儲存後會產生一組一次性密碼，只顯示一次；新使用者第一次登入時必須改密碼。
       </p>
     }
 
     @if (isEdit() && isAdmin()) {
       <div class="reset-password">
         <p-button
-          label="重設為預設密碼 Reset Password to Default"
+          label="重設密碼 Reset Password"
           icon="pi pi-key"
           severity="danger"
           [outlined]="true"
@@ -82,3 +82,23 @@
     />
   </section>
 </form>
+
+<p-dialog
+  header="一次性密碼 One-time password"
+  [visible]="initialPassword() !== null"
+  (visibleChange)="!$event && closePasswordDialog()"
+  [modal]="true"
+  [closable]="false"
+  [style]="{ width: '28rem' }"
+  data-testid="initialPasswordDialog"
+>
+  <p>
+    請將這組密碼交給使用者。<strong>只會顯示這一次</strong>，關閉後無法再查看；使用者第一次登入時必須改成自己的密碼。<br />
+    Give this password to the user. It is shown only once; the user must choose a new one at first sign-in.
+  </p>
+  <code class="initial-password" data-testid="initialPassword">{{ initialPassword() }}</code>
+  <ng-template #footer>
+    <p-button label="複製 Copy" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyInitialPassword()" data-testid="copyInitialPassword" />
+    <p-button label="我已記下 Done" icon="pi pi-check" (onClick)="closePasswordDialog()" data-testid="closeInitialPassword" />
+  </ng-template>
+</p-dialog>

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
-import { AppUser, AppUserQuery, AppUserRequest } from './app-user.model';
+import { AppUser, AppUserCreated, AppUserQuery, AppUserRequest, ResetPasswordResult } from './app-user.model';
 
 export const RESET_PASSWORD_URL = `${environment.apiBaseUrl}/Auth/reset-password`;
 
@@ -25,8 +25,8 @@ export class AppUserService {
     return this.http.get<AppUser>(`${this.baseUrl}/${encodeURIComponent(userId)}`);
   }
 
-  create(request: AppUserRequest): Observable<AppUser> {
-    return this.http.post<AppUser>(this.baseUrl, request);
+  create(request: AppUserRequest): Observable<AppUserCreated> {
+    return this.http.post<AppUserCreated>(this.baseUrl, request);
   }
 
   /** PUT carries the key in the body (no route param). */
@@ -39,10 +39,10 @@ export class AppUserService {
   }
 
   /**
-   * Admin only: resets the user's password to the system default (the API reads it from SysConfig).
-   * Only the UserId is sent; no password or hash is sent or returned (204).
+   * Admin only: resets the user's password to a new one-time password, returned once in the response.
+   * Only the UserId is sent; no hash is ever returned.
    */
-  resetPassword(userId: string): Observable<void> {
-    return this.http.post<void>(RESET_PASSWORD_URL, { userId });
+  resetPassword(userId: string): Observable<ResetPasswordResult> {
+    return this.http.post<ResetPasswordResult>(RESET_PASSWORD_URL, { userId });
   }
 }

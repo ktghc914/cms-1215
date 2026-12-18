@@ -83,9 +83,10 @@ public class ForcedPasswordChangeApiTests : IDisposable
     {
         using var admin = _factory.CreateClient();
         var reset = await admin.PostAsJsonAsync("/api/Auth/reset-password", new ResetPasswordRequest { UserId = "noroles@example.com" });
-        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        var initial = (await reset.Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
 
-        var body = await LoginAs("noroles@example.com", FakeSysConfigRepository.TestDefaultPassword);
+        var body = await LoginAs("noroles@example.com", initial);
 
         Assert.True(body.MustChangePassword);
         using var client = ClientWith(body.AccessToken);
@@ -103,6 +104,26 @@ public class ForcedPasswordChangeApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain("accessToken", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task OneTimePassword_MustBeChanged_AndTheFlagClearsAfterTheChange()
+    {
+        using var admin = _factory.CreateClient();
+        var reset = await admin.PostAsJsonAsync("/api/Auth/reset-password", new ResetPasswordRequest { UserId = "noroles@example.com" });
+        var initial = (await reset.Content.ReadFromJsonAsync<ResetPasswordResult>())!.InitialPassword;
+        var restricted = await LoginAs("noroles@example.com", initial);
+        Assert.True(restricted.MustChangePassword);
+
+        using var client = ClientWith(restricted.AccessToken);
+        var change = await client.PostAsJsonAsync("/api/Auth/change-password", new
+        {
+            currentPassword = initial, newPassword = "Brand-New#Pass9", confirmNewPassword = "Brand-New#Pass9",
+        });
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+
+        var again = await LoginAs("noroles@example.com", "Brand-New#Pass9");
+        Assert.False(again.MustChangePassword);
     }
 
     [Fact]

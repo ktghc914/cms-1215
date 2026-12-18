@@ -25,3 +25,14 @@
 .reset-password {
   margin-top: 1rem;
 }
+
+.initial-password {
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 1.125rem;
+  letter-spacing: 0.05em;
+  user-select: all;
+  background: #f1f5f9;
+  border-radius: 6px;
+}

@@ -20,8 +20,8 @@ import { ChangePassword } from '../change-password/change-password';
         </div>
       </div>
       <p class="notice" data-testid="notice">
-        您目前使用的是系統預設密碼，請先設定新密碼才能使用系統。<br />
-        You are using the default password. Choose a new one to continue.
+        您目前使用的是系統指定的一次性密碼或預設密碼，請先設定新密碼才能使用系統。<br />
+        You are using a one-time or default password. Choose a new one to continue.
       </p>
       <app-change-password [forced]="true" />
     </div>
